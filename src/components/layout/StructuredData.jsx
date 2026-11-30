@@ -12,7 +12,6 @@ export function StructuredData() {
       url: site.seo.url,
       image: [site.seo.image],
       servesCuisine: ['Hyderabadi', 'Indian', 'Mughlai'],
-      priceRange: '₹₹',
       address: {
         '@type': 'PostalAddress',
         streetAddress: 'D.No. 6-130/A, Kakani Palem, Near Bhavani Center',
@@ -22,19 +21,27 @@ export function StructuredData() {
       },
       telephone: site.branch.phone,
       email: site.branch.email,
+      hasMap: site.branch.mapLink,
+      geo: {
+        '@type': 'GeoCoordinates',
+        latitude: site.branch.latitude,
+        longitude: site.branch.longitude,
+      },
       taxID: site.gstin,
       openingHoursSpecification: [
         {
           '@type': 'OpeningHoursSpecification',
-          dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday'],
+          dayOfWeek: [
+            'Monday',
+            'Tuesday',
+            'Wednesday',
+            'Thursday',
+            'Friday',
+            'Saturday',
+            'Sunday',
+          ],
           opens: '11:00',
           closes: '23:00',
-        },
-        {
-          '@type': 'OpeningHoursSpecification',
-          dayOfWeek: ['Friday', 'Saturday', 'Sunday'],
-          opens: '11:00',
-          closes: '00:00',
         },
       ],
       sameAs: [

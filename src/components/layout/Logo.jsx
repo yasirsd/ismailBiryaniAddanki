@@ -4,13 +4,13 @@ import { brandLogo } from '@/assets/images'
 /**
  * Brand mark + wordmark used in the navbar and footer.
  *
- * - The PNG mark is rendered at h-12 (mobile) / h-14 (desktop) so the crest
- *   itself reads clearly at glance.
- * - The wordmark "Ismail Biryani" sits beside it in the display serif so the
- *   brand name is always visible without relying on the PNG's internal
- *   lockup.
- * - Passing `invert` switches the wordmark + tagline to a light palette for
- *   dark surfaces (e.g. the Footer).
+ * The source file is a 420×594 canvas with a large transparent margin.
+ * The frame below shows only the crest and banner (203×230, with a small
+ * guard) so the mark scales with the wordmark instead of the empty canvas.
+ * Heights step up by breakpoint; the mark's own aspect ratio is unchanged.
+ *
+ * Passing `invert` switches the wordmark + tagline to a light palette for
+ * dark surfaces (e.g. the Footer).
  */
 export function Logo({ className, invert = false }) {
   return (
@@ -18,18 +18,32 @@ export function Logo({ className, invert = false }) {
       href="#top"
       aria-label="Ismail Biryani - Home"
       className={cn(
-        'group inline-flex items-center gap-3 select-none md:gap-4',
+        'group inline-flex items-center gap-3 select-none sm:gap-3.5 lg:gap-4',
         className
       )}
     >
-      <img
-        src={brandLogo}
-        alt=""
-        aria-hidden
-        className="h-12 w-auto shrink-0 object-contain md:h-14"
-        loading="eager"
-        decoding="async"
-      />
+      <span
+        className="relative block h-[3.25rem] w-auto shrink-0 overflow-hidden sm:h-14 md:h-[3.75rem] lg:h-[4.5rem] xl:h-20 2xl:h-[5.25rem]"
+        style={{ aspectRatio: '203 / 230' }}
+      >
+        <img
+          src={brandLogo}
+          alt=""
+          aria-hidden
+          width={420}
+          height={594}
+          draggable={false}
+          className="pointer-events-none absolute max-w-none"
+          style={{
+            height: '258.2609%',
+            width: 'auto',
+            top: '-60.4348%',
+            left: '-53.6946%',
+          }}
+          loading="eager"
+          decoding="async"
+        />
+      </span>
 
       <span className="flex flex-col leading-none">
         <span

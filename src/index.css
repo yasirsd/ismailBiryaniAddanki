@@ -167,6 +167,26 @@
     }
   }
 
+  /* Story reels. Desktop chapters are one screen, so a small inset is
+     enough. Phones reserve only the fixed bottom bar, the compact
+     chapter pill, and a short gap, measured from the same tokens the
+     pill uses. Chapters grow past the screen instead of scrolling
+     inside themselves. */
+  [data-reel] {
+    --reel-safe-bottom: clamp(2.5rem, 5vh, 3.5rem);
+  }
+  @media (max-width: 767.98px) {
+    :root {
+      --story-dock-bottom: calc(0.5rem + var(--safe-bottom, 0px) + 76px + 0.75rem);
+      --story-dock-size: 2.375rem;
+    }
+    [data-reel] {
+      --reel-safe-bottom: calc(
+        var(--story-dock-bottom) + var(--story-dock-size) + 0.85rem
+      );
+    }
+  }
+
   .dark {
     color-scheme: dark;
     --page-bg: #090909;
@@ -537,7 +557,7 @@
   }
   [data-mobile-reel] {
     scroll-snap-align: start;
-    scroll-snap-stop: always;
+    scroll-snap-stop: normal;
   }
 }
 

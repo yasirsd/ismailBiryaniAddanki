@@ -1,6 +1,5 @@
 const address =
   'D.No. 6-130/A, Kakani Palem, Near Bhavani Center, Addanki, Andhra Pradesh, India'
-const mapsQuery = encodeURIComponent(address)
 
 export const site = {
   name: 'Ismail Biryani',
@@ -19,12 +18,13 @@ export const site = {
     phoneDisplay: '+91 9010 111 454',
     whatsapp: '+919010111454',
     email: 'ismailbiryaniaddanki@gmail.com',
-    hours: [
-      { day: 'Monday – Thursday', time: '11:00 AM - 11:00 PM' },
-      { day: 'Friday – Sunday', time: '11:00 AM - 12:00 AM' },
-    ],
-    mapEmbed: `https://www.google.com/maps?q=${mapsQuery}&z=16&output=embed`,
-    mapLink: `https://www.google.com/maps/search/?api=1&query=${mapsQuery}`,
+    hours: [{ day: 'Everyday', time: '11:00 AM - 11:00 PM' }],
+    mapLink: 'https://maps.app.goo.gl/BzYFt11WB5eTqSCDA?g_st=iw',
+    // Embed for the resolved listing ISMAIL BIRYANI ADDANKI, not an address search.
+    mapEmbed:
+      'https://www.google.com/maps/embed?origin=mfe&pb=!1m3!3m2!1m1!4s14501262356899843107',
+    latitude: 15.8141599,
+    longitude: 79.9731476,
   },
   socials: {
     facebook: 'https://www.facebook.com/share/1DCABYaUF2/?mibextid=wwXIfr',

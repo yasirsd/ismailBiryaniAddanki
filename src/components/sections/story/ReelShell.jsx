@@ -9,15 +9,38 @@ import { cn } from '@/lib/utils'
 const SEAM_TONE = 'rgba(8, 5, 2, 0.85)'
 
 /**
- * Every reel is a 100vw x 100vh cinematic panel. The shell applies the
- * chapter's palette, film grain, ambient chapter doodles, and a nav-safe
- * padding so content never collides with the fixed site nav or the sticky
- * chapter dock.
+ * Shared column for the phone story. The shell is at least one screen
+ * tall and grows with the chapter, so short chapters still fill the
+ * viewport and taller ones join the page scroll instead of opening a
+ * second scrollbar. `safe center` keeps a short chapter in the middle
+ * and falls back to the top when the copy is taller than the screen.
+ */
+export const reelFlowClass = 'relative z-10 flex w-full flex-1 flex-col'
+
+export function reelFlowStyle(gap = '0.75rem') {
+  return {
+    paddingTop: 'var(--reel-safe-top)',
+    paddingBottom: 'var(--reel-safe-bottom)',
+    paddingLeft: 'var(--reel-safe-left)',
+    paddingRight: 'var(--reel-safe-left)',
+    justifyContent: 'safe center',
+    gap,
+  }
+}
+
+/**
+ * Every reel is a cinematic panel. The shell applies the chapter's
+ * palette, film grain, ambient chapter doodles, and a nav-safe padding
+ * so content never collides with the fixed site nav or the chapter dock.
+ *
+ * Desktop chapters stay exactly one screen (`cinema`). Phone chapters
+ * pass `flow` so the panel is at least one screen and grows with its
+ * content. Nothing is clipped to force a fit.
  *
  * Reels can read the safe zones with the CSS variables:
  *   --reel-safe-top / --reel-safe-bottom / --reel-safe-right / --reel-safe-left
  */
-export function ReelShell({ tone, index, total, children, className }) {
+export function ReelShell({ tone, index, total, children, className, flow = false }) {
   const palette = reelPalettes[tone] ?? reelPalettes.founding
 
   return (
@@ -25,7 +48,9 @@ export function ReelShell({ tone, index, total, children, className }) {
       data-reel
       aria-roledescription="story chapter"
       className={cn(
-        'h-svh relative flex w-screen shrink-0 flex-col overflow-hidden',
+        flow
+          ? 'relative flex min-h-svh w-full flex-col'
+          : 'h-svh relative flex w-screen shrink-0 flex-col overflow-hidden',
         className
       )}
       style={{
@@ -36,11 +61,12 @@ export function ReelShell({ tone, index, total, children, className }) {
         '--reel-accent': palette.accent,
         '--reel-accent-soft': palette.accentSoft,
         '--reel-img-filter': palette.imageFilter,
-        // Mobile leaves room for the top ChapterDock pill; on md+ the
-        // ChapterDock is a right-side rail so the top-safe zone shrinks
-        // back to nav clearance.
-        '--reel-safe-top': 'clamp(4.5rem, 11vh, 6rem)',
-        '--reel-safe-bottom': 'clamp(2.5rem, 5vh, 3.5rem)',
+        // Phones clear the fixed navbar with a constant inset. Desktop
+        // keeps a fluid inset because the horizontal cinema is one
+        // screen tall. Bottom clearance lives in index.css.
+        '--reel-safe-top': flow
+          ? 'calc(4.5rem + var(--safe-top, 0px))'
+          : 'clamp(4.5rem, 11vh, 6rem)',
         '--reel-safe-left': 'clamp(1.25rem, 4vw, 2rem)',
         // --reel-safe-right is inherited from :root and switches from
         // 2rem (mobile, no dock) to 14rem (md+, dock reserved). See
@@ -93,8 +119,15 @@ export function ReelShell({ tone, index, total, children, className }) {
 
       <FilmGrain strength={palette.grain} />
 
-      {/* Reel index (bottom-left) */}
-      <div className="pointer-events-none absolute bottom-5 left-6 z-30 flex items-center gap-3 text-[10px] uppercase tracking-[0.35em] md:left-10">
+      {/* Reel index (bottom-left). The phone dock already shows the
+          chapter count, and a growing chapter would park this label on
+          top of the last line, so it stays with the desktop cinema. */}
+      <div
+        className={cn(
+          'pointer-events-none absolute bottom-5 left-6 z-30 items-center gap-3 text-[10px] uppercase tracking-[0.35em] md:left-10',
+          flow ? 'hidden' : 'flex'
+        )}
+      >
         <span className="text-[color:var(--reel-accent)]">
           {String(index + 1).padStart(2, '0')}
         </span>

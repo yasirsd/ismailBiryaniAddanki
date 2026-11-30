@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { ReelShell, ReelCopy } from '../ReelShell'
+import { ReelShell, ReelCopy, reelFlowClass, reelFlowStyle } from '../ReelShell'
 import { KineticYear } from '../KineticYear'
 import { Artifact, TicketStub } from '../Artifact'
 
@@ -222,16 +222,8 @@ export function ReelGrowth({ chapter, active, index, total, mobile = false }) {
  * ------------------------------------------------------------------ */
 function MobileReelGrowth({ chapter, active, index, total }) {
   return (
-    <ReelShell tone={chapter.tone} index={index} total={total}>
-      <div
-        className="relative z-10 flex h-full w-full flex-col justify-center gap-4"
-        style={{
-          paddingTop: 'var(--reel-safe-top)',
-          paddingBottom: 'calc(var(--reel-safe-bottom) + 4rem)',
-          paddingLeft: 'var(--reel-safe-left)',
-          paddingRight: 'var(--reel-safe-left)',
-        }}
-      >
+    <ReelShell tone={chapter.tone} index={index} total={total} flow>
+      <div className={reelFlowClass} style={reelFlowStyle('clamp(0.45rem, 1.4vh, 0.85rem)')}>
         {/* Chip */}
         <motion.div
           initial={{ opacity: 0, y: 12 }}
@@ -264,9 +256,18 @@ function MobileReelGrowth({ chapter, active, index, total }) {
             active ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.94 }
           }
           transition={{ duration: 1, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
-          className="mx-auto w-full max-w-[280px]"
+          className="relative mx-auto w-full max-w-[280px] shrink"
         >
           <MapSvg active={active} />
+          <Artifact
+            active={active}
+            delay={0.9}
+            rotate={-4}
+            className="bottom-0 -left-1 z-30 origin-bottom-left scale-[0.5] min-[400px]:scale-[0.58]"
+            from={{ x: -20, y: 20, opacity: 0 }}
+          >
+            <TicketStub>The queue keeps growing.</TicketStub>
+          </Artifact>
         </motion.div>
 
         {/* Year */}
@@ -285,7 +286,7 @@ function MobileReelGrowth({ chapter, active, index, total }) {
           initial={{ opacity: 0, y: 16 }}
           animate={active ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
           transition={{ duration: 0.8, delay: 0.35 }}
-          className="flex flex-col gap-3 text-center"
+          className="relative z-20 flex flex-col gap-3 text-center"
         >
           {chapter.kicker ? (
             <div className="text-sm font-medium text-[color:var(--reel-ink-muted)]">
@@ -310,28 +311,23 @@ function MobileReelGrowth({ chapter, active, index, total }) {
           initial={{ opacity: 0, y: 12 }}
           animate={active ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
           transition={{ duration: 0.8, delay: 0.55 }}
-          className="mx-auto flex items-center gap-2 rounded-full border border-[color:var(--reel-accent)]/40 bg-black/40 px-4 py-2 backdrop-blur-md"
+          className="mx-auto flex max-w-full flex-col items-center gap-1 rounded-2xl border border-[color:var(--reel-accent)]/40 bg-black/40 px-4 py-2 text-center backdrop-blur-md"
         >
-          <span className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[color:var(--reel-accent)]">
-            2005 → 2020
+          <span className="flex items-center gap-2">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[color:var(--reel-accent)]">
+              2005 → 2020
+            </span>
+            <span className="h-4 w-px bg-[color:var(--reel-ink-muted)]/50" />
+            <span className="text-sm font-bold text-[color:var(--reel-ink)]">
+              8 branches
+            </span>
           </span>
-          <span className="h-4 w-px bg-[color:var(--reel-ink-muted)]/50" />
-          <span className="text-sm font-bold text-[color:var(--reel-ink)]">
-            8 branches
+          <span className="text-[10px] text-[color:var(--reel-ink-muted)]">
+            Ongole · Chimakurti · Addanki
           </span>
         </motion.div>
       </div>
 
-      {/* Small ticket stub as decorative artifact bottom-left */}
-      <Artifact
-        active={active}
-        delay={0.9}
-        rotate={-4}
-        className="bottom-24 left-2 z-30 scale-[0.65] origin-bottom-left"
-        from={{ x: -20, y: 20, opacity: 0 }}
-      >
-        <TicketStub>The queue keeps growing.</TicketStub>
-      </Artifact>
     </ReelShell>
   )
 }
@@ -340,7 +336,7 @@ function MapSvg({ active }) {
   return (
     <motion.svg
       viewBox="0 0 100 100"
-      className="h-auto w-full"
+      className="mx-auto h-[min(26svh,220px)] w-auto max-w-full"
       initial={{ opacity: 0 }}
       animate={active ? { opacity: 1 } : { opacity: 0 }}
       transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }}

@@ -5,6 +5,7 @@ import { SpiceParticles } from '@/components/effects/SpiceParticles'
 import { Steam } from '@/components/effects/Steam'
 import { OpenNowCard } from '@/components/sections/hero/OpenNowCard'
 import { branchPic, branchSrcSet, founderAvatar, proprietorPic } from '@/assets/images'
+import branchAmbient from '@/assets/images/opt/branch-960.webp'
 
 export function Hero() {
   const ref = useRef(null)
@@ -30,53 +31,71 @@ export function Hero() {
       aria-label="Ismail Biryani - the art of authentic Hyderabadi Dum"
       className="min-h-hero relative isolate overflow-hidden bg-luxury-black text-cream"
     >
-      {/* Backdrop: Addanki branch, graded */}
+      {/* Soft extension of the same photograph. It fills whatever the
+          storefront photo does not, so a taller or wider screen never
+          has to crop the picture. The existing parallax stays on this
+          layer, where a little movement cannot clip the sharp photo. */}
       <motion.div
         style={{ y: yFar, scale: scaleHero }}
-        className="absolute inset-0"
+        className="absolute -inset-[12%]"
         aria-hidden
       >
         <img
+          src={branchAmbient}
+          alt=""
+          width={960}
+          height={540}
+          loading="eager"
+          decoding="async"
+          className="h-full w-full scale-110 object-cover blur-xl brightness-[0.42] contrast-[1.04] saturate-[1.08] sm:blur-2xl lg:blur-3xl"
+        />
+      </motion.div>
+
+      {/* The storefront itself, shown whole and centered at every size. */}
+      <div className="absolute inset-0" aria-hidden>
+        <img
           src={branchPic}
           srcSet={branchSrcSet}
-          sizes="100vw"
+          sizes="(max-aspect-ratio: 16/9) 100vw, 120vh"
           alt=""
           width={1672}
           height={941}
           loading="eager"
           fetchPriority="high"
           decoding="async"
-          className="h-full w-full object-cover"
+          className="h-full w-full object-contain object-center"
           style={{
-            // Portrait phones need the crop biased slightly high so the
-            // horizon / warm lights of the shopfront stay in the frame
-            // instead of showing an empty slice of ceiling.
-            objectPosition: '50% 35%',
             filter: 'brightness(0.52) saturate(1.08) contrast(1.04)',
           }}
         />
-        {/* Warm color grade */}
-        <div
-          className="absolute inset-0"
-          style={{
-            background: `
-              radial-gradient(80% 60% at 18% 40%, rgba(155,17,30,0.16) 0%, transparent 60%),
-              radial-gradient(70% 60% at 82% 30%, rgba(229,154,46,0.14) 0%, transparent 55%),
-              linear-gradient(180deg, rgba(9,4,2,0.55) 0%, rgba(9,4,2,0.20) 30%, rgba(9,4,2,0.85) 92%)
-            `,
-          }}
-        />
-        {/* Vignette */}
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              'radial-gradient(120% 100% at 50% 50%, transparent 40%, rgba(0,0,0,0.7) 100%)',
-          }}
-        />
-        {/* Left-to-center gradient for text legibility */}
-        <div className="absolute inset-0 bg-linear-to-r from-luxury-black/70 via-luxury-black/25 to-transparent" />
-      </motion.div>
+      </div>
+
+      {/* Warm color grade */}
+      <div
+        className="pointer-events-none absolute inset-0"
+        aria-hidden
+        style={{
+          background: `
+            radial-gradient(80% 60% at 18% 40%, rgba(155,17,30,0.16) 0%, transparent 60%),
+            radial-gradient(70% 60% at 82% 30%, rgba(229,154,46,0.14) 0%, transparent 55%),
+            linear-gradient(180deg, rgba(9,4,2,0.55) 0%, rgba(9,4,2,0.20) 30%, rgba(9,4,2,0.85) 92%)
+          `,
+        }}
+      />
+      {/* Vignette */}
+      <div
+        className="pointer-events-none absolute inset-0"
+        aria-hidden
+        style={{
+          background:
+            'radial-gradient(120% 100% at 50% 50%, transparent 40%, rgba(0,0,0,0.7) 100%)',
+        }}
+      />
+      {/* Left-to-center gradient for text legibility */}
+      <div
+        className="pointer-events-none absolute inset-0 bg-linear-to-r from-luxury-black/70 via-luxury-black/25 to-transparent"
+        aria-hidden
+      />
 
       {/* Subtle steam near lower center */}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3">

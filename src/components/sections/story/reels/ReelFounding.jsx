@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { ReelShell, ReelCopy } from '../ReelShell'
+import { ReelShell, ReelCopy, reelFlowClass, reelFlowStyle } from '../ReelShell'
 import { KineticYear } from '../KineticYear'
 import { Artifact, RecipeCard, StampBadge } from '../Artifact'
 import { founderPic, founderSrcSet } from '@/assets/images'
@@ -272,16 +272,8 @@ function RecipeJournalMark({ active }) {
  * ------------------------------------------------------------------ */
 function MobileReelFounding({ chapter, active, index, total }) {
   return (
-    <ReelShell tone={chapter.tone} index={index} total={total}>
-      <div
-        className="relative z-10 flex h-full w-full flex-col justify-center gap-5"
-        style={{
-          paddingTop: 'var(--reel-safe-top)',
-          paddingBottom: 'calc(var(--reel-safe-bottom) + 4rem)',
-          paddingLeft: 'var(--reel-safe-left)',
-          paddingRight: 'var(--reel-safe-left)',
-        }}
-      >
+    <ReelShell tone={chapter.tone} index={index} total={total} flow>
+      <div className={reelFlowClass} style={reelFlowStyle('clamp(0.4rem, 1.4vh, 0.9rem)')}>
         {/* Chapter chip */}
         <motion.div
           initial={{ opacity: 0, y: 12 }}
@@ -307,33 +299,51 @@ function MobileReelFounding({ chapter, active, index, total }) {
           ) : null}
         </motion.div>
 
-        {/* Polaroid photo - the visual anchor for the founding story */}
-        <motion.div
-          initial={{ opacity: 0, y: 24, rotate: -1.5 }}
-          animate={
-            active
-              ? { opacity: 1, y: 0, rotate: -1.5 }
-              : { opacity: 0, y: 24, rotate: -1.5 }
-          }
-          transition={{ duration: 0.9, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
-          className="mx-auto w-full max-w-[240px] rounded-md bg-[#f6ecd3] p-2.5 pb-8 shadow-[0_30px_60px_-20px_rgba(0,0,0,0.7)]"
-        >
-          <div className="relative aspect-4/5 overflow-hidden bg-black/40">
-            <img
-              src={IMAGE}
-              srcSet={IMAGE_SRCSET}
-              sizes="240px"
-              alt="Syed Ismail Basha in the founding kitchen, Ongole, 2005"
-              loading="lazy"
-              className="h-full w-full object-cover"
-              style={{ filter: 'var(--reel-img-filter)' }}
-            />
-            <div className="absolute inset-0 bg-linear-to-t from-black/40 via-transparent to-transparent" />
-          </div>
-          <div className="mt-2 text-center font-serif text-[11px] text-[#2b1c07]">
-            Ongole · 2005
-          </div>
-        </motion.div>
+        {/* Polaroid photo - the visual anchor for the founding story.
+            Height tracks the viewport so the copy below always has room. */}
+        <div className="relative mx-auto w-fit max-w-full shrink">
+          <motion.div
+            initial={{ opacity: 0, y: 24, rotate: -1.5 }}
+            animate={
+              active
+                ? { opacity: 1, y: 0, rotate: -1.5 }
+                : { opacity: 0, y: 24, rotate: -1.5 }
+            }
+            transition={{ duration: 0.9, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
+            className="w-fit rounded-md bg-[#f6ecd3] p-2.5 pb-8 shadow-[0_30px_60px_-20px_rgba(0,0,0,0.7)]"
+          >
+            <div className="relative aspect-4/5 h-[clamp(8rem,22svh,12rem)] w-auto overflow-hidden bg-black/40">
+              <img
+                src={IMAGE}
+                srcSet={IMAGE_SRCSET}
+                sizes="240px"
+                alt="Syed Ismail Basha in the founding kitchen, Ongole, 2005"
+                loading="lazy"
+                className="h-full w-full object-cover"
+                style={{ filter: 'var(--reel-img-filter)' }}
+              />
+              <div className="absolute inset-0 bg-linear-to-t from-black/40 via-transparent to-transparent" />
+            </div>
+            <div className="mt-2 text-center font-serif text-[11px] text-[#2b1c07]">
+              Ongole · 2005
+            </div>
+          </motion.div>
+
+          {/* Recipe card rides the photograph, clear of the paragraph. */}
+          <Artifact
+            active={active}
+            delay={0.8}
+            rotate={-3}
+            className="bottom-9 left-1 z-30 origin-bottom-left scale-[0.46] min-[400px]:scale-[0.54] [@media(max-height:720px)]:bottom-auto [@media(max-height:720px)]:top-1 [@media(max-height:720px)]:left-1 [@media(max-height:720px)]:origin-top-left [@media(max-height:720px)]:scale-[0.34]"
+            from={{ x: -20, y: 20, opacity: 0 }}
+          >
+            <RecipeCard>
+              Rice, saffron,
+              <br />
+              patience.
+            </RecipeCard>
+          </Artifact>
+        </div>
 
         {/* Kinetic year */}
         <div className="flex justify-center">
@@ -351,7 +361,7 @@ function MobileReelFounding({ chapter, active, index, total }) {
           initial={{ opacity: 0, y: 16 }}
           animate={active ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
           transition={{ duration: 0.8, delay: 0.35, ease: [0.16, 1, 0.3, 1] }}
-          className="flex flex-col gap-3 text-center"
+          className="relative z-20 flex flex-col gap-3 text-center"
         >
           {chapter.kicker ? (
             <div className="text-sm font-medium text-[color:var(--reel-ink-muted)]">
@@ -388,20 +398,6 @@ function MobileReelFounding({ chapter, active, index, total }) {
         </StampBadge>
       </Artifact>
 
-      {/* Recipe card as a subtle floating artifact bottom-left */}
-      <Artifact
-        active={active}
-        delay={0.8}
-        rotate={-3}
-        className="bottom-24 left-2 z-30 scale-[0.6] origin-bottom-left"
-        from={{ x: -20, y: 20, opacity: 0 }}
-      >
-        <RecipeCard>
-          Rice, saffron,
-          <br />
-          patience.
-        </RecipeCard>
-      </Artifact>
     </ReelShell>
   )
 }

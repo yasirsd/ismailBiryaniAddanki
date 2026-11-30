@@ -7,10 +7,10 @@ import { ChapterDock } from './ChapterDock'
  *
  * Instead of the desktop's horizontal-pin cinema (600vw wide, GSAP-
  * driven horizontal panning), on phones we simply stack the reels
- * vertically. Each reel is `100svh` tall and has `scroll-snap-align`
- * applied via CSS, so the browser natively snaps to the next chapter
- * when the user flicks up or down - no JS gesture jack, no cooldown,
- * no fight with iOS inertia.
+ * vertically. Each reel is at least one screen tall and grows with
+ * its content. `scroll-snap-align` still eases the viewport onto the
+ * start of the next chapter, and anything taller than the screen
+ * continues on the same page scroll.
  *
  * We track the active reel with an IntersectionObserver so the mobile
  * dock (`ChapterDock variant="mobile-fixed"`) can reflect progress and
@@ -96,9 +96,9 @@ export function MobileStory({ chapters, renderReel }) {
       className="relative bg-luxury-black text-cream"
       ref={wrapperRef}
     >
-      {/* Vertical stack of reels. Each wrapper is exactly 100svh and
-          gets `scroll-snap-align: start` via the CSS rule in
-          index.css keyed off `[data-mobile-reel]`. */}
+      {/* Vertical stack of reels. Each wrapper is at least one screen
+          and grows with the chapter. `scroll-snap-align: start` comes
+          from index.css, keyed off `[data-mobile-reel]`. */}
       <div className="flex flex-col">
         {chapters.map((chapter, i) => {
           const active = i === activeIndex
@@ -107,7 +107,7 @@ export function MobileStory({ chapters, renderReel }) {
               key={chapter.id}
               data-mobile-reel
               data-index={i}
-              className="h-svh relative w-full"
+              className="relative min-h-svh w-full"
               // Subtle entrance so a chapter fading in feels alive as
               // it snaps into view, without competing with the reel's
               // own internal choreography.

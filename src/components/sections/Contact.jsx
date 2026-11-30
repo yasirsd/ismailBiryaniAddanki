@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   ArrowUpRight,
@@ -25,32 +25,6 @@ const socialLinks = [
   { label: 'YouTube', href: site.socials.youtube, Icon: YoutubeIcon },
 ]
 
-// Weekday abbreviations used to detect which hours range covers "today"
-// so we can badge it in the mobile-friendly hours list.
-const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-
-/**
- * Returns true if `today` (a JS weekday index) falls inside the range
- * described by an `hours` entry string like "Monday – Thursday" or
- * "Friday – Sunday". Very forgiving: matches on the three-letter
- * prefixes of the day names.
- */
-function rangeIncludesToday(rangeLabel, today) {
-  const norm = rangeLabel.toLowerCase()
-  const match = norm.match(/([a-z]{3,})\s*[–\--]\s*([a-z]{3,})/i)
-  if (!match) return false
-  const startIdx = DAYS.findIndex((d) =>
-    match[1].toLowerCase().startsWith(d.toLowerCase())
-  )
-  const endIdx = DAYS.findIndex((d) =>
-    match[2].toLowerCase().startsWith(d.toLowerCase())
-  )
-  if (startIdx < 0 || endIdx < 0) return false
-  if (startIdx <= endIdx) return today >= startIdx && today <= endIdx
-  // Wraps around week end (e.g. Fri–Sun with Sunday first in our array)
-  return today >= startIdx || today <= endIdx
-}
-
 export function Contact() {
   const [submitted, setSubmitted] = useState(false)
 
@@ -63,8 +37,6 @@ export function Contact() {
 
   const waLink = `https://wa.me/${site.branch.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent('Hello Ismail Biryani, I would like to make a reservation.')}`
   const telLink = `tel:${site.branch.phone.replace(/\s/g, '')}`
-
-  const todayIdx = useMemo(() => new Date().getDay(), [])
 
   return (
     <section
@@ -186,30 +158,16 @@ export function Contact() {
                   <div className="eyebrow flex items-center gap-2 text-cream/50">
                     <Clock size={12} /> Hours
                   </div>
-                  <ul className="mt-4 space-y-2 text-sm">
-                    {site.branch.hours.map((h) => {
-                      const isToday = rangeIncludesToday(h.day, todayIdx)
-                      return (
-                        <li
-                          key={h.day}
-                          className={
-                            isToday
-                              ? 'flex items-center justify-between gap-3 rounded-xl border border-saffron/25 bg-saffron/8 px-3 py-2 text-cream'
-                              : 'flex items-center justify-between gap-3 px-3 py-1 text-cream/70'
-                          }
-                        >
-                          <span className="flex items-center gap-2">
-                            {isToday ? (
-                              <span className="rounded-full bg-saffron/25 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.18em] text-saffron">
-                                Today
-                              </span>
-                            ) : null}
-                            {h.day}
-                          </span>
-                          <span className="font-medium text-cream">{h.time}</span>
-                        </li>
-                      )
-                    })}
+                  <ul className="mt-4 text-sm">
+                    {site.branch.hours.map((h) => (
+                      <li
+                        key={h.day}
+                        className="flex items-center justify-between gap-3 px-3 py-1 text-cream/70"
+                      >
+                        <span>{h.day}</span>
+                        <span className="font-medium text-cream">{h.time}</span>
+                      </li>
+                    ))}
                   </ul>
                 </div>
 

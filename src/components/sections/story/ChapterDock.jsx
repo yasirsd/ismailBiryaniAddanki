@@ -127,26 +127,24 @@ function MobileFixedDock({ chapters, activeIndex, onJump, progress, visible }) {
       transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
       className="fixed inset-x-0 z-[65] flex justify-center md:hidden"
       style={{
-        // Sits above the persistent BottomNav so the two chips stack
-        // cleanly on phones instead of overlapping. BottomNav is ~76px
-        // tall (icon column + label + padding); we add a 12px gap so
-        // the two feel like a paired system, not a collision.
-        bottom: 'calc(0.75rem + var(--safe-bottom, 0px) + 76px + 12px)',
+        // Same token the chapter padding uses, so the pill and the
+        // last line of a chapter stay a fixed gap apart. BottomNav is
+        // about 76px; the token adds a half-rem gap above it.
+        bottom:
+          'var(--story-dock-bottom, calc(0.5rem + var(--safe-bottom, 0px) + 76px + 0.75rem))',
       }}
     >
-      <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-white/12 bg-black/70 px-3 py-2.5 backdrop-blur-xl shadow-[0_16px_40px_-12px_rgba(0,0,0,0.9)]">
+      <div className="pointer-events-auto flex h-[var(--story-dock-size,2.375rem)] items-center gap-1.5 rounded-full border border-white/20 bg-transparent px-2 shadow-none">
         {/* Chapter counter */}
-        <span className="pl-1.5 pr-1 text-[10px] font-semibold uppercase tracking-[0.24em] text-cream/70 tabular-nums">
+        <span className="pl-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-cream/70 tabular-nums">
           {String(activeIndex + 1).padStart(2, '0')}
           <span className="text-cream/30">
             /{String(chapters.length).padStart(2, '0')}
           </span>
         </span>
 
-        <span aria-hidden className="h-4 w-px bg-white/12" />
-
         {/* Tap dots */}
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center">
           {chapters.map((c, i) => {
             const active = i === activeIndex
             return (
@@ -157,7 +155,7 @@ function MobileFixedDock({ chapters, activeIndex, onJump, progress, visible }) {
                 aria-current={active ? 'step' : undefined}
                 aria-label={`Chapter ${i + 1}: ${c.title}`}
                 className={cn(
-                  'group relative grid h-11 place-items-center px-1 transition-colors',
+                  'group relative grid h-8 w-6 place-items-center transition-colors',
                   active ? 'text-saffron' : 'text-cream/60 active:text-cream'
                 )}
               >
@@ -165,7 +163,7 @@ function MobileFixedDock({ chapters, activeIndex, onJump, progress, visible }) {
                   aria-hidden
                   className={cn(
                     'block rounded-full transition-all duration-500',
-                    active ? 'h-2 w-6 bg-saffron' : 'h-1.5 w-1.5 bg-cream/50'
+                    active ? 'h-1.5 w-4 bg-saffron' : 'h-1.5 w-1.5 bg-cream/50'
                   )}
                 />
               </button>
@@ -173,10 +171,8 @@ function MobileFixedDock({ chapters, activeIndex, onJump, progress, visible }) {
           })}
         </div>
 
-        <span aria-hidden className="h-4 w-px bg-white/12" />
-
         {/* Live progress bar */}
-        <div className="relative mr-1 h-[3px] w-10 overflow-hidden rounded-full bg-white/10">
+        <div className="relative mr-1 h-[2px] w-8 overflow-hidden rounded-full bg-white/10">
           <motion.div
             className="absolute inset-y-0 left-0 origin-left rounded-full bg-linear-to-r from-saffron via-gold to-deep-red"
             style={{ width: `${progress * 100}%` }}

@@ -124,7 +124,7 @@ export function Menu() {
 
         <div className="mt-16 flex flex-col items-center gap-4">
           <p className="max-w-lg text-center text-neutral-500 dark:text-neutral-400">
-            A selection from the table menu. Full menu at the restaurant. Prices in INR.
+            A selection from the table menu. Full menu at the restaurant.
           </p>
           <Button asChild variant="primary" size="lg">
             <a href="#contact">
@@ -190,8 +190,8 @@ function MenuCard({ item, index }) {
           whileHover={{ scale: 1.12 }}
           transition={{ duration: 1.4, ease: [0.16, 1, 0.3, 1] }}
         />
-        {/* Bottom gradient - softened on mobile so the always-visible
-            price/name overlay stays legible without a hover trigger. */}
+        {/* Bottom gradient - softened on mobile, revealed on hover
+            for desktop. */}
         <div className="absolute inset-0 bg-linear-to-t from-black/40 via-transparent to-transparent transition-opacity duration-500 md:opacity-0 md:group-hover:opacity-100" />
         {item.tag ? (
           <div className="absolute left-4 top-4">
@@ -205,20 +205,10 @@ function MenuCard({ item, index }) {
         </div>
       </div>
 
-      <div className="flex flex-col gap-4 p-6">
-        <div className="flex items-start justify-between gap-4">
-          <h3 className="text-xl font-bold tracking-tight text-luxury-black dark:text-cream">
-            {item.name}
-          </h3>
-          <div className="shrink-0 text-right">
-            <div className="text-[10px] uppercase tracking-[0.28em] text-neutral-500 dark:text-neutral-400">
-              from
-            </div>
-            <div className="text-lg font-extrabold text-luxury-black dark:text-cream">
-              ₹{item.price}
-            </div>
-          </div>
-        </div>
+      <div className="flex flex-col gap-3 p-6">
+        <h3 className="text-xl font-bold tracking-tight text-luxury-black dark:text-cream">
+          {item.name}
+        </h3>
         <p className="text-[15px] leading-relaxed text-neutral-600 dark:text-neutral-300">
           {item.description}
         </p>

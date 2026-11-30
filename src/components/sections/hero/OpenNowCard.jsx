@@ -4,43 +4,27 @@ import { ArrowUpRight, MapPin, MessageCircle, Phone } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { site } from '@/data/site'
 
-// Machine-readable schedule (day-of-week 0=Sun ... 6=Sat).
-// Derived from site.branch.hours:
-//   Mon–Thu 11:00 AM - 11:00 PM
-//   Fri–Sun 11:00 AM - 12:00 AM (midnight)
-// Close hour of 24 represents midnight (end-of-day).
-const SCHEDULE = {
-  0: { open: 11, close: 24 },
-  1: { open: 11, close: 23 },
-  2: { open: 11, close: 23 },
-  3: { open: 11, close: 23 },
-  4: { open: 11, close: 23 },
-  5: { open: 11, close: 24 },
-  6: { open: 11, close: 24 },
-}
+const IST = 'Asia/Kolkata'
+const OPENS = '11:00 AM'
+const CLOSES = '11:00 PM'
 
-function formatHour(h) {
-  if (h === 24 || h === 0) return '12 AM'
-  if (h === 12) return '12 PM'
-  return h > 12 ? `${h - 12} PM` : `${h} AM`
+function istHour(now) {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: IST,
+    hour: 'numeric',
+    minute: 'numeric',
+    hourCycle: 'h23',
+  }).formatToParts(now)
+  const hour = Number(parts.find((part) => part.type === 'hour').value)
+  const minute = Number(parts.find((part) => part.type === 'minute').value)
+  return hour + minute / 60
 }
 
 function computeStatus(now) {
-  const day = now.getDay()
-  const hour = now.getHours() + now.getMinutes() / 60
-  const { open, close } = SCHEDULE[day]
-
-  if (hour >= open && hour < close) {
-    return { state: 'open', closeAt: formatHour(close) }
-  }
-  if (hour < open) {
-    return { state: 'preopen', openAt: formatHour(open) }
-  }
-  const tomorrow = (day + 1) % 7
-  return {
-    state: 'closed',
-    tomorrowOpen: formatHour(SCHEDULE[tomorrow].open),
-  }
+  const hour = istHour(now)
+  if (hour >= 11 && hour < 23) return { state: 'open', closeAt: CLOSES }
+  if (hour < 11) return { state: 'preopen', openAt: OPENS }
+  return { state: 'closed', tomorrowOpen: OPENS }
 }
 
 const STATE_COLOR = {
@@ -70,18 +54,22 @@ export function OpenNowCard({ className, variant = 'full' }) {
   }, [])
 
   const status = useMemo(() => computeStatus(now), [now])
-  const dayLabel = now.toLocaleDateString('en-IN', { weekday: 'long' })
+  const dayLabel = now.toLocaleDateString('en-IN', {
+    weekday: 'long',
+    timeZone: IST,
+  })
   const dateLabel = now.toLocaleDateString('en-IN', {
     day: 'numeric',
     month: 'short',
+    timeZone: IST,
   })
   const timeLabel = now.toLocaleTimeString('en-IN', {
     hour: 'numeric',
     minute: '2-digit',
     hour12: true,
+    timeZone: IST,
   })
-  const today = SCHEDULE[now.getDay()]
-  const todayRange = `${formatHour(today.open)} - ${formatHour(today.close)}`
+  const todayRange = site.branch.hours[0].time
 
   const waNumber = site.branch.whatsapp.replace(/\D/g, '')
   const waMessage = encodeURIComponent(
@@ -153,7 +141,6 @@ export function OpenNowCard({ className, variant = 'full' }) {
           </span>
         </div>
         <span className="text-[10px] uppercase tracking-[0.28em] text-cream/65">
-          Live
         </span>
       </header>
 
@@ -178,7 +165,7 @@ export function OpenNowCard({ className, variant = 'full' }) {
       <div className="flex items-center justify-between gap-4">
         <div>
           <div className="text-[10px] uppercase tracking-[0.32em] text-cream/65">
-            Today
+            Everyday
           </div>
           <div className="mt-1.5 text-sm font-semibold text-cream">
             {todayRange}
@@ -326,7 +313,7 @@ function CompactStatus({
       </div>
 
       <div className="mt-3 flex items-center justify-between gap-3 border-t border-white/8 pt-3 text-[11px]">
-        <span className="uppercase tracking-[0.24em] text-cream/65">Today</span>
+        <span className="uppercase tracking-[0.24em] text-cream/65">Everyday</span>
         <span className="font-semibold text-cream/85 tabular-nums">
           {todayRange}
         </span>

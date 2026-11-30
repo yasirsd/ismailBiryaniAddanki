@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { ReelShell, ReelCopy } from '../ReelShell'
+import { ReelShell, ReelCopy, reelFlowClass, reelFlowStyle } from '../ReelShell'
 import { KineticYear } from '../KineticYear'
 import { Artifact } from '../Artifact'
 
@@ -278,7 +278,7 @@ export function ReelTomorrow({ chapter, active, index, total, mobile = false }) 
  * ------------------------------------------------------------------ */
 function MobileReelTomorrow({ chapter, active, index, total }) {
   return (
-    <ReelShell tone={chapter.tone} index={index} total={total}>
+    <ReelShell tone={chapter.tone} index={index} total={total} flow>
       {/* Faded "NEXT" wordmark behind everything */}
       <div className="pointer-events-none absolute inset-0 z-0 flex items-center justify-center opacity-70">
         <KineticYear
@@ -291,19 +291,11 @@ function MobileReelTomorrow({ chapter, active, index, total }) {
         />
       </div>
 
-      <div
-        className="relative z-10 flex h-full w-full flex-col justify-between gap-4"
-        style={{
-          paddingTop: 'var(--reel-safe-top)',
-          paddingBottom: 'calc(var(--reel-safe-bottom) + 4rem)',
-          paddingLeft: 'var(--reel-safe-left)',
-          paddingRight: 'var(--reel-safe-left)',
-        }}
-      >
+      <div className={reelFlowClass} style={reelFlowStyle('0.85rem')}>
         {/* Compact world map, top */}
         <motion.svg
           viewBox="0 0 100 80"
-          className="mx-auto h-auto w-full max-w-[340px]"
+          className="mx-auto h-auto max-h-[min(28svh,240px)] w-full max-w-[340px] shrink"
           initial={{ opacity: 0 }}
           animate={active ? { opacity: 1 } : { opacity: 0 }}
           transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }}

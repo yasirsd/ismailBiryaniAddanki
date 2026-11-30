@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion'
 import { diningPic, lassiPic, premiumPic } from '@/assets/images'
 import { Heart, Users } from 'lucide-react'
-import { ReelShell, ReelCopy } from '../ReelShell'
+import { ReelShell, ReelCopy, reelFlowClass, reelFlowStyle } from '../ReelShell'
 import { KineticYear } from '../KineticYear'
 
 /**
@@ -193,19 +193,11 @@ export function ReelToday({ chapter, active, index, total, mobile = false }) {
  * down to a clean 2×2 so each image is legible on a portrait phone.
  * ------------------------------------------------------------------ */
 function MobileReelToday({ chapter, active, index, total }) {
-  // Pick the 4 strongest visuals from the desktop set for the mobile bento.
   const bentoTiles = tiles.slice(0, 4)
+  const extraTile = tiles[4]
   return (
-    <ReelShell tone={chapter.tone} index={index} total={total}>
-      <div
-        className="relative z-10 flex h-full w-full flex-col justify-center gap-4"
-        style={{
-          paddingTop: 'var(--reel-safe-top)',
-          paddingBottom: 'calc(var(--reel-safe-bottom) + 4rem)',
-          paddingLeft: 'var(--reel-safe-left)',
-          paddingRight: 'var(--reel-safe-left)',
-        }}
-      >
+    <ReelShell tone={chapter.tone} index={index} total={total} flow>
+      <div className={reelFlowClass} style={reelFlowStyle('0.75rem')}>
         {/* Kinetic year */}
         <div className="flex justify-center">
           <KineticYear
@@ -235,10 +227,15 @@ function MobileReelToday({ chapter, active, index, total }) {
           >
             {chapter.title}
           </h3>
+          {chapter.body ? (
+            <p className="mx-auto max-w-md text-[13px] leading-relaxed text-[color:var(--reel-ink-muted)]">
+              {chapter.body}
+            </p>
+          ) : null}
         </motion.div>
 
         {/* 2×2 bento */}
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-2 gap-2">
           {bentoTiles.map((t, i) => (
             <motion.figure
               key={t.src}
@@ -253,13 +250,13 @@ function MobileReelToday({ chapter, active, index, total }) {
                 delay: 0.3 + i * 0.08,
                 ease: [0.16, 1, 0.3, 1],
               }}
-              className="group relative aspect-4/5 overflow-hidden rounded-xl border border-white/10 bg-black/40"
+              className="group relative aspect-[4/3] overflow-hidden rounded-xl border border-white/10 bg-black/40"
             >
               <img
                 src={t.src}
                 alt=""
                 loading="lazy"
-                className="h-full w-full object-cover"
+                className="absolute inset-0 h-full w-full object-cover"
                 style={{
                   filter: 'var(--reel-img-filter)',
                   objectPosition: t.objectPosition,
@@ -271,6 +268,27 @@ function MobileReelToday({ chapter, active, index, total }) {
             </motion.figure>
           ))}
         </div>
+
+        <motion.figure
+          initial={{ opacity: 0, y: 16 }}
+          animate={active ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
+          transition={{ duration: 0.8, delay: 0.62 }}
+          className="relative aspect-video w-full overflow-hidden rounded-xl border border-white/10 bg-black/40"
+        >
+          <img
+            src={extraTile.src}
+            alt=""
+            loading="lazy"
+            className="absolute inset-0 h-full w-full object-cover"
+            style={{
+              filter: 'var(--reel-img-filter)',
+              objectPosition: extraTile.objectPosition,
+            }}
+          />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-black/80 via-black/10 to-transparent p-2 text-[9px] font-semibold uppercase tracking-[0.24em] text-cream">
+            {extraTile.label}
+          </div>
+        </motion.figure>
 
         {/* Live stats - inline row */}
         <motion.div

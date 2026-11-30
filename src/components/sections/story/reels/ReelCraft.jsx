@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion'
 import { Drumstick, Flame, Sparkles, Wheat } from 'lucide-react'
-import { ReelShell, ReelCopy } from '../ReelShell'
+import { ReelShell, ReelCopy, reelFlowClass, reelFlowStyle } from '../ReelShell'
 import { KineticYear } from '../KineticYear'
 import { Steam } from '@/components/effects/Steam'
 
@@ -216,18 +216,8 @@ function IngredientChip({ ing, active, idx }) {
  * ------------------------------------------------------------------ */
 function MobileReelCraft({ chapter, active, index, total }) {
   return (
-    <ReelShell tone={chapter.tone} index={index} total={total}>
-      <div
-        className="relative z-10 flex h-full w-full flex-col gap-4"
-        style={{
-          paddingTop: 'var(--reel-safe-top)',
-          // Extra bottom padding accounts for the BottomNav (~76px on
-          // mobile, plus 12px gap + the safe-area inset).
-          paddingBottom: 'calc(var(--reel-safe-bottom) + 5rem)',
-          paddingLeft: 'var(--reel-safe-left)',
-          paddingRight: 'var(--reel-safe-left)',
-        }}
-      >
+    <ReelShell tone={chapter.tone} index={index} total={total} flow>
+      <div className={reelFlowClass} style={reelFlowStyle('0.75rem')}>
         {/* Hero - capsule biryani image with DUM wordmark overlay */}
         <motion.div
           initial={{ opacity: 0, scale: 0.96, y: 16 }}
@@ -239,7 +229,7 @@ function MobileReelCraft({ chapter, active, index, total }) {
           transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
           className="relative overflow-hidden rounded-[1.75rem] border border-white/10 shadow-[0_30px_60px_-25px_rgba(0,0,0,0.9)]"
         >
-          <div className="relative aspect-[16/11]">
+          <div className="relative h-[clamp(7rem,20svh,11rem)] w-full">
             <img
               src={BIRYANI_PLATE}
               alt="Chicken Dum Biryani"
@@ -279,7 +269,7 @@ function MobileReelCraft({ chapter, active, index, total }) {
                 label="DUM"
                 active={active}
                 outlineIndices={[1]}
-                fontSize="clamp(3rem, 18vw, 5rem)"
+                fontSize="clamp(2.75rem, 16vw, 4rem)"
                 color="var(--reel-accent)"
                 className="justify-center"
               />
@@ -318,7 +308,7 @@ function MobileReelCraft({ chapter, active, index, total }) {
         {/* 2×2 ingredient grid - all four ingredients visible at once,
             no hidden horizontal scroll to discover. */}
         <div
-          className="mt-1 grid grid-cols-2 gap-2.5"
+          className="grid grid-cols-2 gap-2"
           role="list"
           aria-label="What goes into the dum"
         >
@@ -348,17 +338,17 @@ function MobileIngredientCard({ ing, active, idx }) {
         delay: 0.3 + idx * 0.07,
         ease: [0.16, 1, 0.3, 1],
       }}
-      className="relative overflow-hidden rounded-2xl border border-[color:var(--reel-accent)]/25 bg-black/40 p-3.5 backdrop-blur-md"
+      className="relative overflow-hidden rounded-2xl border border-[color:var(--reel-accent)]/25 bg-black/40 p-3 backdrop-blur-md"
     >
       <div className="flex items-center gap-2.5">
-        <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[color:var(--reel-accent-soft)] text-[color:var(--reel-accent)]">
+        <div className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[color:var(--reel-accent-soft)] text-[color:var(--reel-accent)]">
           <Icon size={16} strokeWidth={1.8} aria-hidden />
         </div>
         <span className="text-[10px] font-bold uppercase tracking-[0.28em] text-[color:var(--reel-accent)]">
           {ing.n}
         </span>
       </div>
-      <div className="mt-3">
+      <div className="mt-2">
         <div
           className="text-[13.5px] font-extrabold leading-tight tracking-tight"
           style={{ color: 'var(--reel-ink)' }}
@@ -366,7 +356,7 @@ function MobileIngredientCard({ ing, active, idx }) {
           {ing.label}
         </div>
         <p
-          className="mt-1 line-clamp-2 text-[11.5px] leading-snug"
+          className="mt-1 text-[11.5px] leading-snug"
           style={{ color: 'var(--reel-ink-muted)' }}
         >
           {ing.body}

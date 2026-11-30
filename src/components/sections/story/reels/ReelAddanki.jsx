@@ -1,9 +1,11 @@
 import { motion } from 'framer-motion'
 import { MapPin } from 'lucide-react'
-import { ReelShell, ReelCopy } from '../ReelShell'
+import { ReelShell, ReelCopy, reelFlowClass, reelFlowStyle } from '../ReelShell'
 import { KineticYear } from '../KineticYear'
 import { Artifact } from '../Artifact'
 import { branchPic, branchSrcSet, diningPic, diningSrcSet, proprietorPic } from '@/assets/images'
+
+const BRANCH_RATIO = '1672 / 941'
 
 const IMG_MAIN = branchPic
 const IMG_SUPPORT = diningPic
@@ -36,32 +38,35 @@ export function ReelAddanki({ chapter, active, index, total, mobile = false }) {
           initial={{ opacity: 0, y: 40 }}
           animate={active ? { opacity: 1, y: 0 } : { opacity: 0, y: 40 }}
           transition={{ duration: 1.1, ease: [0.16, 1, 0.3, 1], delay: 0.15 }}
-          className="relative min-h-0"
+          className="relative flex w-full min-h-0 items-center self-center"
         >
-          <div className="relative h-full overflow-hidden rounded-[1.75rem] border border-white/10 shadow-[0_50px_120px_-40px_rgba(0,0,0,0.9)]">
-            <img
-              src={IMG_MAIN}
-              srcSet={branchSrcSet}
-              sizes="(max-width: 768px) 100vw, 46vw"
-              alt="Ismail Biryani - the Addanki branch"
-              loading="lazy"
-              className="h-full w-full object-cover"
-              style={{ filter: 'var(--reel-img-filter)' }}
-            />
-            <div className="absolute inset-0 bg-linear-to-t from-black/85 via-black/25 to-transparent" />
-
-            {/* Location badge (top-left of image) */}
-            <div className="absolute left-5 top-5 flex items-center gap-2 rounded-full border border-white/15 bg-black/40 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.28em] text-cream backdrop-blur-md">
-              <MapPin size={12} className="text-[color:var(--reel-accent)]" />
-              Addanki · AP
+          <div
+            className="mx-auto max-w-full overflow-hidden rounded-[1.75rem] border border-white/10 shadow-[0_50px_120px_-40px_rgba(0,0,0,0.9)]"
+            style={{ width: 'min(100%, calc((100svh - 18rem) * 1672 / 941))' }}
+          >
+            <div className="relative w-full" style={{ aspectRatio: BRANCH_RATIO }}>
+              <img
+                src={IMG_MAIN}
+                srcSet={branchSrcSet}
+                sizes="(max-width: 768px) 100vw, 46vw"
+                alt="Ismail Biryani - the Addanki branch"
+                loading="lazy"
+                draggable={false}
+                className="absolute inset-0 h-full w-full object-contain"
+                style={{ filter: 'var(--reel-img-filter)' }}
+              />
+              <div className="absolute bottom-4 left-4 z-20 flex items-center gap-2 rounded-full border border-white/15 bg-black/40 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.28em] text-cream backdrop-blur-md">
+                <MapPin size={12} className="text-[color:var(--reel-accent)]" />
+                Addanki · AP
+              </div>
             </div>
 
-            {/* Proprietor card overlaid on the image bottom */}
+            <div className="p-4">
             <motion.div
               initial={{ opacity: 0, y: 30 }}
               animate={active ? { opacity: 1, y: 0 } : { opacity: 0, y: 30 }}
               transition={{ duration: 1, delay: 0.55, ease: [0.16, 1, 0.3, 1] }}
-              className="absolute inset-x-5 bottom-5 rounded-2xl border border-white/10 bg-black/55 p-5 backdrop-blur-md"
+              className="rounded-2xl border border-white/10 bg-black/55 p-5 backdrop-blur-md"
             >
               <div className="flex items-center gap-3">
                 <div className="h-12 w-12 shrink-0 overflow-hidden rounded-full ring-2 ring-[color:var(--reel-accent)]/60 ring-offset-2 ring-offset-black/60">
@@ -85,6 +90,7 @@ export function ReelAddanki({ chapter, active, index, total, mobile = false }) {
                 "The recipe travels. The intention travels. The family travels."
               </p>
             </motion.div>
+            </div>
           </div>
         </motion.div>
 
@@ -117,21 +123,30 @@ export function ReelAddanki({ chapter, active, index, total, mobile = false }) {
             />
           </motion.div>
 
-          {/* Supporting image fills remaining space */}
+          {/* Supporting image keeps the photograph's 16:9 frame and
+              shrinks to the room left under the copy, so a short
+              screen never crops it or pushes it out of the chapter. */}
           <motion.div
             initial={{ opacity: 0, y: 30 }}
             animate={active ? { opacity: 1, y: 0 } : { opacity: 0, y: 30 }}
             transition={{ duration: 1, delay: 0.5, ease: [0.16, 1, 0.3, 1] }}
-            className="relative min-h-0 flex-1"
+            className="relative mt-auto flex min-h-0 w-full flex-1 items-end"
+            style={{ containerType: 'size' }}
           >
-            <div className="relative h-full min-h-[16vh] overflow-hidden rounded-[1.5rem] border border-white/10 shadow-[0_40px_100px_-40px_rgba(0,0,0,0.8)]">
+            <div
+              className="relative overflow-hidden rounded-[1.5rem] border border-white/10 shadow-[0_40px_100px_-40px_rgba(0,0,0,0.8)]"
+              style={{
+                aspectRatio: '16 / 9',
+                width: 'min(100cqw, calc(100cqh * 16 / 9))',
+              }}
+            >
               <img
                 src={IMG_SUPPORT}
                 srcSet={diningSrcSet}
                 sizes="(max-width: 768px) 100vw, 40vw"
                 alt="The dining room at Ismail Biryani, Addanki"
                 loading="lazy"
-                className="h-full w-full object-cover"
+                className="absolute inset-0 h-full w-full object-contain"
                 style={{ filter: 'var(--reel-img-filter)' }}
               />
               <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/80 via-black/20 to-transparent p-4">
@@ -182,47 +197,42 @@ export function ReelAddanki({ chapter, active, index, total, mobile = false }) {
  * ------------------------------------------------------------------ */
 function MobileReelAddanki({ chapter, active, index, total }) {
   return (
-    <ReelShell tone={chapter.tone} index={index} total={total}>
-      <div
-        className="relative z-10 flex h-full w-full flex-col"
-        style={{
-          paddingTop: 'var(--reel-safe-top)',
-          paddingBottom: 'calc(var(--reel-safe-bottom) + 4rem)',
-          paddingLeft: 'var(--reel-safe-left)',
-          paddingRight: 'var(--reel-safe-left)',
-          gap: '1.25rem',
-        }}
-      >
+    <ReelShell tone={chapter.tone} index={index} total={total} flow>
+      <div className={reelFlowClass} style={reelFlowStyle('0.625rem')}>
         {/* Hero image with proprietor overlay */}
         <motion.div
           initial={{ opacity: 0, y: 24 }}
           animate={active ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
           transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
-          className="relative flex-1 min-h-0"
+          className="relative w-full shrink-0"
         >
-          <div className="relative h-full overflow-hidden rounded-2xl border border-white/10 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)]">
-            <img
-              src={IMG_MAIN}
-              srcSet={branchSrcSet}
-              sizes="(max-width: 768px) 100vw, 46vw"
-              alt="Ismail Biryani - the Addanki branch"
-              loading="lazy"
-              className="h-full w-full object-cover"
-              style={{ filter: 'var(--reel-img-filter)' }}
-            />
-            <div className="absolute inset-0 bg-linear-to-t from-black/85 via-black/25 to-transparent" />
-
-            <div className="absolute left-3 top-3 flex items-center gap-1.5 rounded-full border border-white/15 bg-black/40 px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.28em] text-cream backdrop-blur-md">
-              <MapPin size={10} className="text-[color:var(--reel-accent)]" />
-              Addanki · AP
+          <div
+            className="mx-auto max-w-full overflow-hidden rounded-2xl border border-white/10 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)]"
+            style={{ width: '100%' }}
+          >
+            <div className="relative w-full" style={{ aspectRatio: BRANCH_RATIO }}>
+              <img
+                src={IMG_MAIN}
+                srcSet={branchSrcSet}
+                sizes="100vw"
+                alt="Ismail Biryani - the Addanki branch"
+                loading="lazy"
+                draggable={false}
+                className="absolute inset-0 h-full w-full object-contain"
+                style={{ filter: 'var(--reel-img-filter)' }}
+              />
+              <div className="absolute bottom-3 left-3 z-20 flex items-center gap-1.5 rounded-full border border-white/15 bg-black/40 px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.28em] text-cream backdrop-blur-md">
+                <MapPin size={10} className="text-[color:var(--reel-accent)]" />
+                Addanki · AP
+              </div>
             </div>
 
-            {/* Proprietor card, overlaid on the image bottom */}
+            <div className="p-3">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={active ? { opacity: 1, y: 0 } : { opacity: 0, y: 20 }}
               transition={{ duration: 0.9, delay: 0.4, ease: [0.16, 1, 0.3, 1] }}
-              className="absolute inset-x-3 bottom-3 rounded-xl border border-white/12 bg-black/60 p-3 backdrop-blur-md"
+              className="rounded-xl border border-white/12 bg-black/60 p-3 backdrop-blur-md"
             >
               <div className="flex items-center gap-2.5">
                 <div className="h-10 w-10 shrink-0 overflow-hidden rounded-full ring-2 ring-[color:var(--reel-accent)]/60">
@@ -237,12 +247,13 @@ function MobileReelAddanki({ chapter, active, index, total }) {
                   <div className="text-[9px] font-semibold uppercase tracking-[0.28em] text-[color:var(--reel-accent)]">
                     Proprietor
                   </div>
-                  <div className="truncate text-sm font-extrabold leading-tight text-cream">
+                  <div className="text-sm font-extrabold leading-tight text-cream">
                     Syed Vaseem Akram
                   </div>
                 </div>
               </div>
             </motion.div>
+            </div>
           </div>
         </motion.div>
 
@@ -280,6 +291,40 @@ function MobileReelAddanki({ chapter, active, index, total }) {
               {chapter.body}
             </p>
           ) : null}
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={active ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
+          transition={{ duration: 0.8, delay: 0.45, ease: [0.16, 1, 0.3, 1] }}
+          className="relative w-full shrink-0 overflow-hidden rounded-2xl border border-white/10 shadow-[0_30px_60px_-28px_rgba(0,0,0,0.8)]"
+        >
+          <div className="relative aspect-video w-full">
+            <img
+              src={IMG_SUPPORT}
+              srcSet={diningSrcSet}
+              sizes="100vw"
+              alt="The dining room at Ismail Biryani, Addanki"
+              loading="lazy"
+              className="absolute inset-0 h-full w-full object-contain"
+              style={{ filter: 'var(--reel-img-filter)' }}
+            />
+            <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/80 via-black/20 to-transparent p-3">
+              <div className="flex items-end justify-between gap-3 text-cream">
+                <div>
+                  <div className="text-[10px] uppercase tracking-[0.28em] text-cream/60">
+                    In the room
+                  </div>
+                  <div className="mt-0.5 text-sm font-semibold">
+                    Guests, not customers.
+                  </div>
+                </div>
+                <div className="shrink-0 rounded-full border border-white/20 bg-black/40 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.24em] text-cream/80">
+                  Family run
+                </div>
+              </div>
+            </div>
+          </div>
         </motion.div>
       </div>
     </ReelShell>

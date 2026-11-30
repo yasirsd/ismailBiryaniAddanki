@@ -15,6 +15,7 @@ import dining768 from './opt/dining-768.webp'
 import dining1280 from './opt/dining-1280.webp'
 import dining1920 from './opt/dining-1920.webp'
 import lassiPicImg from './opt/lassi-960.webp'
+import rotiPicImg from './opt/roti-960.webp'
 import fryPicImg from './opt/fry-960.webp'
 import nizamiPicImg from './opt/nizami-1600.webp'
 import premiumPicImg from './opt/premium-1600.webp'
@@ -32,6 +33,7 @@ export const diningSrcSet = `${dining768} 768w, ${dining1280} 1280w, ${dining192
 // Stand-ins for Unsplash files that now return 404. Not photographs of
 // this restaurant's dishes.
 export const lassiPic = lassiPicImg
+export const rotiPic = rotiPicImg
 export const fryPic = fryPicImg
 export const nizamiPic = nizamiPicImg
 export const premiumPic = premiumPicImg
