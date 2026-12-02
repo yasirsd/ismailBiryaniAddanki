@@ -48,7 +48,7 @@ export function Logo({ className, invert = false }) {
       <span className="flex flex-col leading-none">
         <span
           className={cn(
-            'text-[1.15rem] font-bold tracking-tight md:text-xl',
+            'text-[1.15rem] font-bold uppercase tracking-tight md:text-xl',
             invert ? 'text-cream' : 'text-luxury-black dark:text-cream'
           )}
           style={{
