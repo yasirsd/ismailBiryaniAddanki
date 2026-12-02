@@ -20,6 +20,7 @@ export function SpiceParticles({ count = 24, className }) {
   return (
     <div
       aria-hidden
+      data-effect=""
       className={cn(
         'pointer-events-none absolute inset-0 overflow-hidden',
         className
@@ -35,7 +36,6 @@ export function SpiceParticles({ count = 24, className }) {
             height: p.size,
             background: p.color,
             opacity: p.opacity,
-            filter: 'blur(0.3px)',
             boxShadow: `0 0 ${p.size * 3}px ${p.color}55`,
             animation: `spice ${p.duration}s linear ${p.delay}s infinite`,
             '--dx': `${p.dx}px`,

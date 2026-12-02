@@ -93,6 +93,12 @@
   }
 }
 
+/* Hero spice and steam keep running only while the hero is on screen. */
+[data-effects-paused] [data-effect],
+[data-effects-paused] [data-effect] * {
+  animation-play-state: paused !important;
+}
+
 @keyframes marquee {
   0% {
     transform: translateX(0);

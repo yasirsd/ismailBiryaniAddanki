@@ -40,17 +40,11 @@ export function DumReveal() {
 
 const TOTAL = dumStages.length
 
-// Match Story's cinematic snap timing so the whole site feels coherent.
-const SNAP_DURATION_S = 1.2
-const SNAP_COOLDOWN_MS = 1300
-const TOUCH_THRESHOLD_PX = 34
+const JUMP_DURATION_S = 0.65
 
 function DumRevealDesktop() {
   const rootRef = useRef(null)
   const scrollTriggerRef = useRef(null)
-  const stageIdxRef = useRef(0)
-  const animatingRef = useRef(false)
-  const lastGestureRef = useRef(0)
 
   const [activeIndex, setActiveIndex] = useState(0)
   const [reducedMotion, setReducedMotion] = useState(false)
@@ -61,44 +55,30 @@ function DumRevealDesktop() {
     setReducedMotion(prefersReducedMotion())
   }, [])
 
-  useEffect(() => {
-    stageIdxRef.current = activeIndex
-  }, [activeIndex])
-
   const animateToStage = useCallback(
-    (idx, duration = SNAP_DURATION_S) => {
+    (idx, duration = JUMP_DURATION_S) => {
       const st = scrollTriggerRef.current
       if (!st) return
       const clamped = Math.max(0, Math.min(TOTAL - 1, idx))
       const targetProgress = TOTAL <= 1 ? 0 : clamped / (TOTAL - 1)
       const targetY = st.start + (st.end - st.start) * targetProgress
 
-      animatingRef.current = true
-      lastGestureRef.current = performance.now()
-      stageIdxRef.current = clamped
-
       const lenis = getLenis()
       if (lenis && typeof lenis.scrollTo === 'function') {
         lenis.scrollTo(targetY, {
           duration,
+          lock: false,
           easing: (t) => 1 - Math.pow(1 - t, 3),
-          lock: true,
-          onComplete: () => {
-            animatingRef.current = false
-          },
         })
       } else {
         window.scrollTo({ top: targetY, behavior: 'smooth' })
-        window.setTimeout(() => {
-          animatingRef.current = false
-        }, duration * 1000)
       }
     },
     [getLenis]
   )
 
   const jumpToStage = useCallback(
-    (i) => animateToStage(i, 1.1),
+    (i) => animateToStage(i, JUMP_DURATION_S),
     [animateToStage]
   )
 
@@ -129,13 +109,6 @@ function DumRevealDesktop() {
           anticipatePin: 1,
           invalidateOnRefresh: true,
           fastScrollEnd: true,
-          snap: {
-            snapTo: 1 / (TOTAL - 1),
-            duration: { min: 0.9, max: 1.6 },
-            ease: 'power2.inOut',
-            delay: 0.2,
-            inertia: false,
-          },
           onUpdate: (self) => {
             const raw = self.progress * (TOTAL - 1)
             const next = Math.min(TOTAL - 1, Math.round(raw))
@@ -183,139 +156,10 @@ function DumRevealDesktop() {
       return () => window.removeEventListener('resize', onResize)
     }, rootRef)
 
-    // -----------------------------------------------------------------------
-    // Custom gesture-driven snap: one flick = one stage. Mirrors StoryScroll
-    // so both pinned sections behave identically.
-    //
-    // On touch devices (`pointer: coarse`) we skip the wheel/touch capture
-    // handlers and rely on the built-in ScrollTrigger `snap` above so
-    // native iOS/Android inertia is preserved. See StoryScroll for the
-    // reasoning.
-    // -----------------------------------------------------------------------
-    const isCoarsePointer =
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(pointer: coarse)').matches
-
-    let touchStartY = null
-
-    const isInsidePin = () => {
-      const st = scrollTriggerRef.current
-      if (!st) return false
-      const y = window.scrollY
-      return y >= st.start - 4 && y <= st.end + 4
-    }
-
-    const decide = (dir) => {
-      if (!isInsidePin()) return { intercept: false, targetIdx: null }
-      if (animatingRef.current) return { intercept: true, targetIdx: null }
-      const now = performance.now()
-      if (now - lastGestureRef.current < SNAP_COOLDOWN_MS) {
-        return { intercept: true, targetIdx: null }
-      }
-      const current = stageIdxRef.current
-      const next = current + dir
-      if (next < 0) return { intercept: false, targetIdx: null }
-      if (next > TOTAL - 1) return { intercept: false, targetIdx: null }
-      return { intercept: true, targetIdx: next }
-    }
-
-    const consume = (e) => {
-      if (e.cancelable) e.preventDefault()
-      if (typeof e.stopImmediatePropagation === 'function') {
-        e.stopImmediatePropagation()
-      } else {
-        e.stopPropagation()
-      }
-    }
-
-    const onWheel = (e) => {
-      if (Math.abs(e.deltaY) < 3) return
-      const dir = e.deltaY > 0 ? 1 : -1
-      const { intercept, targetIdx } = decide(dir)
-      if (!intercept) return
-      consume(e)
-      if (targetIdx !== null) animateToStage(targetIdx)
-    }
-
-    const onTouchStart = (e) => {
-      if (!e.touches || e.touches.length === 0) return
-      touchStartY = e.touches[0].clientY
-    }
-
-    const onTouchMove = (e) => {
-      if (touchStartY === null || !e.touches || e.touches.length === 0) return
-      const delta = touchStartY - e.touches[0].clientY
-      if (Math.abs(delta) < TOUCH_THRESHOLD_PX) return
-      const dir = delta > 0 ? 1 : -1
-      const { intercept, targetIdx } = decide(dir)
-      if (!intercept) {
-        touchStartY = null
-        return
-      }
-      consume(e)
-      if (targetIdx !== null) {
-        animateToStage(targetIdx)
-        touchStartY = null
-      }
-    }
-
-    const onTouchEnd = () => {
-      touchStartY = null
-    }
-
-    const onKeyDown = (e) => {
-      const t = e.target
-      if (
-        t &&
-        (t.tagName === 'INPUT' ||
-          t.tagName === 'TEXTAREA' ||
-          t.isContentEditable)
-      ) {
-        return
-      }
-      let dir = 0
-      if (e.key === 'PageDown' || e.key === 'ArrowDown') dir = 1
-      else if (e.key === 'PageUp' || e.key === 'ArrowUp') dir = -1
-      else if (e.key === ' ' && !e.shiftKey) dir = 1
-      else if (e.key === ' ' && e.shiftKey) dir = -1
-      else return
-      const { intercept, targetIdx } = decide(dir)
-      if (!intercept) return
-      e.preventDefault()
-      if (targetIdx !== null) animateToStage(targetIdx)
-    }
-
-    if (!isCoarsePointer) {
-      window.addEventListener('wheel', onWheel, {
-        passive: false,
-        capture: true,
-      })
-      window.addEventListener('touchstart', onTouchStart, {
-        passive: true,
-        capture: true,
-      })
-      window.addEventListener('touchmove', onTouchMove, {
-        passive: false,
-        capture: true,
-      })
-      window.addEventListener('touchend', onTouchEnd, {
-        passive: true,
-        capture: true,
-      })
-    }
-    window.addEventListener('keydown', onKeyDown)
-
     return () => {
-      if (!isCoarsePointer) {
-        window.removeEventListener('wheel', onWheel, { capture: true })
-        window.removeEventListener('touchstart', onTouchStart, { capture: true })
-        window.removeEventListener('touchmove', onTouchMove, { capture: true })
-        window.removeEventListener('touchend', onTouchEnd, { capture: true })
-      }
-      window.removeEventListener('keydown', onKeyDown)
       ctx.revert()
     }
-  }, [reducedMotion, animateToStage])
+  }, [reducedMotion])
 
   // Reduced-motion fallback: static stack, no pin, no snap.
   if (reducedMotion) {

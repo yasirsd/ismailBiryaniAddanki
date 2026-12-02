@@ -27,10 +27,8 @@ const reelByTone = {
 
 const TOTAL = storyChapters.length
 
-// Chapter-transition timing. Slow + cinematic feel.
-const SNAP_DURATION_S = 1.2 // seconds Lenis takes to glide to next chapter
-const SNAP_COOLDOWN_MS = 1300 // total lockout between accepted gestures
-const TOUCH_THRESHOLD_PX = 34 // finger travel before a swipe counts
+// Dock clicks glide to a chapter. Free scrolling is never locked to this.
+const JUMP_DURATION_S = 0.7
 
 /**
  * StoryScroll - thin dispatcher.
@@ -78,13 +76,9 @@ function StoryDesktop() {
   const pinRef = useRef(null)
   const trackRef = useRef(null)
   const scrollTriggerRef = useRef(null)
-  const chapterIdxRef = useRef(0)
-  const animatingRef = useRef(false)
-  const lastGestureRef = useRef(0)
-
   const [activeIndex, setActiveIndex] = useState(0)
-  const [progress, setProgress] = useState(0)
   const [reducedMotion, setReducedMotion] = useState(false)
+  const progress = TOTAL <= 1 ? 0 : activeIndex / (TOTAL - 1)
 
   const getLenis = useLenis()
 
@@ -92,40 +86,25 @@ function StoryDesktop() {
     setReducedMotion(prefersReducedMotion())
   }, [])
 
-  // Mirror the active chapter into a ref so our raw wheel/touch handlers can
-  // read it without re-binding on every render.
-  useEffect(() => {
-    chapterIdxRef.current = activeIndex
-  }, [activeIndex])
-
-  // Shared animator used by wheel, touch, keyboard, and dock jumps.
+  // Dock jumps only. Wheel and touch are left to the browser (and Lenis
+  // on a mouse) so a flick can never be swallowed for a cooldown.
   const animateToChapter = useCallback(
-    (idx, duration = SNAP_DURATION_S) => {
+    (idx, duration = JUMP_DURATION_S) => {
       const st = scrollTriggerRef.current
       if (!st) return
       const clamped = Math.max(0, Math.min(TOTAL - 1, idx))
       const targetProgress = TOTAL <= 1 ? 0 : clamped / (TOTAL - 1)
       const targetY = st.start + (st.end - st.start) * targetProgress
 
-      animatingRef.current = true
-      lastGestureRef.current = performance.now()
-      chapterIdxRef.current = clamped
-
       const lenis = getLenis()
       if (lenis && typeof lenis.scrollTo === 'function') {
         lenis.scrollTo(targetY, {
           duration,
+          lock: false,
           easing: (t) => 1 - Math.pow(1 - t, 3),
-          lock: true,
-          onComplete: () => {
-            animatingRef.current = false
-          },
         })
       } else {
         window.scrollTo({ top: targetY, behavior: 'smooth' })
-        window.setTimeout(() => {
-          animatingRef.current = false
-        }, duration * 1000)
       }
     },
     [getLenis]
@@ -156,21 +135,7 @@ function StoryDesktop() {
           scrub: true,
           fastScrollEnd: true,
           invalidateOnRefresh: true,
-          // Built-in snap remains as a *safety net* for cases the custom
-          // gesture controller can't observe (scrollbar drag, deep-link,
-          // browser find-in-page, etc.). The primary "one flick = one
-          // chapter" behaviour is driven by the wheel/touch listeners
-          // below, which fire instantly on gesture rather than waiting
-          // for scroll velocity to decay.
-          snap: {
-            snapTo: 1 / (TOTAL - 1),
-            duration: { min: 0.9, max: 1.6 },
-            ease: 'power2.inOut',
-            delay: 0.2,
-            inertia: false,
-          },
           onUpdate: (self) => {
-            setProgress(self.progress)
             const raw = self.progress * (TOTAL - 1)
             const next = Math.min(TOTAL - 1, Math.round(raw))
             setActiveIndex((prev) => (prev === next ? prev : next))
@@ -207,159 +172,13 @@ function StoryDesktop() {
       return () => window.removeEventListener('resize', onResize)
     }, sectionRef)
 
-    // ---------------------------------------------------------------------
-    // Custom gesture snap: one wheel / trackpad flick / Page-Down =
-    // advance one chapter. Only active while scroll position sits inside
-    // the pinned range; otherwise gestures pass through to Lenis so the
-    // user can enter/exit the section naturally.
-    //
-    // IMPORTANT - mobile behaviour:
-    // Touch devices skip the wheel/touchmove capture handlers entirely.
-    // On a phone, `touchmove preventDefault` + a 1.3s cool-down feels
-    // laggy and blocks native inertia. Instead we let iOS/Android drive
-    // the scroll natively and let the GSAP ScrollTrigger `snap` config
-    // above glide to the nearest chapter after the flick ends. Keyboard
-    // still works everywhere so external keyboards on iPads keep the
-    // one-flick-one-chapter behaviour.
-    // ---------------------------------------------------------------------
-    const isCoarsePointer =
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(pointer: coarse)').matches
-
-    let touchStartY = null
-
-    const isInsidePin = () => {
-      const st = scrollTriggerRef.current
-      if (!st) return false
-      const y = window.scrollY
-      // Small tolerance either side so a gesture that lands right on the
-      // boundary is still treated as "inside" and gets a snap.
-      return y >= st.start - 4 && y <= st.end + 4
-    }
-
-    const decide = (dir) => {
-      if (!isInsidePin()) return { intercept: false, targetIdx: null }
-      if (animatingRef.current) return { intercept: true, targetIdx: null }
-      const now = performance.now()
-      if (now - lastGestureRef.current < SNAP_COOLDOWN_MS) {
-        return { intercept: true, targetIdx: null }
-      }
-
-      const current = chapterIdxRef.current
-      const next = current + dir
-
-      if (next < 0) {
-        // At first chapter, gesturing back - release control so Lenis can
-        // carry the user up into the hero.
-        return { intercept: false, targetIdx: null }
-      }
-      if (next > TOTAL - 1) {
-        // At last chapter, gesturing forward - release control so Lenis
-        // can carry the user down into the next section (Marquee).
-        return { intercept: false, targetIdx: null }
-      }
-
-      return { intercept: true, targetIdx: next }
-    }
-
-    const consume = (e) => {
-      if (e.cancelable) e.preventDefault()
-      // stopImmediatePropagation prevents Lenis (also listening on window)
-      // from consuming this gesture and dragging the scroll on top of our
-      // scripted animation.
-      if (typeof e.stopImmediatePropagation === 'function') {
-        e.stopImmediatePropagation()
-      } else {
-        e.stopPropagation()
-      }
-    }
-
-    const onWheel = (e) => {
-      if (Math.abs(e.deltaY) < 3) return
-      const dir = e.deltaY > 0 ? 1 : -1
-      const { intercept, targetIdx } = decide(dir)
-      if (!intercept) return
-      consume(e)
-      if (targetIdx !== null) animateToChapter(targetIdx)
-    }
-
-    const onTouchStart = (e) => {
-      if (!e.touches || e.touches.length === 0) return
-      touchStartY = e.touches[0].clientY
-    }
-
-    const onTouchMove = (e) => {
-      if (touchStartY === null || !e.touches || e.touches.length === 0) return
-      const delta = touchStartY - e.touches[0].clientY
-      if (Math.abs(delta) < TOUCH_THRESHOLD_PX) return
-      const dir = delta > 0 ? 1 : -1
-      const { intercept, targetIdx } = decide(dir)
-      if (!intercept) {
-        touchStartY = null
-        return
-      }
-      consume(e)
-      if (targetIdx !== null) {
-        animateToChapter(targetIdx)
-        touchStartY = null
-      }
-    }
-
-    const onTouchEnd = () => {
-      touchStartY = null
-    }
-
-    const onKeyDown = (e) => {
-      const t = e.target
-      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) {
-        return
-      }
-      let dir = 0
-      if (e.key === 'PageDown' || e.key === 'ArrowRight') dir = 1
-      else if (e.key === 'PageUp' || e.key === 'ArrowLeft') dir = -1
-      else if (e.key === ' ' && !e.shiftKey) dir = 1
-      else if (e.key === ' ' && e.shiftKey) dir = -1
-      else return
-      const { intercept, targetIdx } = decide(dir)
-      if (!intercept) return
-      e.preventDefault()
-      if (targetIdx !== null) animateToChapter(targetIdx)
-    }
-
-    if (!isCoarsePointer) {
-      window.addEventListener('wheel', onWheel, {
-        passive: false,
-        capture: true,
-      })
-      window.addEventListener('touchstart', onTouchStart, {
-        passive: true,
-        capture: true,
-      })
-      window.addEventListener('touchmove', onTouchMove, {
-        passive: false,
-        capture: true,
-      })
-      window.addEventListener('touchend', onTouchEnd, {
-        passive: true,
-        capture: true,
-      })
-    }
-    window.addEventListener('keydown', onKeyDown)
-
     return () => {
-      if (!isCoarsePointer) {
-        window.removeEventListener('wheel', onWheel, { capture: true })
-        window.removeEventListener('touchstart', onTouchStart, { capture: true })
-        window.removeEventListener('touchmove', onTouchMove, { capture: true })
-        window.removeEventListener('touchend', onTouchEnd, { capture: true })
-      }
-      window.removeEventListener('keydown', onKeyDown)
       ctx.revert()
     }
-  }, [reducedMotion, animateToChapter])
+  }, [reducedMotion])
 
   const jumpTo = useCallback(
-    (i) => animateToChapter(i, 1.35),
+    (i) => animateToChapter(i, JUMP_DURATION_S),
     [animateToChapter]
   )
 
@@ -394,15 +213,11 @@ function StoryDesktop() {
       <div
         ref={pinRef}
         className="h-svh relative w-full overflow-hidden"
-        style={{ willChange: 'transform' }}
       >
         <div
           ref={trackRef}
           className="flex h-full"
-          style={{
-            width: `${TOTAL * 100}vw`,
-            willChange: 'transform',
-          }}
+          style={{ width: `${TOTAL * 100}vw` }}
         >
           {storyChapters.map((chapter, i) => {
             const Reel = reelByTone[chapter.tone] ?? ReelFounding

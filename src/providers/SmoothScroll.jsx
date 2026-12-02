@@ -31,13 +31,14 @@ export function SmoothScroll({ children }) {
     const isTouch = window.matchMedia('(pointer: coarse)').matches
     if (reduce || isTouch) return
 
+    // Wheel scrolling uses lerp, not a timed ease. A duration here makes
+    // every wheel tick animate for more than a second, which is the
+    // lag felt across the whole page. Touch stays native.
     const lenis = new Lenis({
-      duration: 1.2,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      lerp: 0.18,
       smoothWheel: true,
-      smoothTouch: false,
+      syncTouch: false,
       wheelMultiplier: 1,
-      touchMultiplier: 1.4,
     })
     lenisRef.current = lenis
 
@@ -47,6 +48,9 @@ export function SmoothScroll({ children }) {
     gsap.ticker.add(rafHandler)
     gsap.ticker.lagSmoothing(0)
 
+    // The mobile browser chrome resizes the viewport while scrolling.
+    // Refreshing ScrollTrigger on that resize restarts pin math mid-gesture.
+    ScrollTrigger.config({ ignoreMobileResize: true })
     lenis.on('scroll', ScrollTrigger.update)
 
     return () => {

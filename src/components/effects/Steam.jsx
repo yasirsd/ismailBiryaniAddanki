@@ -16,6 +16,7 @@ export function Steam({ count = 6, className }) {
   return (
     <div
       aria-hidden
+      data-effect=""
       className={cn('pointer-events-none absolute inset-0', className)}
     >
       {puffs.map((puff) => (

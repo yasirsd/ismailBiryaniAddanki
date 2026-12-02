@@ -1,5 +1,5 @@
-import { useRef } from 'react'
-import { motion, useScroll, useSpring, useTransform } from 'framer-motion'
+import { useEffect, useRef } from 'react'
+import { motion, useScroll, useTransform } from 'framer-motion'
 import { MapPin } from 'lucide-react'
 import { SpiceParticles } from '@/components/effects/SpiceParticles'
 import { Steam } from '@/components/effects/Steam'
@@ -14,16 +14,25 @@ export function Hero() {
     offset: ['start start', 'end start'],
   })
 
-  const smooth = useSpring(scrollYProgress, {
-    stiffness: 90,
-    damping: 24,
-    mass: 0.4,
-  })
+  // Follow the scroll directly. A spring kept repainting the blurred
+  // photograph after the user had already stopped.
+  const yFar = useTransform(scrollYProgress, [0, 1], ['0%', '-18%'])
+  const scaleHero = useTransform(scrollYProgress, [0, 1], [1, 1.14])
+  const textOpacity = useTransform(scrollYProgress, [0, 0.6], [1, 0])
+  const textY = useTransform(scrollYProgress, [0, 1], [0, 120])
 
-  const yFar = useTransform(smooth, [0, 1], ['0%', '-18%'])
-  const scaleHero = useTransform(smooth, [0, 1], [1, 1.14])
-  const textOpacity = useTransform(smooth, [0, 0.6], [1, 0])
-  const textY = useTransform(smooth, [0, 1], [0, 120])
+  useEffect(() => {
+    const node = ref.current
+    if (!node || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        node.toggleAttribute('data-effects-paused', !entry.isIntersecting)
+      },
+      { rootMargin: '80px' }
+    )
+    io.observe(node)
+    return () => io.disconnect()
+  }, [])
 
   return (
     <section
@@ -47,7 +56,7 @@ export function Hero() {
           height={540}
           loading="eager"
           decoding="async"
-          className="h-full w-full scale-110 object-cover blur-xl brightness-[0.42] contrast-[1.04] saturate-[1.08] sm:blur-2xl lg:blur-3xl"
+          className="h-full w-full object-cover blur-2xl brightness-[0.42] contrast-[1.04] saturate-[1.08]"
         />
       </motion.div>
 
