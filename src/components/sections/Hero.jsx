@@ -40,13 +40,13 @@ export function Hero() {
       aria-label="Ismail Biryani - the art of authentic Hyderabadi Dum"
       className="min-h-hero relative isolate overflow-hidden bg-luxury-black text-cream"
     >
-      {/* Soft extension of the same photograph. It fills whatever the
-          storefront photo does not, so a taller or wider screen never
-          has to crop the picture. The existing parallax stays on this
-          layer, where a little movement cannot clip the sharp photo. */}
+      {/* Wide screens keep a soft extension of the same photograph so a
+          wider frame never has to crop the storefront. Parallax stays on
+          this layer. Portrait phones hide it: a blurred copy there reads
+          as empty space and repaints on every scroll. */}
       <motion.div
         style={{ y: yFar, scale: scaleHero }}
-        className="absolute -inset-[12%]"
+        className="hero-ambient absolute -inset-[12%]"
         aria-hidden
       >
         <img
@@ -60,49 +60,32 @@ export function Hero() {
         />
       </motion.div>
 
-      {/* The storefront itself, shown whole and centered at every size. */}
+      {/* Night-sky and street tones, only visible where the photo feathers
+          out on a tall screen. No second image and no blur filter. */}
+      <div className="hero-atmosphere pointer-events-none absolute inset-0" aria-hidden />
+
+      {/* The storefront. Landscape screens show it whole and centered.
+          Tall screens scale it up behind the headline and feather it
+          downward. See .hero-storefront in index.css. */}
       <div className="absolute inset-0" aria-hidden>
         <img
           src={branchPic}
           srcSet={branchSrcSet}
-          sizes="(max-aspect-ratio: 16/9) 100vw, 120vh"
+          sizes="(max-aspect-ratio: 4/3) 140vw, (max-aspect-ratio: 16/9) 100vw, 120vh"
           alt=""
           width={1672}
           height={941}
           loading="eager"
           fetchPriority="high"
           decoding="async"
-          className="h-full w-full object-contain object-center"
-          style={{
-            filter: 'brightness(0.52) saturate(1.08) contrast(1.04)',
-          }}
+          className="hero-storefront h-full w-full object-contain object-center"
         />
       </div>
 
-      {/* Warm color grade */}
+      <div className="hero-grade pointer-events-none absolute inset-0" aria-hidden />
+      <div className="hero-vignette pointer-events-none absolute inset-0" aria-hidden />
       <div
-        className="pointer-events-none absolute inset-0"
-        aria-hidden
-        style={{
-          background: `
-            radial-gradient(80% 60% at 18% 40%, rgba(155,17,30,0.16) 0%, transparent 60%),
-            radial-gradient(70% 60% at 82% 30%, rgba(229,154,46,0.14) 0%, transparent 55%),
-            linear-gradient(180deg, rgba(9,4,2,0.55) 0%, rgba(9,4,2,0.20) 30%, rgba(9,4,2,0.85) 92%)
-          `,
-        }}
-      />
-      {/* Vignette */}
-      <div
-        className="pointer-events-none absolute inset-0"
-        aria-hidden
-        style={{
-          background:
-            'radial-gradient(120% 100% at 50% 50%, transparent 40%, rgba(0,0,0,0.7) 100%)',
-        }}
-      />
-      {/* Left-to-center gradient for text legibility */}
-      <div
-        className="pointer-events-none absolute inset-0 bg-linear-to-r from-luxury-black/70 via-luxury-black/25 to-transparent"
+        className="hero-legibility pointer-events-none absolute inset-0 bg-linear-to-r from-luxury-black/70 via-luxury-black/25 to-transparent"
         aria-hidden
       />
 
@@ -120,7 +103,7 @@ export function Hero() {
       {/* Content grid */}
       <motion.div
         style={{ opacity: textOpacity, y: textY }}
-        className="min-h-hero container-luxury relative z-10 grid grid-cols-1 items-center gap-10 pb-16 pt-24 sm:pt-28 md:grid-cols-[minmax(0,1.55fr)_minmax(320px,1fr)] md:gap-14 md:pb-32 md:pt-40"
+        className="hero-copy min-h-hero container-luxury relative z-10 grid grid-cols-1 items-center gap-10 pb-16 pt-24 sm:pt-28 md:grid-cols-[minmax(0,1.55fr)_minmax(320px,1fr)] md:gap-14 md:pb-32 md:pt-40"
       >
         {/* LEFT - invitation */}
         <div className="max-w-3xl">
@@ -129,7 +112,7 @@ export function Hero() {
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.15, duration: 0.9 }}
-            className="mb-8 inline-flex items-center gap-2.5 rounded-full border border-white/12 bg-white/5 px-4 py-2 text-[10px] uppercase tracking-[0.32em] backdrop-blur-md"
+            className="hero-kicker mb-8 inline-flex items-center gap-2.5 rounded-full border border-white/12 bg-white/5 px-4 py-2 text-[10px] uppercase tracking-[0.32em] backdrop-blur-md"
           >
             <span className="relative flex h-1.5 w-1.5" aria-hidden>
               <span className="absolute inset-0 rounded-full bg-saffron opacity-60 motion-safe:animate-ping" />
@@ -167,7 +150,7 @@ export function Hero() {
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.95, duration: 0.9 }}
-            className="mt-8 max-w-xl text-lg italic leading-relaxed text-cream/70 md:text-xl"
+            className="hero-lede mt-8 max-w-xl text-lg italic leading-relaxed text-cream/70 md:text-xl"
           >
             Twenty years of Hyderabadi dum, one plate at a time.
           </motion.p>
@@ -177,9 +160,9 @@ export function Hero() {
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 1.1, duration: 1 }}
-            className="mt-10 border-t border-white/10 pt-6 md:pt-8"
+            className="hero-family mt-10 border-t border-white/10 pt-6 md:pt-8"
           >
-            <div className="mb-4 text-[10px] uppercase tracking-[0.32em] text-cream/65 md:mb-5">
+            <div className="hero-family-label mb-4 text-[10px] uppercase tracking-[0.32em] text-cream/65 md:mb-5">
               A family kitchen · Two generations
             </div>
             <div className="grid gap-4 sm:grid-cols-2 md:gap-6">
@@ -201,7 +184,7 @@ export function Hero() {
               phones (right column is hidden below md) so the most critical
               business info - open / closed, hours, Call / WhatsApp /
               Directions - is visible without hunting. */}
-          <div className="mt-8 md:hidden">
+          <div className="hero-status mt-8 md:hidden">
             <OpenNowCard variant="compact" />
           </div>
         </div>
@@ -228,7 +211,7 @@ export function Hero() {
       {/* Bottom fade into next section */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-[5] h-40 bg-linear-to-b from-transparent to-luxury-black"
+        className="hero-bottom-fade pointer-events-none absolute inset-x-0 bottom-0 z-[5] h-40 bg-linear-to-b from-transparent to-luxury-black"
       />
 
       <div className="sr-only">
