@@ -114,7 +114,7 @@ function DumRevealMobile({ stages }) {
                   onClick={() => emblaApi?.scrollTo(i)}
                   aria-label={`Go to stage ${i + 1}: ${s.title}`}
                   aria-current={active ? 'step' : undefined}
-                  className="grid h-11 place-items-center px-1"
+                  className="grid h-11 min-w-6 place-items-center px-1"
                 >
                   <span
                     aria-hidden

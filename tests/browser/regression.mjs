@@ -196,6 +196,7 @@ async function main() {
   await delay(400)
   let snap = await evalPage(SAMPLE)
   check('six chapters', snap?.reels === 6, String(snap?.reels))
+  check('story chapters follow the page heading', (await evalPage(`!!document.querySelector('#story h2')`)) === true)
   check('no lenis on phone', snap?.lenis === false)
   check('no page snap', !snap?.snap || snap.snap === 'none', snap?.snap)
   check('no desktop scroll on phone', snap?.desktopScroll === false)
@@ -285,6 +286,16 @@ async function main() {
     await delay(200)
   }
   check('dum pin after craft navigation', craftPins >= 2, String(craftPins))
+  await evalPage(`document.querySelector('button[aria-label^="Chapter 1:"]')?.click()`)
+  await delay(200)
+  await evalPage(`document.querySelector('nav[aria-label="Primary"] a[href="#craft"]')?.click()`)
+  await evalPage(`document.querySelector('button[aria-label^="Chapter 6:"]')?.click()`)
+  let raceTitle = ''
+  for (let i = 0; i < 12; i++) {
+    await delay(500)
+    raceTitle = (await evalPage(SAMPLE))?.title || ''
+  }
+  check('chapter click replaces a craft jump', raceTitle.includes('The world, next'), raceTitle)
 
   await view(390, 844, true)
   await delay(800)
@@ -304,10 +315,16 @@ async function main() {
     await delay(200)
   }
   check('direct menu hash', menu === true)
+  await evalPage(`document.querySelector('button[aria-label="Filter to Veg Curries"]')?.click()`)
+  await delay(800)
+  const vegItems = await evalPage(`[...document.querySelectorAll('#menu h3')].map((n) => n.textContent.trim()).join('|')`)
+  check('menu category shows its dishes', vegItems === 'Paneer Butter Masala|Palak Paneer|Kadai Paneer', vegItems || '')
   await evalPage(`scrollTo(0, document.body.scrollHeight)`)
   await delay(1200)
   snap = await evalPage(SAMPLE)
   check('embla loads with carousels', snap?.embla === true)
+  const stageWidths = await evalPage(`[...document.querySelectorAll('button[aria-label^="Go to stage"]')].map((b) => Math.round(b.getBoundingClientRect().width))`)
+  check('stage controls meet the minimum target', Array.isArray(stageWidths) && stageWidths.length > 0 && stageWidths.every((width) => width >= 24), JSON.stringify(stageWidths))
   check('rapid scroll keeps the story', snap?.reels === 6 && snap?.snag === false)
 
   await view(1440, 900, false)
@@ -370,6 +387,88 @@ async function main() {
   })()`)
   check('form does not claim success', form?.present !== false && /was not sent/.test(form?.text || '') && !/Enquiry received|we'll call you/i.test(form?.text || ''), form?.text)
   check('form whatsapp carries the note', /wa\.me/.test(form?.href || '') && /Amina/.test(decodeURIComponent(form?.href || '')), form?.href)
+  await evalPage(`(() => {
+    const form = document.querySelector('#contact form')
+    if (!form) return false
+    form.querySelector('[name="name"]').value = "O'Brien & Co"
+    form.querySelector('[name="message"]').value = 'Line one\\nLine two'
+    form.requestSubmit()
+    return true
+  })()`)
+  await delay(300)
+  const encoded = await evalPage(`(() => {
+    const status = document.querySelector('#contact [role="status"]')
+    const href = status ? (status.querySelector('a') || {}).href || '' : ''
+    let text = ''
+    try { text = decodeURIComponent(href) } catch { text = href }
+    const tel = [...document.querySelectorAll('a[href^="tel:"]')].map((a) => a.getAttribute('href'))
+    const maps = document.querySelectorAll('a[href*="maps.app.goo.gl"]').length
+    const blank = [...document.querySelectorAll('a')].some((a) => {
+      const href = a.getAttribute('href') || ''
+      return href === '' || href === '#' || href.startsWith('javascript:')
+    })
+    return {
+      present: !!status,
+      honest: /was not sent/.test(status ? status.textContent : ''),
+      text,
+      tel,
+      maps,
+      blank,
+    }
+  })()`)
+  check(
+    'form encodes punctuation and stays honest',
+    encoded?.present === true && encoded.honest === true && /O'Brien & Co/.test(encoded.text || '') && /Line one/.test(encoded.text || '') && /Line two/.test(encoded.text || ''),
+    encoded?.text
+  )
+  check(
+    'phone and map links stay on the restaurant',
+    Array.isArray(encoded?.tel) && encoded.tel.length > 0 && encoded.tel.every((href) => href === 'tel:+919010111454') && encoded.maps > 0 && encoded.blank === false,
+    JSON.stringify({ tel: encoded?.tel, maps: encoded?.maps, blank: encoded?.blank })
+  )
+
+  await view(390, 844, true)
+  await open(URL + '?motion=' + Date.now() + '#contact', true)
+  let dotReady = false
+  for (let i = 0; i < 30; i++) {
+    dotReady = await evalPage(`!!document.querySelector('button[aria-label="Go to testimonial 1"]')`)
+    if (dotReady) break
+    await delay(200)
+  }
+  const beforeDot = await evalPage(`document.querySelector('button[aria-current="true"][aria-label^="Go to testimonial"]')?.getAttribute('aria-label') || ''`)
+  await delay(7200)
+  const afterDot = await evalPage(`document.querySelector('button[aria-current="true"][aria-label^="Go to testimonial"]')?.getAttribute('aria-label') || ''`)
+  const reducedLenis = await evalPage(`document.documentElement.classList.contains('lenis')`)
+  check('reduced motion keeps the testimonial still', dotReady === true && beforeDot === 'Go to testimonial 1' && afterDot === beforeDot && reducedLenis === false, afterDot || beforeDot)
+  await send('Emulation.setEmulatedMedia', { features: [] })
+  await delay(7200)
+  const resumedDot = await evalPage(`document.querySelector('button[aria-current="true"][aria-label^="Go to testimonial"]')?.getAttribute('aria-label') || ''`)
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] })
+  await delay(200)
+  const pausedDot = await evalPage(`document.querySelector('button[aria-current="true"][aria-label^="Go to testimonial"]')?.getAttribute('aria-label') || ''`)
+  await delay(7200)
+  const heldDot = await evalPage(`document.querySelector('button[aria-current="true"][aria-label^="Go to testimonial"]')?.getAttribute('aria-label') || ''`)
+  check('reduced motion can change while open', resumedDot !== 'Go to testimonial 1' && heldDot === pausedDot && heldDot !== '', `${resumedDot} -> ${heldDot}`)
+  await send('Emulation.setEmulatedMedia', { features: [] })
+
+  await view(390, 844, true)
+  await open(URL + '?drawer-focus=' + Date.now())
+  await evalPage(`document.querySelector('button[aria-label="Open menu"]')?.click()`)
+  await delay(400)
+  await evalPage(`document.querySelector('[role="dialog"] a[href="#story"]')?.click()`)
+  await delay(800)
+  const drawerFocus = await evalPage(`(() => { const el = document.activeElement; return { id: el && el.id, open: !!document.querySelector('[aria-modal="true"]') } })()`)
+  check('drawer link moves focus to the section', drawerFocus?.id === 'story' && drawerFocus.open === false, drawerFocus?.id || '')
+
+  await open(URL + '?blank=' + Date.now() + '#contact')
+  for (let i = 0; i < 20; i++) {
+    if (await evalPage(`!!document.querySelector('#contact form')`)) break
+    await delay(200)
+  }
+  await evalPage(`(() => { const form = document.querySelector('#contact form'); if (!form) return false; form.querySelector('[name="name"]').value = '   '; form.querySelector('[name="message"]').value = '   '; form.requestSubmit(); return true })()`)
+  await delay(400)
+  const blank = await evalPage(`(() => { const status = document.querySelector('#contact [role="status"]'); const href = status ? (status.querySelector('a') || {}).href || '' : ''; let text = ''; try { text = decodeURIComponent(href) } catch { text = href } return { honest: /was not sent/.test(status ? status.textContent : ''), text } })()`)
+  check('whitespace-only enquiry stays a greeting', blank?.honest === true && !/Name:/.test(blank.text || '') && !/Note:/.test(blank.text || ''), blank?.text)
 
   const outDir = path.join(ROOT, 'qa-evidence', 'phase-06-quality-reliability', 'test-results')
   await mkdir(outDir, { recursive: true })

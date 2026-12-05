@@ -357,12 +357,12 @@ function MobileReelFounding({ chapter, active, index, total }) {
               {chapter.kicker}
             </div>
           ) : null}
-          <h3
+          <h2
             className="text-2xl font-extrabold leading-[1.05] tracking-tight text-balance"
             style={{ color: 'var(--reel-ink)' }}
           >
             {chapter.title}
-          </h3>
+          </h2>
           {chapter.body ? (
             <p className="mx-auto max-w-md text-[13.5px] leading-relaxed text-[color:var(--reel-ink-muted)]">
               {chapter.body}

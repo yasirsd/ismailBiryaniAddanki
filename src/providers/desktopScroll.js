@@ -22,7 +22,10 @@ export function createDesktopScroll({ setScrollOwner, prefersReducedMotion }) {
   gsap.ticker.add(rafHandler)
   gsap.ticker.lagSmoothing(0)
   lenis.on('scroll', ScrollTrigger.update)
+  const refreshLimit = () => lenis.resize()
+  ScrollTrigger.addEventListener('refresh', refreshLimit)
   setScrollOwner((y) => {
+    lenis.resize()
     lenis.scrollTo(y, {
       lock: false,
       force: true,
@@ -70,6 +73,7 @@ export function createDesktopScroll({ setScrollOwner, prefersReducedMotion }) {
     destroy() {
       document.removeEventListener('click', onAnchor)
       window.removeEventListener('popstate', onPop)
+      ScrollTrigger.removeEventListener('refresh', refreshLimit)
       gsap.ticker.remove(rafHandler)
       lenis.destroy()
       setScrollOwner(null)

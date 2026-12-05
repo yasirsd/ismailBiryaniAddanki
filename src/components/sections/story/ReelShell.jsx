@@ -162,12 +162,12 @@ export function ReelCopy({
         </div>
       ) : null}
 
-      <h3
+      <h2
         className="text-3xl font-extrabold leading-[1.02] tracking-tight text-balance md:text-5xl lg:text-6xl"
         style={{ color: 'var(--reel-ink)' }}
       >
         {title}
-      </h3>
+      </h2>
 
       {body ? (
         <p className="max-w-lg text-[15px] leading-relaxed text-[color:var(--reel-ink-muted)] md:text-base">

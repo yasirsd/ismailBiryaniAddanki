@@ -60,14 +60,14 @@ export function RecipeCard({ children, className, style }) {
       )}
       style={style}
     >
-      <div className="mb-2 flex items-center gap-2 text-[9px] uppercase tracking-[0.3em] text-[#8a6a2f]">
+      <div className="mb-2 flex items-center gap-2 text-[9px] uppercase tracking-[0.3em] text-[#7a5c24]">
         <span className="h-px w-6 bg-[#c69657]" />
         Family Recipe
       </div>
       <div className="font-serif text-[15px] leading-snug text-[#2b1c07]">
         {children}
       </div>
-      <div className="mt-3 flex items-center justify-between text-[9px] font-semibold uppercase tracking-[0.28em] text-[#8a6a2f]">
+      <div className="mt-3 flex items-center justify-between text-[9px] font-semibold uppercase tracking-[0.28em] text-[#7a5c24]">
         <span>No. 001</span>
         <span>Est. 2005</span>
       </div>
@@ -101,13 +101,13 @@ export function TicketStub({ children, className, style }) {
       style={style}
     >
       <div className="flex flex-col items-center justify-center border-r border-dashed border-[#c69657]/60 px-3 py-3">
-        <div className="text-[8px] font-bold uppercase tracking-[0.28em] text-[#8a6a2f]">
+        <div className="text-[8px] font-bold uppercase tracking-[0.28em] text-[#7a5c24]">
           Adm
         </div>
         <div className="text-lg font-extrabold leading-none">IB</div>
       </div>
       <div className="flex flex-1 flex-col justify-center px-4 py-2">
-        <div className="text-[9px] font-semibold uppercase tracking-[0.28em] text-[#8a6a2f]">
+        <div className="text-[9px] font-semibold uppercase tracking-[0.28em] text-[#7a5c24]">
           Ismail Biryani
         </div>
         <div className="text-sm font-semibold leading-tight">{children}</div>

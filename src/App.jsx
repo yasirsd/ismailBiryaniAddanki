@@ -112,7 +112,13 @@ function BelowFold({ children }) {
     }
 
     let frame = 0
+    let generation = 0
+    const stopHash = () => {
+      generation += 1
+      cancelAnimationFrame(frame)
+    }
     const scrollToHash = () => {
+      const mine = ++generation
       cancelAnimationFrame(frame)
       const attemptStarted = performance.now()
       let lastDoc = null
@@ -121,12 +127,13 @@ function BelowFold({ children }) {
       let corrections = 0
       let scrolledAt = 0
       const tick = () => {
+        if (mine !== generation) return
         const id = hashId()
         if (!id) return
         const node = document.getElementById(id)
         const elapsed = performance.now() - attemptStarted
         if (!node) {
-          if (elapsed < 4500) frame = requestAnimationFrame(tick)
+          if (elapsed < 4500 && mine === generation) frame = requestAnimationFrame(tick)
           return
         }
         const lenis = getLenis()
@@ -168,15 +175,31 @@ function BelowFold({ children }) {
           if (aligned || corrections >= 3 || elapsed > 4200) return
           if (Math.abs(docTop - lastDoc) > 40 || viewTop > 180) go(true)
         }
-        if (elapsed < 4500) frame = requestAnimationFrame(tick)
+        if (elapsed < 4500 && mine === generation) frame = requestAnimationFrame(tick)
       }
       frame = requestAnimationFrame(tick)
     }
+    const onUserIntent = (event) => {
+      if (event.type === 'wheel' || event.type === 'touchmove') {
+        stopHash()
+        return
+      }
+      const target = event.target
+      if (target instanceof Element && target.closest('button[aria-label^="Chapter "]')) {
+        stopHash()
+      }
+    }
     scrollToHash()
     window.addEventListener('hashchange', scrollToHash)
+    document.addEventListener('click', onUserIntent, true)
+    window.addEventListener('wheel', onUserIntent, { capture: true, passive: true })
+    window.addEventListener('touchmove', onUserIntent, { capture: true, passive: true })
     return () => {
-      cancelAnimationFrame(frame)
+      stopHash()
       window.removeEventListener('hashchange', scrollToHash)
+      document.removeEventListener('click', onUserIntent, true)
+      window.removeEventListener('wheel', onUserIntent, { capture: true })
+      window.removeEventListener('touchmove', onUserIntent, { capture: true })
     }
   }, [show, getLenis])
   return (

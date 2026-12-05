@@ -82,7 +82,7 @@ export function ReelCraft({ chapter, active, index, total, mobile = false }) {
                   widths: [480, 800, 1200],
                   sizes: '(min-width: 768px) 46vw, 92vw',
                 })}
-                alt="Chicken Dum Biryani"
+                alt="Photograph of a biryani"
                 loading="lazy"
                 className="h-full w-full object-cover"
                 style={{ filter: 'var(--reel-img-filter)' }}
@@ -233,7 +233,7 @@ function MobileReelCraft({ chapter, active, index, total }) {
                 widths: [480, 800, 1200],
                 sizes: '(min-width: 768px) 46vw, 92vw',
               })}
-              alt="Chicken Dum Biryani"
+              alt="Photograph of a biryani"
               loading="lazy"
               className="h-full w-full object-cover"
               style={{ filter: 'var(--reel-img-filter)' }}
@@ -287,12 +287,12 @@ function MobileReelCraft({ chapter, active, index, total }) {
               {chapter.kicker}
             </div>
           ) : null}
-          <h3
+          <h2
             className="text-2xl font-extrabold leading-[1.05] tracking-tight text-balance"
             style={{ color: 'var(--reel-ink)' }}
           >
             {chapter.title}
-          </h3>
+          </h2>
           {chapter.body ? (
             <p
               className="mt-1 text-[13.5px] leading-relaxed text-balance"

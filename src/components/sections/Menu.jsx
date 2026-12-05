@@ -182,7 +182,13 @@ function MenuCard({ item, index }) {
             widths: [480, 800, 1200],
             sizes: '(min-width: 1024px) 30vw, (min-width: 640px) 46vw, 92vw',
           })}
-          alt={item.name}
+          alt={
+            typeof item.image === 'string' &&
+            (item.image.includes('images.unsplash.com') ||
+              item.image.includes('upload.wikimedia.org'))
+              ? `Photograph illustrating ${item.name}`
+              : item.name
+          }
           width={800}
           height={600}
           loading="lazy"

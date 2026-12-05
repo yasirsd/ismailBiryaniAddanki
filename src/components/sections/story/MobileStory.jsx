@@ -21,6 +21,7 @@ import { ChapterDock } from './ChapterDock'
  */
 export function MobileStory({ chapters, renderReel, restoreTo = null, onActive }) {
   const wrapperRef = useRef(null)
+  const requestedIndex = useRef(null)
   const [activeIndex, setActiveIndex] = useState(0)
   const [dockVisible, setDockVisible] = useState(false)
   const [progress, setProgress] = useState(0)
@@ -72,7 +73,20 @@ export function MobileStory({ chapters, renderReel, restoreTo = null, onActive }
 
   useEffect(() => {
     onActive?.(activeIndex)
+    if (requestedIndex.current === activeIndex) requestedIndex.current = null
   }, [activeIndex, onActive])
+
+  useEffect(() => {
+    const clear = () => {
+      requestedIndex.current = null
+    }
+    window.addEventListener('wheel', clear, { passive: true })
+    window.addEventListener('touchmove', clear, { passive: true })
+    return () => {
+      window.removeEventListener('wheel', clear)
+      window.removeEventListener('touchmove', clear)
+    }
+  }, [])
 
   // After a portrait/landscape swap, land on the chapter the reader
   // was already in. The pin and the stack are different heights, so
@@ -102,14 +116,12 @@ export function MobileStory({ chapters, renderReel, restoreTo = null, onActive }
       const rect = story.getBoundingClientRect()
       const onScreen = rect.top < window.innerHeight && rect.bottom > 0
       if (!onScreen) return
-      const node = story.querySelector(`[data-mobile-reel][data-index="${activeIndex}"]`)
+      const index = requestedIndex.current ?? activeIndex
+      const node = story.querySelector(`[data-mobile-reel][data-index="${index}"]`)
       if (!node) return
       requestAnimationFrame(() => {
-        const root = document.documentElement
-        const previous = root.style.scrollBehavior
-        root.style.scrollBehavior = 'auto'
-        node.scrollIntoView({ block: 'start' })
-        root.style.scrollBehavior = previous
+        const top = window.scrollY + node.getBoundingClientRect().top
+        scrollToY(top)
       })
     }
     orient?.addEventListener('change', onChange)
@@ -139,6 +151,7 @@ export function MobileStory({ chapters, renderReel, restoreTo = null, onActive }
   // chapter actually enters the middle of the screen, including when
   // a second tap replaces the first.
   const jumpTo = useCallback((i) => {
+    requestedIndex.current = i
     const node = wrapperRef.current?.querySelector(
       `[data-mobile-reel][data-index="${i}"]`
     )
