@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { motion, useScroll, useTransform } from 'framer-motion'
 import { Quote } from 'lucide-react'
 import { site } from '@/data/site'
+import { remoteImage } from '@/lib/remoteImage'
 
 export function ChefPromise() {
   const ref = useRef(null)
@@ -24,8 +25,13 @@ export function ChefPromise() {
         aria-hidden
       >
         <img
-          src="https://images.unsplash.com/photo-1596040033229-a9821ebd058d?auto=format&fit=crop&w=2200&q=85"
+          {...remoteImage(
+            'https://images.unsplash.com/photo-1596040033229-a9821ebd058d?auto=format&fit=crop&w=2200&q=85',
+            { widths: [640, 960, 1400], sizes: '100vw' }
+          )}
           alt=""
+          width={1400}
+          height={800}
           className="h-full w-full object-cover opacity-15 dark:opacity-25"
           loading="lazy"
         />

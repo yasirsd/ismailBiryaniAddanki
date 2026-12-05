@@ -1,0 +1,390 @@
+/**
+ * Browser regression for the story, cinema, deferred navigation, and
+ * dependency split. Requires a production build and a local Chrome.
+ *
+ *   npm run build
+ *   npm run test:browser
+ *
+ * PREVIEW_URL overrides the preview. CHROME_PATH overrides Chrome discovery.
+ * Chunk hashes are not asserted. Desktop scroll is recognised by the stable
+ * chunk name "desktop-scroll".
+ */
+import { spawn } from 'node:child_process'
+import { existsSync } from 'node:fs'
+import { mkdir, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
+
+const PORT = 4191
+const CDP = 9510
+const ROOT = process.cwd()
+const URL = process.env.PREVIEW_URL || `http://127.0.0.1:${PORT}/`
+
+function chromePath() {
+  if (process.env.CHROME_PATH && existsSync(process.env.CHROME_PATH)) return process.env.CHROME_PATH
+  const candidates = [
+    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+    'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/usr/bin/google-chrome',
+    '/usr/bin/chromium',
+  ]
+  return candidates.find((candidate) => existsSync(candidate))
+}
+
+function connect(wsUrl) {
+  const ws = new WebSocket(wsUrl)
+  let id = 0
+  const pending = new Map()
+  ws.addEventListener('message', (ev) => {
+    const msg = JSON.parse(ev.data)
+    if (msg.id && pending.has(msg.id)) {
+      const box = pending.get(msg.id)
+      pending.delete(msg.id)
+      if (msg.error) box.reject(new Error(JSON.stringify(msg.error).slice(0, 240)))
+      else box.resolve(msg.result)
+    }
+  })
+  return new Promise((resolve, reject) => {
+    ws.addEventListener('open', () => resolve({
+      send(method, params = {}, sessionId) {
+        const msgId = ++id
+        const payload = { id: msgId, method, params }
+        if (sessionId) payload.sessionId = sessionId
+        ws.send(JSON.stringify(payload))
+        return new Promise((res, rej) => pending.set(msgId, { resolve: res, reject: rej }))
+      },
+    }))
+    ws.addEventListener('error', () => reject(new Error('websocket failed')))
+  })
+}
+
+const SAMPLE = `(() => {
+  const eff = (el) => {
+    let o = 1
+    let n = el
+    while (n && n !== document.documentElement) {
+      const cs = getComputedStyle(n)
+      const op = parseFloat(cs.opacity)
+      if (!Number.isNaN(op)) o *= op
+      if (cs.visibility === 'hidden' || cs.display === 'none') return 0
+      n = n.parentElement
+    }
+    return o
+  }
+  const issues = []
+  for (const h of document.querySelectorAll('#story h2, #story h3')) {
+    const r = h.getBoundingClientRect()
+    const visH = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)
+    const visW = Math.min(r.right, innerWidth) - Math.max(r.left, 0)
+    if (visH < 8 || visW < 8) continue
+    const op = eff(h)
+    if (op < 0.5) issues.push('title ' + h.textContent.trim().slice(0, 40) + ' ' + op)
+  }
+  for (const img of document.querySelectorAll('#story img')) {
+    const r = img.getBoundingClientRect()
+    const visH = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)
+    const visW = Math.min(r.right, innerWidth) - Math.max(r.left, 0)
+    if (visH < 8 || visW < 8) continue
+    if (!img.complete || img.naturalWidth === 0) continue
+    if (eff(img) < 0.5) issues.push('image')
+  }
+  const scripts = performance.getEntriesByType('resource').map((e) => e.name)
+  const heading = [...document.querySelectorAll('#story h2, #story h3')].find((n) => {
+    const r = n.getBoundingClientRect()
+    return r.left > -20 && r.right > 40 && r.top < innerHeight && r.bottom > 0
+  })
+  const buttons = [...document.querySelectorAll('button[aria-label^="Chapter "]')]
+  return {
+    issues,
+    reels: document.querySelectorAll('[data-mobile-reel]').length,
+    pins: document.querySelectorAll('.pin-spacer').length,
+    lenis: document.documentElement.classList.contains('lenis'),
+    snap: getComputedStyle(document.documentElement).scrollSnapType,
+    overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    title: heading ? heading.textContent.trim() : '',
+    snag: document.body.innerText.includes('hit a snag'),
+    menuMiss: document.body.innerText.includes('did not finish loading'),
+    skip: document.querySelectorAll('a[href="#main"]').length,
+    desktopScroll: scripts.some((name) => name.includes('desktop-scroll')),
+    embla: scripts.some((name) => name.includes('embla')),
+    button: buttons[0] ? { width: Math.round(buttons[0].getBoundingClientRect().width), height: Math.round(buttons[0].getBoundingClientRect().height) } : null,
+    buttonCount: buttons.length,
+    menuButton: (() => {
+      const b = document.querySelector('button[aria-label="Open menu"]')
+      return b ? getComputedStyle(b).display : 'missing'
+    })(),
+    primary: (() => {
+      const n = document.querySelector('nav[aria-label="Primary"]')
+      return n ? getComputedStyle(n).display : 'missing'
+    })(),
+    errs: window.__errs || [],
+  }
+})()`
+
+async function main() {
+  const chromeBin = chromePath()
+  if (!chromeBin) throw new Error('Set CHROME_PATH to a Chrome or Chromium binary')
+  let preview
+  if (!process.env.PREVIEW_URL) {
+    preview = spawn(process.execPath, [
+      path.join(ROOT, 'node_modules', 'vite', 'bin', 'vite.js'),
+      'preview', '--host', '127.0.0.1', '--port', String(PORT), '--strictPort',
+    ], {
+      cwd: ROOT,
+      stdio: 'ignore',
+    })
+    let up = false
+    for (let i = 0; i < 40; i++) {
+      try {
+        const res = await fetch(URL)
+        if (res.ok) { up = true; break }
+      } catch { /* preview still starting */ }
+      await delay(250)
+    }
+    if (!up) throw new Error('Preview did not start. Run npm run build first.')
+  }
+
+  const chrome = spawn(chromeBin, [
+    '--headless=new', `--remote-debugging-port=${CDP}`,
+    `--user-data-dir=${path.join(tmpdir(), 'ismail-biryani-regression')}`,
+    '--no-first-run', '--disable-extensions', 'about:blank',
+  ], { stdio: 'ignore' })
+  let version
+  for (let i = 0; i < 80; i++) {
+    try { version = await fetch(`http://127.0.0.1:${CDP}/json/version`).then((r) => r.json()); break }
+    catch { await delay(250) }
+  }
+  if (!version) throw new Error('Chrome did not start')
+  const browser = await connect(version.webSocketDebuggerUrl)
+  const { targetId } = await browser.send('Target.createTarget', { url: 'about:blank' })
+  const { sessionId } = await browser.send('Target.attachToTarget', { targetId, flatten: true })
+  const send = (method, params) => browser.send(method, params, sessionId)
+  await send('Page.enable')
+  await send('Runtime.enable')
+  await send('Network.enable')
+  await send('Page.addScriptToEvaluateOnNewDocument', {
+    source: `window.__errs=[]; addEventListener('error',(e)=>window.__errs.push((e.error&&e.error.name?e.error.name+': ':'')+String(e.message||e.error))); addEventListener('unhandledrejection',(e)=>window.__errs.push(String((e.reason&&e.reason.message)||e.reason)));`,
+  })
+  const evalPage = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true })).result?.value
+  const failures = []
+  const check = (name, ok, detail = '') => {
+    console.log(ok ? 'pass' : 'FAIL', name, detail)
+    if (!ok) failures.push({ name, detail })
+  }
+
+  async function view(w, h, mobile) {
+    await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile })
+    await send('Emulation.setTouchEmulationEnabled', { enabled: mobile, maxTouchPoints: mobile ? 5 : 1 })
+  }
+  async function open(url, reduced = false, options = {}) {
+    await send('Emulation.setEmulatedMedia', {
+      features: reduced ? [{ name: 'prefers-reduced-motion', value: 'reduce' }] : [],
+    })
+    if (!options.keepBlock) await send('Network.setBlockedURLs', { urls: [] })
+    await send('Page.navigate', { url })
+    for (let i = 0; i < 40; i++) {
+      const ready = await evalPage(`document.querySelectorAll('[data-mobile-reel]').length === 6 || !!document.getElementById('story')`)
+      if (ready) return
+      await delay(200)
+    }
+  }
+
+  await view(390, 844, true)
+  await open(URL + '?phone=' + Date.now())
+  await delay(400)
+  let snap = await evalPage(SAMPLE)
+  check('six chapters', snap?.reels === 6, String(snap?.reels))
+  check('no lenis on phone', snap?.lenis === false)
+  check('no page snap', !snap?.snap || snap.snap === 'none', snap?.snap)
+  check('no desktop scroll on phone', snap?.desktopScroll === false)
+  check('no blackout at rest', (snap?.issues || []).length === 0, JSON.stringify(snap?.issues))
+  check('one skip link after hydration', snap?.skip === 1, String(snap?.skip))
+  for (const y of [800, 2200, 4000, 800, 0]) {
+    await evalPage(`scrollTo(0, ${y})`)
+    await delay(180)
+    snap = await evalPage(SAMPLE)
+    check('scroll ' + y, (snap?.issues || []).length === 0 && snap?.reels === 6, JSON.stringify(snap?.issues))
+  }
+  await evalPage(`document.querySelector('button[aria-label^="Chapter 6:"]')?.click()`)
+  await delay(120)
+  await evalPage(`document.querySelector('button[aria-label^="Chapter 2:"]')?.click()`)
+  let replaced = false
+  for (let i = 0; i < 20; i++) {
+    snap = await evalPage(SAMPLE)
+    if (snap?.title.includes('Word travels')) { replaced = true; break }
+    await delay(150)
+  }
+  check('second chapter jump replaces the first', replaced, snap?.title)
+  await evalPage(`document.querySelector('button[aria-label^="Chapter 6:"]')?.click()`)
+  await delay(40)
+  const frozen = await evalPage(`(() => { const y = Math.max(0, scrollY - 80); scrollTo(0, y); window.dispatchEvent(new WheelEvent('wheel', { deltaY: 30, bubbles: true })); return y })()`)
+  await delay(500)
+  const later = await evalPage(`Math.round(scrollY)`)
+  check('chapter jump can be interrupted', Math.abs(later - frozen) < 80, `${frozen} -> ${later}`)
+
+  await open(URL + '?reduced=' + Date.now(), true)
+  await evalPage(`document.querySelector('button[aria-label^="Chapter 4:"]')?.click()`)
+  let reducedOk = false
+  for (let i = 0; i < 16; i++) {
+    snap = await evalPage(SAMPLE)
+    if (snap?.title.includes('patience') && snap?.lenis === false) { reducedOk = true; break }
+    await delay(120)
+  }
+  check('reduced motion reaches chapter 4 without lenis', reducedOk, snap?.title)
+
+  await view(844, 390, true)
+  await open(URL + '?land=' + Date.now())
+  await delay(300)
+  snap = await evalPage(SAMPLE)
+  check('landscape story', snap?.reels === 6 && snap?.lenis === false && snap?.pins === 0)
+  check('landscape uses the compact menu', snap?.menuButton !== 'none' && snap?.primary === 'none', `${snap?.menuButton}/${snap?.primary}`)
+  check('landscape overflow', snap?.overflowX <= 1, String(snap?.overflowX))
+
+  await view(320, 568, true)
+  await open(URL + '?small=' + Date.now())
+  await delay(300)
+  snap = await evalPage(SAMPLE)
+  check('small phone overflow', snap?.overflowX <= 1, String(snap?.overflowX))
+  check('chapter control height', snap?.button && snap.button.height >= 44 && snap.buttonCount === 6, JSON.stringify(snap?.button))
+
+  await view(768, 1024, false)
+  await open(URL + '?tablet=' + Date.now())
+  for (let i = 0; i < 20; i++) {
+    snap = await evalPage(SAMPLE)
+    if (snap?.pins >= 1) break
+    await delay(200)
+  }
+  check('tablet cinema pin', snap?.pins >= 1 && snap?.reels === 0, `pins ${snap?.pins}`)
+
+  await view(1440, 900, false)
+  await open(URL + '?desk=' + Date.now())
+  for (let i = 0; i < 25; i++) {
+    snap = await evalPage(SAMPLE)
+    if (snap?.pins >= 1 && snap?.lenis) break
+    await delay(200)
+  }
+  check('desktop lenis and story pin', snap?.lenis === true && snap?.pins >= 1 && snap?.desktopScroll === true)
+  for (const [n, text] of [[1, 'A dream begins'], [6, 'The world, next']]) {
+    await evalPage(`document.querySelector('button[aria-label^="Chapter ${n}:"]')?.click()`)
+    let ok = false
+    for (let i = 0; i < 20; i++) {
+      snap = await evalPage(SAMPLE)
+      if ((snap?.title || '').includes(text)) { ok = true; break }
+      await delay(150)
+    }
+    check('desktop chapter ' + n, ok, snap?.title)
+  }
+  await evalPage(`document.querySelector('nav[aria-label="Primary"] a[href="#craft"]')?.click()`)
+  let craftPins = 0
+  for (let i = 0; i < 20; i++) {
+    craftPins = await evalPage(`document.querySelectorAll('.pin-spacer').length`)
+    const craft = await evalPage(`(() => { const n = document.getElementById('craft'); if (!n) return false; const r = n.getBoundingClientRect(); return r.top < innerHeight * 0.9 && r.bottom > 24 })()`)
+    if (craftPins >= 2 && craft) break
+    await delay(200)
+  }
+  check('dum pin after craft navigation', craftPins >= 2, String(craftPins))
+
+  await view(390, 844, true)
+  await delay(800)
+  snap = await evalPage(SAMPLE)
+  check('phone clears desktop pins', snap?.reels === 6 && snap?.pins === 0 && snap?.lenis === false, JSON.stringify({ reels: snap?.reels, pins: snap?.pins, lenis: snap?.lenis }))
+  await view(1440, 900, false)
+  await delay(1000)
+  snap = await evalPage(SAMPLE)
+  check('desktop returns', snap?.lenis === true && snap?.pins >= 1 && snap?.pins <= 2, String(snap?.pins))
+
+  await view(390, 844, true)
+  await open(URL + '#menu')
+  let menu = false
+  for (let i = 0; i < 20; i++) {
+    menu = await evalPage(`(() => { const n = document.getElementById('menu'); if (!n) return false; const r = n.getBoundingClientRect(); return r.top < innerHeight * 0.9 && r.bottom > 24 })()`)
+    if (menu) break
+    await delay(200)
+  }
+  check('direct menu hash', menu === true)
+  await evalPage(`scrollTo(0, document.body.scrollHeight)`)
+  await delay(1200)
+  snap = await evalPage(SAMPLE)
+  check('embla loads with carousels', snap?.embla === true)
+  check('rapid scroll keeps the story', snap?.reels === 6 && snap?.snag === false)
+
+  await view(1440, 900, false)
+  await open(URL + '?keys=' + Date.now())
+  for (let i = 0; i < 20; i++) {
+    if ((await evalPage(`document.querySelectorAll('.pin-spacer').length`)) >= 1) break
+    await delay(200)
+  }
+  await evalPage(`document.querySelector('nav[aria-label="Primary"] a[href="#gallery"]')?.focus()`)
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13 })
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13 })
+  let gallery = false
+  for (let i = 0; i < 24; i++) {
+    gallery = await evalPage(`(() => { const n = document.getElementById('gallery'); if (!n) return false; const r = n.getBoundingClientRect(); return r.top < 200 && r.bottom > 24 })()`)
+    if (gallery) break
+    await delay(200)
+  }
+  check('keyboard gallery', gallery === true)
+  await send('Page.reload', { ignoreCache: true })
+  gallery = false
+  for (let i = 0; i < 40; i++) {
+    gallery = await evalPage(`(() => { const n = document.getElementById('gallery'); if (!n) return false; const r = n.getBoundingClientRect(); return location.hash === '#gallery' && r.top < 200 && r.bottom > 24 })()`)
+    if (gallery) break
+    await delay(200)
+  }
+  check('refresh keeps the gallery target', gallery === true)
+
+  await view(390, 844, true)
+  await send('Network.setBlockedURLs', { urls: ['*Menu-*.js*'] })
+  await open(URL + '?fail=1#menu', false, { keepBlock: true })
+  await delay(2500)
+  snap = await evalPage(SAMPLE)
+  const storyText = await evalPage(`(document.querySelector('#story')||{}).innerText || ''`)
+  check('menu failure stays local', snap?.menuMiss === true && snap?.snag === false && storyText.includes('dream'), storyText.slice(0, 80))
+  const domEx = (snap?.errs || []).some((line) => /DOMException/.test(line))
+  check('no DOMException in this run', domEx === false, (snap?.errs || []).slice(0, 2).join(' | '))
+
+  await view(390, 844, true)
+  await send('Network.setBlockedURLs', { urls: [] })
+  await open(URL + '#contact')
+  let formReady = false
+  for (let i = 0; i < 20; i++) {
+    formReady = await evalPage(`!!document.querySelector('#contact form')`)
+    if (formReady) break
+    await delay(200)
+  }
+  const submitted = await evalPage(`(() => {
+    const form = document.querySelector('#contact form')
+    if (!form) return false
+    form.querySelector('[name="name"]').value = 'Amina'
+    form.querySelector('[name="message"]').value = 'A table for four'
+    form.requestSubmit()
+    return true
+  })()`)
+  await delay(300)
+  const form = await evalPage(`(() => {
+    if (!${submitted ? 'true' : 'false'}) return { present: false }
+    const status = document.querySelector('#contact [role="status"]')
+    return { present: true, text: status ? status.textContent : '', href: status ? (status.querySelector('a')||{}).href || '' : '' }
+  })()`)
+  check('form does not claim success', form?.present !== false && /was not sent/.test(form?.text || '') && !/Enquiry received|we'll call you/i.test(form?.text || ''), form?.text)
+  check('form whatsapp carries the note', /wa\.me/.test(form?.href || '') && /Amina/.test(decodeURIComponent(form?.href || '')), form?.href)
+
+  const outDir = path.join(ROOT, 'qa-evidence', 'phase-06-quality-reliability', 'test-results')
+  await mkdir(outDir, { recursive: true })
+  await writeFile(path.join(outDir, 'regression.json'), JSON.stringify({ browser: version.Browser, url: URL, failures }, null, 2))
+  chrome.kill()
+  preview?.kill()
+  if (failures.length) {
+    console.log(failures.length + ' failed')
+    process.exit(1)
+  }
+  console.log('browser regression passed')
+  setTimeout(() => process.exit(0), 200)
+}
+
+main().catch((err) => {
+  console.error(err)
+  process.exit(1)
+})

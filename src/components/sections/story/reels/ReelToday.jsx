@@ -1,7 +1,9 @@
 import { motion } from 'framer-motion'
 import { diningPic, lassiPic, premiumPic } from '@/assets/images'
 import { Heart, Users } from 'lucide-react'
-import { ReelShell, ReelCopy, reelFlowClass, reelFlowStyle } from '../ReelShell'
+import { remoteImage } from '@/lib/remoteImage'
+import { reelFlowClass, reelFlowStyle } from '../reelFlow'
+import { ReelShell, ReelCopy } from '../ReelShell'
 import { KineticYear } from '../KineticYear'
 
 /**
@@ -162,7 +164,10 @@ export function ReelToday({ chapter, active, index, total, mobile = false }) {
               className={`group relative min-h-0 overflow-hidden rounded-[1.3rem] border border-white/10 bg-black/40 shadow-[0_40px_80px_-30px_rgba(0,0,0,0.7)] ${t.span}`}
             >
               <img
-                src={t.src}
+                {...remoteImage(t.src, {
+                  widths: [480, 800, 1200],
+                  sizes: '(min-width: 768px) 28vw, 70vw',
+                })}
                 alt=""
                 loading="lazy"
                 className="h-full w-full object-cover transition-transform duration-1000 group-hover:scale-105"
@@ -202,7 +207,7 @@ function MobileReelToday({ chapter, active, index, total }) {
         <div className="flex justify-center">
           <KineticYear
             label="2026"
-            active={active}
+            active={active} shown
             outlineIndices={[1, 3]}
             fontSize="clamp(3rem, 16vw, 5rem)"
             color="var(--reel-ink)"
@@ -211,9 +216,6 @@ function MobileReelToday({ chapter, active, index, total }) {
 
         {/* Copy */}
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={active ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
-          transition={{ duration: 0.8, delay: 0.2 }}
           className="flex flex-col gap-2 text-center"
         >
           {chapter.kicker ? (
@@ -236,24 +238,16 @@ function MobileReelToday({ chapter, active, index, total }) {
 
         {/* 2×2 bento */}
         <div className="grid grid-cols-2 gap-2">
-          {bentoTiles.map((t, i) => (
+          {bentoTiles.map((t) => (
             <motion.figure
               key={t.src}
-              initial={{ opacity: 0, y: 24, scale: 0.96 }}
-              animate={
-                active
-                  ? { opacity: 1, y: 0, scale: 1 }
-                  : { opacity: 0, y: 24, scale: 0.96 }
-              }
-              transition={{
-                duration: 0.8,
-                delay: 0.3 + i * 0.08,
-                ease: [0.16, 1, 0.3, 1],
-              }}
               className="group relative aspect-[4/3] overflow-hidden rounded-xl border border-white/10 bg-black/40"
             >
               <img
-                src={t.src}
+                {...remoteImage(t.src, {
+                  widths: [480, 800, 1200],
+                  sizes: '(min-width: 768px) 28vw, 70vw',
+                })}
                 alt=""
                 loading="lazy"
                 className="absolute inset-0 h-full w-full object-cover"
@@ -270,13 +264,13 @@ function MobileReelToday({ chapter, active, index, total }) {
         </div>
 
         <motion.figure
-          initial={{ opacity: 0, y: 16 }}
-          animate={active ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
-          transition={{ duration: 0.8, delay: 0.62 }}
           className="relative aspect-video w-full overflow-hidden rounded-xl border border-white/10 bg-black/40"
         >
           <img
-            src={extraTile.src}
+            {...remoteImage(extraTile.src, {
+              widths: [480, 800, 1200],
+              sizes: '(min-width: 768px) 28vw, 70vw',
+            })}
             alt=""
             loading="lazy"
             className="absolute inset-0 h-full w-full object-cover"
@@ -292,9 +286,6 @@ function MobileReelToday({ chapter, active, index, total }) {
 
         {/* Live stats - inline row */}
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={active ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
-          transition={{ duration: 0.8, delay: 0.7 }}
           className="rounded-xl border border-white/10 bg-black/40 p-3 backdrop-blur-md"
         >
           <div className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.28em] text-[color:var(--reel-accent)]">

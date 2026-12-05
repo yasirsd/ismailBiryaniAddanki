@@ -1,3 +1,6 @@
+import { useRef } from 'react'
+import { usePauseOffscreen } from '@/hooks/usePauseOffscreen'
+
 const words = [
   'Basmati Rice',
   'Saffron',
@@ -36,14 +39,17 @@ function Bullet() {
  * cheaper to run.
  */
 export function Marquee() {
+  const ref = useRef(null)
+  usePauseOffscreen(ref)
   return (
     <section
+      ref={ref}
       aria-hidden
       className="section-blend-t blend-t-dark relative overflow-hidden bg-cream py-[clamp(2.75rem,7vw,6rem)] dark:bg-luxury-black"
     >
       <div
+        data-effect=""
         className="flex w-max whitespace-nowrap text-[clamp(2.5rem,10vw,9rem)] font-extrabold uppercase leading-none tracking-tight text-luxury-black/85 motion-safe:animate-[marquee_45s_linear_infinite] dark:text-cream"
-        style={{ willChange: 'transform' }}
       >
         {copies.map((list, copy) => (
           <div key={copy} className="flex items-center gap-16 pr-16">

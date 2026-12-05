@@ -1,8 +1,6 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
-  ArrowUpRight,
-  Check,
   Clock,
   Mail,
   MapPin,
@@ -26,13 +24,21 @@ const socialLinks = [
 ]
 
 export function Contact() {
-  const [submitted, setSubmitted] = useState(false)
+  const [whatsappHref, setWhatsappHref] = useState(null)
 
   function onSubmit(e) {
     e.preventDefault()
-    setSubmitted(true)
-    setTimeout(() => setSubmitted(false), 5000)
-    e.target.reset?.()
+    const data = new FormData(e.currentTarget)
+    const lines = [
+      'Hello Ismail Biryani, I would like to enquire.',
+      data.get('name') ? `Name: ${data.get('name')}` : '',
+      data.get('phone') ? `Phone: ${data.get('phone')}` : '',
+      data.get('date') ? `Date: ${data.get('date')}` : '',
+      data.get('occasion') ? `Occasion: ${data.get('occasion')}` : '',
+      data.get('message') ? `Note: ${data.get('message')}` : '',
+    ].filter(Boolean)
+    const digits = site.branch.whatsapp.replace(/\D/g, '')
+    setWhatsappHref(`https://wa.me/${digits}?text=${encodeURIComponent(lines.join('\n'))}`)
   }
 
   const waLink = `https://wa.me/${site.branch.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent('Hello Ismail Biryani, I would like to make a reservation.')}`
@@ -236,48 +242,6 @@ export function Contact() {
             className="relative"
           >
             <AnimatePresence mode="wait" initial={false}>
-              {submitted ? (
-                <motion.div
-                  key="success"
-                  initial={{ opacity: 0, y: 24, scale: 0.98 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -12, scale: 0.98 }}
-                  transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-                  className="relative flex min-h-[420px] flex-col items-center justify-center gap-5 overflow-hidden rounded-[2rem] border border-saffron/40 bg-linear-to-b from-saffron/10 via-white/[0.03] to-white/[0.02] p-8 text-center backdrop-blur-md md:min-h-[520px]"
-                  role="status"
-                  aria-live="polite"
-                >
-                  <div className="grid h-16 w-16 place-items-center rounded-full bg-saffron/20 text-saffron">
-                    <Check size={28} strokeWidth={2.5} />
-                  </div>
-                  <div>
-                    <div className="eyebrow text-saffron">Enquiry received</div>
-                    <h3 className="mt-2 text-2xl font-extrabold tracking-tight text-cream md:text-3xl">
-                      Shukriya - we&apos;ll call you.
-                    </h3>
-                    <p className="mt-3 max-w-sm text-sm leading-relaxed text-cream/70">
-                      A member of the Ismail Biryani family will confirm your
-                      booking within the next hour. If it&apos;s urgent, tap
-                      below to reach us right away.
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap justify-center gap-3">
-                    <Button asChild variant="gold" size="md">
-                      <a href={waLink} target="_blank" rel="noreferrer">
-                        <MessageCircle size={16} />
-                        WhatsApp us
-                      </a>
-                    </Button>
-                    <Button asChild variant="ghost" size="md">
-                      <a href={telLink}>
-                        <Phone size={16} />
-                        Call now
-                        <ArrowUpRight size={14} />
-                      </a>
-                    </Button>
-                  </div>
-                </motion.div>
-              ) : (
                 <motion.form
                   key="form"
                   initial={{ opacity: 0, y: 12 }}
@@ -292,8 +256,35 @@ export function Contact() {
                     Reserve, cater or just say hi.
                   </h3>
                   <p className="mt-3 text-cream/70">
-                    Tell us the occasion - we will handcraft the plan.
+                    This page cannot deliver a booking by itself. Call, or
+                    continue on WhatsApp so the restaurant receives the note.
                   </p>
+                  {whatsappHref ? (
+                    <div
+                      role="status"
+                      aria-live="polite"
+                      className="mt-5 rounded-2xl border border-saffron/40 bg-saffron/10 p-4 text-sm text-cream"
+                    >
+                      <p>
+                        The enquiry was not sent. Open WhatsApp to deliver this
+                        note, or call the restaurant.
+                      </p>
+                      <div className="mt-3 flex flex-wrap gap-3">
+                        <Button asChild variant="gold" size="md">
+                          <a href={whatsappHref} target="_blank" rel="noreferrer">
+                            <MessageCircle size={16} />
+                            Open WhatsApp
+                          </a>
+                        </Button>
+                        <Button asChild variant="ghost" size="md">
+                          <a href={telLink}>
+                            <Phone size={16} />
+                            Call now
+                          </a>
+                        </Button>
+                      </div>
+                    </div>
+                  ) : null}
 
                   <div className="mt-8 grid gap-5">
                     <Field
@@ -341,12 +332,11 @@ export function Contact() {
                       We respect your privacy. No spam, ever.
                     </p>
                     <Button type="submit" variant="gold" size="lg">
-                      Send enquiry
+                      Continue on WhatsApp
                       <Send size={16} />
                     </Button>
                   </div>
                 </motion.form>
-              )}
             </AnimatePresence>
           </motion.div>
         </div>

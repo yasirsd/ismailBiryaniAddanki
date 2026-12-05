@@ -1,6 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react'
-
-const ThemeContext = createContext({ theme: 'dark', toggle: () => {} })
+import { useEffect, useState } from 'react'
 
 const STORAGE_KEY = 'ismail-biryani-theme'
 
@@ -12,7 +10,7 @@ function getInitialTheme() {
 }
 
 export function ThemeProvider({ children }) {
-  const [theme, setTheme] = useState(getInitialTheme)
+  const [theme] = useState(getInitialTheme)
 
   useEffect(() => {
     const root = document.documentElement
@@ -21,17 +19,5 @@ export function ThemeProvider({ children }) {
     window.localStorage.setItem(STORAGE_KEY, theme)
   }, [theme])
 
-  const toggle = useCallback(() => {
-    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))
-  }, [])
-
-  return (
-    <ThemeContext.Provider value={{ theme, toggle, setTheme }}>
-      {children}
-    </ThemeContext.Provider>
-  )
-}
-
-export function useTheme() {
-  return useContext(ThemeContext)
+  return children
 }

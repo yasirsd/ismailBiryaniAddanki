@@ -50,10 +50,24 @@ export function useMediaQuery(query) {
 }
 
 /**
- * Convenience: matches phones and small tablets in portrait. Aligns
- * with the site's `md` breakpoint so components branching on this hook
- * flip in lock-step with Tailwind's `md:` utilities.
+ * The pinned horizontal story (and the pinned dum ceremony, which
+ * shares this hook) only fits when the viewport is both wide enough
+ * for a chapter column and tall enough that `h-svh` does not clip the
+ * type. 700px is the measured floor: a 390px-tall landscape phone
+ * clips the cinema, while a 1280×720 desktop still clears it.
+ *
+ * Width alone is wrong — a landscape phone is wider than 768px.
+ * Pointer alone is wrong — a touch laptop is not a phone.
+ *
+ * Keep this query in sync with the matching blocks in `src/index.css`.
+ */
+export const STORY_CINEMA_QUERY = '(min-width: 768px) and (min-height: 700px)'
+
+/**
+ * True when the vertical story should mount: portrait phones, landscape
+ * phones, and any window too short or too narrow for the cinema.
+ * False on desktop and on tablets that have both dimensions.
  */
 export function useIsMobile() {
-  return useMediaQuery('(max-width: 767.98px)')
+  return !useMediaQuery(STORY_CINEMA_QUERY)
 }

@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion'
-import { ReelShell, ReelCopy, reelFlowClass, reelFlowStyle } from '../ReelShell'
+import { reelFlowClass, reelFlowStyle } from '../reelFlow'
+import { ReelShell, ReelCopy } from '../ReelShell'
 import { KineticYear } from '../KineticYear'
 import { Artifact, TicketStub } from '../Artifact'
 
@@ -146,12 +147,12 @@ export function ReelGrowth({ chapter, active, index, total, mobile = false }) {
                     stroke="var(--reel-accent)"
                     strokeWidth="0.3"
                     initial={{ scale: 1, opacity: 0.9 }}
-                    animate={{ scale: [1, 2.5, 1], opacity: [0.9, 0, 0.9] }}
-                    transition={{
-                      duration: 2.4,
-                      repeat: Infinity,
-                      ease: 'easeOut',
-                    }}
+                    animate={active ? { scale: [1, 2.5, 1], opacity: [0.9, 0, 0.9] } : { scale: 1, opacity: 0.9 }}
+                    transition={
+                      active
+                        ? { duration: 2.4, repeat: Infinity, ease: 'easeOut' }
+                        : { duration: 0.2 }
+                    }
                     style={{ transformOrigin: `${c.x}px ${c.y}px` }}
                   />
                 ) : null}
@@ -226,9 +227,6 @@ function MobileReelGrowth({ chapter, active, index, total }) {
       <div className={reelFlowClass} style={reelFlowStyle('clamp(0.45rem, 1.4vh, 0.85rem)')}>
         {/* Chip */}
         <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={active ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
-          transition={{ duration: 0.7 }}
           className="flex items-center gap-2 text-[10px] uppercase tracking-[0.32em] text-[color:var(--reel-ink-muted)]"
         >
           <span
@@ -251,11 +249,6 @@ function MobileReelGrowth({ chapter, active, index, total }) {
 
         {/* Compact map */}
         <motion.div
-          initial={{ opacity: 0, scale: 0.94 }}
-          animate={
-            active ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.94 }
-          }
-          transition={{ duration: 1, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
           className="relative mx-auto w-full max-w-[280px] shrink"
         >
           <MapSvg active={active} />
@@ -274,7 +267,7 @@ function MobileReelGrowth({ chapter, active, index, total }) {
         <div className="flex justify-center">
           <KineticYear
             label="2008"
-            active={active}
+            active={active} shown
             outlineIndices={[0, 3]}
             fontSize="clamp(2.5rem, 14vw, 4rem)"
             color="var(--reel-ink)"
@@ -283,9 +276,6 @@ function MobileReelGrowth({ chapter, active, index, total }) {
 
         {/* Copy */}
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={active ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
-          transition={{ duration: 0.8, delay: 0.35 }}
           className="relative z-20 flex flex-col gap-3 text-center"
         >
           {chapter.kicker ? (
@@ -308,9 +298,6 @@ function MobileReelGrowth({ chapter, active, index, total }) {
 
         {/* 8-branches inline pill */}
         <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={active ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
-          transition={{ duration: 0.8, delay: 0.55 }}
           className="mx-auto flex max-w-full flex-col items-center gap-1 rounded-2xl border border-[color:var(--reel-accent)]/40 bg-black/40 px-4 py-2 text-center backdrop-blur-md"
         >
           <span className="flex items-center gap-2">
@@ -334,12 +321,9 @@ function MobileReelGrowth({ chapter, active, index, total }) {
 
 function MapSvg({ active }) {
   return (
-    <motion.svg
+    <svg
       viewBox="0 0 100 100"
-      className="mx-auto h-[min(26svh,220px)] w-auto max-w-full"
-      initial={{ opacity: 0 }}
-      animate={active ? { opacity: 1 } : { opacity: 0 }}
-      transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }}
+      className="reel-lead mx-auto h-[min(26svh,220px)] w-auto max-w-full"
     >
       <defs>
         <radialGradient id="mapGlowMobile" cx="0.4" cy="0.5" r="0.7">
@@ -367,28 +351,16 @@ function MapSvg({ active }) {
         strokeDasharray="1.5 1.2"
       />
 
-      <motion.path
+      <path
         d="M 42 58 C 48 55, 52 52, 55 48 C 50 46, 42 43, 32 40"
         fill="none"
         stroke="var(--reel-accent)"
         strokeWidth="0.5"
         strokeDasharray="1.2 1"
-        initial={{ pathLength: 0 }}
-        animate={active ? { pathLength: 1 } : { pathLength: 0 }}
-        transition={{ duration: 2, delay: 0.6, ease: 'easeInOut' }}
       />
 
       {cities.map((c) => (
-        <motion.g
-          key={c.id}
-          initial={{ opacity: 0, scale: 0 }}
-          animate={active ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0 }}
-          transition={{
-            duration: 0.6,
-            delay: 0.6 + c.order * 0.3,
-            ease: [0.16, 1, 0.3, 1],
-          }}
-        >
+        <g key={c.id}>
           {c.star ? (
             <motion.circle
               cx={c.x}
@@ -398,12 +370,12 @@ function MapSvg({ active }) {
               stroke="var(--reel-accent)"
               strokeWidth="0.3"
               initial={{ scale: 1, opacity: 0.9 }}
-              animate={{ scale: [1, 2.5, 1], opacity: [0.9, 0, 0.9] }}
-              transition={{
-                duration: 2.4,
-                repeat: Infinity,
-                ease: 'easeOut',
-              }}
+              animate={active ? { scale: [1, 2.5, 1], opacity: [0.9, 0, 0.9] } : { scale: 1, opacity: 0.9 }}
+              transition={
+                active
+                  ? { duration: 2.4, repeat: Infinity, ease: 'easeOut' }
+                  : { duration: 0.2 }
+              }
               style={{ transformOrigin: `${c.x}px ${c.y}px` }}
             />
           ) : null}
@@ -424,8 +396,8 @@ function MapSvg({ active }) {
           >
             {c.name}
           </text>
-        </motion.g>
+        </g>
       ))}
-    </motion.svg>
+    </svg>
   )
 }

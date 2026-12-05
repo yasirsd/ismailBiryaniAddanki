@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils'
 export function KineticYear({
   label,
   active = false,
+  shown = false,
   className,
   style,
   outlineIndices = [1, 3],
@@ -16,10 +17,15 @@ export function KineticYear({
   letterSpacing = '-0.03em',
 }) {
   const chars = String(label).split('')
+  // `shown` keeps the letters on screen. The phone story uses it so a
+  // late IntersectionObserver cannot hide the chapter wordmark.
+  // Desktop leaves it false and still reveals on `active`.
+  const visible = shown || active
 
   return (
     <div
       aria-hidden
+      data-kinetic-year=""
       className={cn(
         'pointer-events-none select-none font-extrabold uppercase leading-[0.9]',
         className
@@ -36,8 +42,8 @@ export function KineticYear({
               style={{ marginRight: c === ' ' ? '0.35em' : 0 }}
             >
               <motion.span
-                initial={{ y: '105%' }}
-                animate={active ? { y: '0%' } : { y: '105%' }}
+                initial={shown ? false : { y: '105%' }}
+                animate={visible ? { y: '0%' } : { y: '105%' }}
                 transition={{
                   duration: 1.05,
                   delay: 0.05 + i * 0.06,

@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import { SectionHeader } from '@/components/ui/SectionHeader'
 import { whyItems } from '@/data/why'
+import { remoteImage } from '@/lib/remoteImage'
 import { cn } from '@/lib/utils'
 
 const iconMap = {
@@ -95,8 +96,13 @@ function BentoCard({ item, index }) {
       {hasImage ? (
         <>
           <img
-            src={item.image}
+            {...remoteImage(item.image, {
+              widths: [640, 960, 1400],
+              sizes: '(min-width: 768px) 50vw, 100vw',
+            })}
             alt=""
+            width={960}
+            height={640}
             aria-hidden
             loading="lazy"
             className="absolute inset-0 h-full w-full object-cover opacity-45 transition-all duration-1000 group-hover:scale-110 group-hover:opacity-60"

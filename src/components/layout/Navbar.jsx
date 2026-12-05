@@ -87,7 +87,7 @@ export function Navbar() {
 
             <nav
               aria-label="Primary"
-              className="hidden items-center gap-1 md:flex"
+              className="hidden items-center gap-1 cinema:flex"
             >
               {links.map((link) => (
                 <a
@@ -106,7 +106,7 @@ export function Navbar() {
                 variant="primary"
                 size="sm"
                 asChild
-                className="hidden md:inline-flex"
+                className="hidden cinema:inline-flex"
               >
                 <a href={`tel:${site.branch.phone.replace(/\s/g, '')}`}>
                   <Phone size={14} />
@@ -117,7 +117,7 @@ export function Navbar() {
                 ref={triggerRef}
                 type="button"
                 onClick={() => setOpen((v) => !v)}
-                className="grid h-11 w-11 place-items-center rounded-full border border-luxury-black/10 bg-white/60 backdrop-blur-md dark:border-white/10 dark:bg-white/5 md:hidden"
+                className="grid h-11 w-11 place-items-center rounded-full border border-luxury-black/10 bg-white/60 backdrop-blur-md dark:border-white/10 dark:bg-white/5 cinema:hidden"
                 aria-label={open ? 'Close menu' : 'Open menu'}
                 aria-expanded={open}
                 aria-controls={drawerId}
@@ -229,7 +229,7 @@ function MobileDrawer({ id, links, onClose }) {
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.25 }}
-      className="fixed inset-0 z-[60] md:hidden"
+      className="fixed inset-0 z-[60] cinema:hidden"
     >
       <button
         type="button"

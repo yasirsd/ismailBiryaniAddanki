@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion'
-import { ReelShell, ReelCopy, reelFlowClass, reelFlowStyle } from '../ReelShell'
+import { reelFlowClass, reelFlowStyle } from '../reelFlow'
+import { ReelShell, ReelCopy } from '../ReelShell'
 import { KineticYear } from '../KineticYear'
 import { Artifact } from '../Artifact'
 
@@ -197,8 +198,8 @@ export function ReelTomorrow({ chapter, active, index, total, mobile = false }) 
               stroke="var(--reel-accent)"
               strokeWidth="0.3"
               initial={{ scale: 1, opacity: 0.9 }}
-              animate={{ scale: [1, 3, 1], opacity: [0.9, 0, 0.9] }}
-              transition={{ duration: 2.6, repeat: Infinity, ease: 'easeOut' }}
+              animate={active ? { scale: [1, 3, 1], opacity: [0.9, 0, 0.9] } : { scale: 1, opacity: 0.9 }}
+              transition={active ? { duration: 2.6, repeat: Infinity, ease: 'easeOut' } : { duration: 0.2 }}
               style={{ transformOrigin: `${ADDANKI.x}px ${ADDANKI.y}px` }}
             />
             <circle
@@ -283,7 +284,7 @@ function MobileReelTomorrow({ chapter, active, index, total }) {
       <div className="pointer-events-none absolute inset-0 z-0 flex items-center justify-center opacity-70">
         <KineticYear
           label="NEXT"
-          active={active}
+          active={active} shown
           outlineIndices={[0, 2]}
           fontSize="clamp(4.5rem, 26vw, 8rem)"
           color="var(--reel-ink)"
@@ -295,10 +296,7 @@ function MobileReelTomorrow({ chapter, active, index, total }) {
         {/* Compact world map, top */}
         <motion.svg
           viewBox="0 0 100 80"
-          className="mx-auto h-auto max-h-[min(28svh,240px)] w-full max-w-[340px] shrink"
-          initial={{ opacity: 0 }}
-          animate={active ? { opacity: 1 } : { opacity: 0 }}
-          transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }}
+          className="reel-lead mx-auto h-auto max-h-[min(28svh,240px)] w-full max-w-[340px] shrink"
           aria-label="World map with destinations from Addanki"
           preserveAspectRatio="xMidYMid meet"
         >
@@ -361,28 +359,12 @@ function MobileReelTomorrow({ chapter, active, index, total }) {
               strokeWidth="0.4"
               strokeDasharray="0.9 0.8"
               fill="none"
-              initial={{ pathLength: 0, opacity: 0 }}
-              animate={
-                active
-                  ? { pathLength: 1, opacity: 0.9 }
-                  : { pathLength: 0, opacity: 0 }
-              }
-              transition={{ duration: 1.4, delay: d.delay, ease: 'easeInOut' }}
             />
           ))}
 
           {destinations.map((d) => (
             <motion.g
               key={`pin-${d.id}`}
-              initial={{ opacity: 0, scale: 0 }}
-              animate={
-                active ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0 }
-              }
-              transition={{
-                duration: 0.5,
-                delay: d.delay + 1.1,
-                ease: [0.16, 1, 0.3, 1],
-              }}
             >
               <circle cx={d.x} cy={d.y} r="1.1" fill="var(--reel-ink)" opacity="0.85" />
               <text
@@ -400,9 +382,6 @@ function MobileReelTomorrow({ chapter, active, index, total }) {
           ))}
 
           <motion.g
-            initial={{ opacity: 0, scale: 0 }}
-            animate={active ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0 }}
-            transition={{ duration: 0.7, delay: 0.6 }}
           >
             <motion.circle
               cx={ADDANKI.x}
@@ -412,8 +391,8 @@ function MobileReelTomorrow({ chapter, active, index, total }) {
               stroke="var(--reel-accent)"
               strokeWidth="0.3"
               initial={{ scale: 1, opacity: 0.9 }}
-              animate={{ scale: [1, 3, 1], opacity: [0.9, 0, 0.9] }}
-              transition={{ duration: 2.6, repeat: Infinity, ease: 'easeOut' }}
+              animate={active ? { scale: [1, 3, 1], opacity: [0.9, 0, 0.9] } : { scale: 1, opacity: 0.9 }}
+              transition={active ? { duration: 2.6, repeat: Infinity, ease: 'easeOut' } : { duration: 0.2 }}
               style={{ transformOrigin: `${ADDANKI.x}px ${ADDANKI.y}px` }}
             />
             <circle cx={ADDANKI.x} cy={ADDANKI.y} r="1.6" fill="var(--reel-accent)" />
@@ -432,9 +411,6 @@ function MobileReelTomorrow({ chapter, active, index, total }) {
 
         {/* Boarding pass card */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={active ? { opacity: 1, y: 0 } : { opacity: 0, y: 20 }}
-          transition={{ duration: 0.9, delay: 0.5, ease: [0.16, 1, 0.3, 1] }}
           className="mx-auto w-full max-w-[260px] rounded-lg border-2 border-dashed border-[color:var(--reel-accent)]/70 bg-[color:var(--reel-accent-soft)] p-4 text-center backdrop-blur-md"
           style={{ transform: 'rotate(-2deg)' }}
         >
@@ -451,9 +427,6 @@ function MobileReelTomorrow({ chapter, active, index, total }) {
 
         {/* Copy at bottom */}
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={active ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
-          transition={{ duration: 0.8, delay: 0.7 }}
           className="flex flex-col gap-2 text-center"
         >
           {chapter.kicker ? (

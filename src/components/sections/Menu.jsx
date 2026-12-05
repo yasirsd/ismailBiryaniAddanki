@@ -5,6 +5,7 @@ import { SectionHeader } from '@/components/ui/SectionHeader'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { menuCategories, menuItems } from '@/data/menu'
+import { remoteImage } from '@/lib/remoteImage'
 import { cn } from '@/lib/utils'
 
 export function Menu() {
@@ -177,8 +178,13 @@ function MenuCard({ item, index }) {
     >
       <div className="relative aspect-4/3 overflow-hidden">
         <motion.img
-          src={item.image}
+          {...remoteImage(item.image, {
+            widths: [480, 800, 1200],
+            sizes: '(min-width: 1024px) 30vw, (min-width: 640px) 46vw, 92vw',
+          })}
           alt={item.name}
+          width={800}
+          height={600}
           loading="lazy"
           className="h-full w-full object-cover"
           style={

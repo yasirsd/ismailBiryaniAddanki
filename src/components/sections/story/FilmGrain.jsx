@@ -9,6 +9,7 @@ export function FilmGrain({ strength = 0.15 }) {
   return (
     <div
       aria-hidden
+      data-grain=""
       className="pointer-events-none absolute inset-0"
       style={{
         opacity: strength,

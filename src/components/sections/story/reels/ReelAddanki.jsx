@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion'
 import { MapPin } from 'lucide-react'
-import { ReelShell, ReelCopy, reelFlowClass, reelFlowStyle } from '../ReelShell'
+import { reelFlowClass, reelFlowStyle } from '../reelFlow'
+import { ReelShell, ReelCopy } from '../ReelShell'
 import { KineticYear } from '../KineticYear'
 import { Artifact } from '../Artifact'
 import { branchPic, branchSrcSet, diningPic, diningSrcSet, proprietorPic } from '@/assets/images'
@@ -201,16 +202,13 @@ function MobileReelAddanki({ chapter, active, index, total }) {
       <div className={reelFlowClass} style={reelFlowStyle('0.625rem')}>
         {/* Hero image with proprietor overlay */}
         <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          animate={active ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
-          transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
           className="relative w-full shrink-0"
         >
           <div
             className="mx-auto max-w-full overflow-hidden rounded-2xl border border-white/10 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)]"
             style={{ width: '100%' }}
           >
-            <div className="relative w-full" style={{ aspectRatio: BRANCH_RATIO }}>
+            <div className="reel-lead relative w-full" style={{ aspectRatio: BRANCH_RATIO }}>
               <img
                 src={IMG_MAIN}
                 srcSet={branchSrcSet}
@@ -229,9 +227,6 @@ function MobileReelAddanki({ chapter, active, index, total }) {
 
             <div className="p-3">
             <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={active ? { opacity: 1, y: 0 } : { opacity: 0, y: 20 }}
-              transition={{ duration: 0.9, delay: 0.4, ease: [0.16, 1, 0.3, 1] }}
               className="rounded-xl border border-white/12 bg-black/60 p-3 backdrop-blur-md"
             >
               <div className="flex items-center gap-2.5">
@@ -261,7 +256,7 @@ function MobileReelAddanki({ chapter, active, index, total }) {
         <div className="flex justify-center">
           <KineticYear
             label="ADDANKI"
-            active={active}
+            active={active} shown
             outlineIndices={[0, 2, 4, 6]}
             fontSize="clamp(1.9rem, 9vw, 3rem)"
             color="var(--reel-ink)"
@@ -270,9 +265,6 @@ function MobileReelAddanki({ chapter, active, index, total }) {
 
         {/* Copy */}
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={active ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
-          transition={{ duration: 0.8, delay: 0.3 }}
           className="flex flex-col gap-2 text-center"
         >
           {chapter.kicker ? (
@@ -294,9 +286,6 @@ function MobileReelAddanki({ chapter, active, index, total }) {
         </motion.div>
 
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={active ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
-          transition={{ duration: 0.8, delay: 0.45, ease: [0.16, 1, 0.3, 1] }}
           className="relative w-full shrink-0 overflow-hidden rounded-2xl border border-white/10 shadow-[0_30px_60px_-28px_rgba(0,0,0,0.8)]"
         >
           <div className="relative aspect-video w-full">

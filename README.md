@@ -32,7 +32,7 @@ and engineered like a modern SaaS front-end.
 | Motion           | **Framer Motion**, **GSAP + ScrollTrigger**, **Lenis**                 |
 | Iconography      | **lucide-react** + custom brand icons                                  |
 | Carousel         | **Embla Carousel** + Autoplay plugin                                    |
-| Counters         | **react-countup** + **react-intersection-observer**                    |
+| Counters         | In-view counters via **react-intersection-observer**                   |
 | Fonts            | **Inter Variable** (100–900) + Cormorant Garamond accent               |
 
 ---
@@ -63,7 +63,7 @@ Plus **globals**: Lenis smooth scroll, custom scroll progress bar, floating What
 - **Type** - Inter Variable at extreme weights (800–900) for display, medium body, generous line-height
 - **Depth** - heavy, elegant glassmorphism (`glass`, `glass-strong`, `glass-dark`)
 - **Motion easing** - luxury cubic-bezier `cubic-bezier(0.16, 1, 0.3, 1)`
-- **Themes** - Light + Dark, respects OS, persisted to localStorage, one-click toggle
+- **Themes** - Dark is the default. There is no theme button. A stored `ismail-biryani-theme` value of `light` is still applied.
 - **Motion respect** - full `prefers-reduced-motion` support (Lenis + GSAP + Framer all disabled cleanly)
 
 ---
