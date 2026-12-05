@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { cn } from '@/lib/utils'
 
@@ -11,8 +12,8 @@ import { cn } from '@/lib/utils'
  *     one, hover reveals the label. Fixed position inside the pinned
  *     container.
  *
- *  2. Mobile dock - thumb-reachable bottom bar (fixed to viewport)
- *     with taps that smooth-scroll to each chapter. Only rendered
+ *  2. Mobile dock - thumb-reachable bottom bar (fixed to viewport).
+ *     Each chapter control is 44px tall. Only rendered
  *     when the mobile story is on-screen (controlled by the parent),
  *     using the `variant="mobile-fixed"` prop.
  */
@@ -115,6 +116,13 @@ export function ChapterDock({
  * positioned child so it stays glued to the viewport as reels snap by.
  */
 function MobileFixedDock({ chapters, activeIndex, onJump, progress, visible }) {
+  const [pressed, setPressed] = useState(null)
+  const armed = useRef(false)
+  useEffect(() => {
+    if (!armed.current) return
+    setPressed(null)
+    armed.current = false
+  }, [activeIndex])
   return (
     <motion.nav
       aria-label="Story chapters"
@@ -125,16 +133,16 @@ function MobileFixedDock({ chapters, activeIndex, onJump, progress, visible }) {
         pointerEvents: visible ? 'auto' : 'none',
       }}
       transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-      className="fixed inset-x-0 z-[65] flex justify-center md:hidden"
+      className="fixed inset-x-0 z-[65] flex justify-center"
       style={{
-        // Same token the chapter padding uses, so the pill and the
-        // last line of a chapter stay a fixed gap apart. BottomNav is
-        // about 76px; the token adds a half-rem gap above it.
+        // Portrait phones set this token above the 76px bottom nav.
+        // Landscape phones set it just above the safe area, because
+        // the bottom nav is not mounted there.
         bottom:
           'var(--story-dock-bottom, calc(0.5rem + var(--safe-bottom, 0px) + 76px + 0.75rem))',
       }}
     >
-      <div className="pointer-events-auto flex h-[var(--story-dock-size,2.375rem)] items-center gap-1.5 rounded-full border border-white/20 bg-transparent px-2 shadow-none">
+      <div className="pointer-events-auto flex h-[var(--story-dock-size,2.75rem)] max-w-[calc(100%-1rem)] items-center gap-1 rounded-full border border-white/20 bg-transparent px-1.5 shadow-none">
         {/* Chapter counter */}
         <span className="pl-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-cream/70 tabular-nums">
           {String(activeIndex + 1).padStart(2, '0')}
@@ -151,19 +159,29 @@ function MobileFixedDock({ chapters, activeIndex, onJump, progress, visible }) {
               <button
                 key={c.id}
                 type="button"
-                onClick={() => onJump(i)}
+                onClick={() => {
+                  armed.current = true
+                  setPressed(i)
+                  onJump(i)
+                }}
+                data-jump-target={pressed === i && !active ? 'pending' : undefined}
                 aria-current={active ? 'step' : undefined}
                 aria-label={`Chapter ${i + 1}: ${c.title}`}
                 className={cn(
-                  'group relative grid h-8 w-6 place-items-center transition-colors',
-                  active ? 'text-saffron' : 'text-cream/60 active:text-cream'
+                  'group relative grid h-11 w-7 place-items-center rounded-full transition-colors min-[380px]:w-9 min-[420px]:w-11',
+                  active || pressed === i ? 'text-saffron' : 'text-cream/60 active:text-cream',
+                  pressed === i && !active && 'ring-2 ring-saffron/80'
                 )}
               >
                 <span
                   aria-hidden
                   className={cn(
                     'block rounded-full transition-all duration-500',
-                    active ? 'h-1.5 w-4 bg-saffron' : 'h-1.5 w-1.5 bg-cream/50'
+                    active
+                      ? 'h-1.5 w-4 bg-saffron'
+                      : pressed === i
+                        ? 'h-1.5 w-3 bg-saffron'
+                        : 'h-1.5 w-1.5 bg-cream/50'
                   )}
                 />
               </button>
@@ -172,7 +190,7 @@ function MobileFixedDock({ chapters, activeIndex, onJump, progress, visible }) {
         </div>
 
         {/* Live progress bar */}
-        <div className="relative mr-1 h-[2px] w-8 overflow-hidden rounded-full bg-white/10">
+        <div className="relative mr-1 h-[2px] w-6 shrink-0 overflow-hidden rounded-full bg-white/10">
           <motion.div
             className="absolute inset-y-0 left-0 origin-left rounded-full bg-linear-to-r from-saffron via-gold to-deep-red"
             style={{ width: `${progress * 100}%` }}

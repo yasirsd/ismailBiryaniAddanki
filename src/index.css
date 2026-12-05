@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Same gate as STORY_CINEMA_QUERY in useMediaQuery.js. */
+@custom-variant cinema (@media (min-width: 768px) and (min-height: 700px));
+
 @theme {
   /* Brand palette */
   --color-background: #f5f5f2;
@@ -99,6 +102,12 @@
   animation-play-state: paused !important;
 }
 
+/* Grain is a blend-mode overlay. Off-screen chapters do not need to
+   composite it. It returns as soon as the chapter nears the viewport. */
+[data-effects-paused] [data-grain] {
+  visibility: hidden;
+}
+
 @keyframes marquee {
   0% {
     transform: translateX(0);
@@ -164,10 +173,11 @@
     --safe-top: env(safe-area-inset-top, 0px);
   }
 
-  /* Reserve the dock-safe right column only from md upwards, where
-     the sticky ChapterDock actually renders. Below md the dock is a
-     top pill so nothing needs to hide behind. */
-  @media (min-width: 768px) {
+  /* Reserve the dock column only while the horizontal cinema is
+     mounted. Same gate as STORY_CINEMA_QUERY in useMediaQuery.js:
+     wide and at least 700px tall. A landscape phone is wide enough
+     for `md` but too short, and it uses the bottom chapter pill. */
+  @media (min-width: 768px) and (min-height: 700px) {
     :root {
       --reel-safe-right: 14rem;
     }
@@ -183,8 +193,21 @@
   }
   @media (max-width: 767.98px) {
     :root {
+      /* Portrait phones: the pill sits above the fixed bottom nav. */
       --story-dock-bottom: calc(0.5rem + var(--safe-bottom, 0px) + 76px + 0.75rem);
-      --story-dock-size: 2.375rem;
+      --story-dock-size: 2.75rem;
+    }
+    [data-reel] {
+      --reel-safe-bottom: calc(
+        var(--story-dock-bottom) + var(--story-dock-size) + 0.85rem
+      );
+    }
+  }
+  @media (min-width: 768px) and (max-height: 699.98px) {
+    :root {
+      /* Landscape phones and short windows: vertical story, no bottom nav. */
+      --story-dock-bottom: calc(0.5rem + var(--safe-bottom, 0px));
+      --story-dock-size: 2.75rem;
     }
     [data-reel] {
       --reel-safe-bottom: calc(
@@ -210,7 +233,6 @@
   }
 
   html {
-    scroll-behavior: smooth;
     background-color: var(--page-bg);
     color: var(--page-fg);
   }
@@ -543,27 +565,42 @@
 }
 
 /* ------------------------------------------------------------------
- * Mobile Story - Vertical Reel Cinema.
+ * Vertical story. Chapters stack and scroll with the page. Snap was
+ * removed: proximity snap pulled a long chapter back to its start
+ * while someone was still reading it, and it fought Lenis on a
+ * resized desktop window. The chapter pill does the intentional jump.
  *
- * On phones (< 768px) the Story section switches from horizontal-pin
- * cinema to a vertical stack of full-screen chapters. Native CSS
- * scroll-snap glides the viewport to the next reel as the user flicks,
- * so we don't need a JS gesture controller - the browser handles it.
- *
- * Snap only kicks in when the user is near a reel (proximity), so
- * scrolling through Hero → Story → Marquee → Menu → … feels
- * completely normal; only when passing through the story does the
- * viewport gently lock onto each chapter.
- *
- * `[data-mobile-reel]` is set by MobileStory on each reel wrapper.
+ * On a short landscape phone the lead photograph is capped so the
+ * heading can share the first screen. The rest of the chapter still
+ * scrolls.
  * ------------------------------------------------------------------ */
-@media (max-width: 767.98px) {
-  html {
-    scroll-snap-type: y proximity;
+[data-flow] {
+  --reel-safe-top: calc(4.5rem + var(--safe-top, 0px));
+}
+
+:where(#story, #menu, #craft, #gallery, #contact) {
+  scroll-margin-top: calc(5.75rem + var(--safe-top, 0px));
+}
+
+@media (max-height: 500px) {
+  [data-flow] {
+    --reel-safe-top: calc(5.5rem + var(--safe-top, 0px));
   }
-  [data-mobile-reel] {
-    scroll-snap-align: start;
-    scroll-snap-stop: normal;
+  [data-mobile-reel] .reel-lead {
+    max-height: 4.75rem;
+    overflow: hidden;
+  }
+  [data-mobile-reel] .reel-polaroid {
+    padding-bottom: 1.15rem;
+  }
+  [data-mobile-reel] [data-kinetic-year] {
+    font-size: 1.85rem !important;
+  }
+}
+
+@media (min-width: 768px) and (min-height: 700px) {
+  :where(#story, #menu, #craft, #gallery, #contact) {
+    scroll-margin-top: calc(8rem + var(--safe-top, 0px));
   }
 }
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { motion } from 'framer-motion'
+import { scrollToY } from '@/lib/utils'
 import { ChapterDock } from './ChapterDock'
 
 /**
@@ -8,49 +8,56 @@ import { ChapterDock } from './ChapterDock'
  * Instead of the desktop's horizontal-pin cinema (600vw wide, GSAP-
  * driven horizontal panning), on phones we simply stack the reels
  * vertically. Each reel is at least one screen tall and grows with
- * its content. `scroll-snap-align` still eases the viewport onto the
- * start of the next chapter, and anything taller than the screen
- * continues on the same page scroll.
+ * its content. The page scroll is the browser's own. A chapter can
+ * be taller than the screen and still be read without snapping back.
  *
- * We track the active reel with an IntersectionObserver so the mobile
- * dock (`ChapterDock variant="mobile-fixed"`) can reflect progress and
- * the active reel gets `active={true}` (which triggers the entrance
- * animations inside each reel component).
+ * We track the active reel with an IntersectionObserver so the dock
+ * can reflect progress. Chapter copy and photographs do not wait on
+ * that signal — they stay painted. `active` only drives ornaments.
  *
  * The dock itself is visible only while the story wrapper is in view;
  * scrolling into Hero above or Marquee below hides it so it doesn't
  * cover unrelated content.
  */
-export function MobileStory({ chapters, renderReel }) {
+export function MobileStory({ chapters, renderReel, restoreTo = null, onActive }) {
   const wrapperRef = useRef(null)
   const [activeIndex, setActiveIndex] = useState(0)
   const [dockVisible, setDockVisible] = useState(false)
   const [progress, setProgress] = useState(0)
 
-  // Track which reel is closest to the viewport centre. Using
-  // rootMargin to bias detection towards the middle of the screen means
-  // the "active" reel switches at the exact moment scroll-snap locks
-  // onto it, so the dock and the reel's entrance animation stay in
-  // perfect sync.
+  // Score every reel, not just the entries in this callback. The
+  // observer only delivers elements whose ratio changed, so picking
+  // the best entry in the batch can leave the dock on a chapter that
+  // has already left the screen.
   useEffect(() => {
-    const nodes = wrapperRef.current?.querySelectorAll('[data-mobile-reel]')
-    if (!nodes || nodes.length === 0) return
+    const nodes = wrapperRef.current
+      ? [...wrapperRef.current.querySelectorAll('[data-mobile-reel]')]
+      : []
+    if (nodes.length === 0) return
+
+    const ratios = new Map()
+    const publish = () => {
+      let bestIdx = null
+      let bestRatio = 0
+      for (const node of nodes) {
+        const ratio = ratios.get(node) ?? 0
+        if (ratio > bestRatio) {
+          bestRatio = ratio
+          bestIdx = Number(node.getAttribute('data-index'))
+        }
+      }
+      if (bestIdx == null || Number.isNaN(bestIdx)) return
+      setActiveIndex(bestIdx)
+      const total = chapters.length
+      setProgress(total <= 1 ? 0 : bestIdx / (total - 1))
+    }
 
     const io = new IntersectionObserver(
       (entries) => {
-        // Pick the entry with the largest intersection ratio in this batch.
-        let best = null
-        for (const e of entries) {
-          if (!e.isIntersecting) continue
-          if (!best || e.intersectionRatio > best.intersectionRatio) best = e
+        for (const entry of entries) {
+          ratios.set(entry.target, entry.isIntersecting ? entry.intersectionRatio : 0)
         }
-        if (!best) return
-        const idx = Number(best.target.getAttribute('data-index'))
-        if (!Number.isNaN(idx)) {
-          setActiveIndex(idx)
-          const total = chapters.length
-          setProgress(total <= 1 ? 0 : idx / (total - 1))
-        }
+        publish()
       },
       {
         // Middle 40% of the viewport acts as the "active zone".
@@ -62,6 +69,56 @@ export function MobileStory({ chapters, renderReel }) {
     nodes.forEach((n) => io.observe(n))
     return () => io.disconnect()
   }, [chapters.length])
+
+  useEffect(() => {
+    onActive?.(activeIndex)
+  }, [activeIndex, onActive])
+
+  // After a portrait/landscape swap, land on the chapter the reader
+  // was already in. The pin and the stack are different heights, so
+  // the raw scroll offset would not survive the remount.
+  useEffect(() => {
+    if (restoreTo == null) return
+    const node = wrapperRef.current?.querySelector(
+      `[data-mobile-reel][data-index="${restoreTo.index}"]`
+    )
+    if (!node) return
+    const root = document.documentElement
+    const previous = root.style.scrollBehavior
+    root.style.scrollBehavior = 'auto'
+    node.scrollIntoView({ block: 'start' })
+    root.style.scrollBehavior = previous
+  }, [restoreTo])
+
+  // Portrait and landscape phones share this tree, so a rotation does
+  // not remount it. Chapter heights change with the viewport, and the
+  // old pixel offset can land between chapters. Put the chapter the
+  // reader was on back at the top of the screen.
+  useEffect(() => {
+    const orient = window.screen?.orientation
+    const onChange = () => {
+      const story = wrapperRef.current
+      if (!story) return
+      const rect = story.getBoundingClientRect()
+      const onScreen = rect.top < window.innerHeight && rect.bottom > 0
+      if (!onScreen) return
+      const node = story.querySelector(`[data-mobile-reel][data-index="${activeIndex}"]`)
+      if (!node) return
+      requestAnimationFrame(() => {
+        const root = document.documentElement
+        const previous = root.style.scrollBehavior
+        root.style.scrollBehavior = 'auto'
+        node.scrollIntoView({ block: 'start' })
+        root.style.scrollBehavior = previous
+      })
+    }
+    orient?.addEventListener('change', onChange)
+    window.addEventListener('orientationchange', onChange)
+    return () => {
+      orient?.removeEventListener('change', onChange)
+      window.removeEventListener('orientationchange', onChange)
+    }
+  }, [activeIndex])
 
   // Show / hide the fixed dock based on whether the story wrapper is
   // meaningfully in the viewport. This keeps the dock out of the way
@@ -78,15 +135,16 @@ export function MobileStory({ chapters, renderReel }) {
     return () => io.disconnect()
   }, [])
 
-  // Programmatic jump when the dock is tapped. Uses native
-  // scrollIntoView with smooth behavior - no dependency on Lenis (which
-  // isn't running on touch anyway).
+  // One cancellable jump. The dock updates from the observer as the
+  // chapter actually enters the middle of the screen, including when
+  // a second tap replaces the first.
   const jumpTo = useCallback((i) => {
     const node = wrapperRef.current?.querySelector(
       `[data-mobile-reel][data-index="${i}"]`
     )
     if (!node) return
-    node.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    const top = window.scrollY + node.getBoundingClientRect().top
+    scrollToY(top)
   }, [])
 
   return (
@@ -97,26 +155,19 @@ export function MobileStory({ chapters, renderReel }) {
       ref={wrapperRef}
     >
       {/* Vertical stack of reels. Each wrapper is at least one screen
-          and grows with the chapter. `scroll-snap-align: start` comes
-          from index.css, keyed off `[data-mobile-reel]`. */}
+          and grows with the chapter. */}
       <div className="flex flex-col">
         {chapters.map((chapter, i) => {
           const active = i === activeIndex
           return (
-            <motion.div
+            <div
               key={chapter.id}
               data-mobile-reel
               data-index={i}
               className="relative min-h-svh w-full"
-              // Subtle entrance so a chapter fading in feels alive as
-              // it snaps into view, without competing with the reel's
-              // own internal choreography.
-              initial={false}
-              animate={{ opacity: active ? 1 : 0.6 }}
-              transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
             >
               {renderReel({ chapter, active, index: i, mobile: true })}
-            </motion.div>
+            </div>
           )
         })}
       </div>

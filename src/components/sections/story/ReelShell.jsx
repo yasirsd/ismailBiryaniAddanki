@@ -1,32 +1,14 @@
+import { useRef } from 'react'
 import { FilmGrain } from './FilmGrain'
 import { ReelBackdrop } from './ReelBackdrop'
 import { reelPalettes } from './palette'
 import { cn } from '@/lib/utils'
+import { usePauseOffscreen } from '@/hooks/usePauseOffscreen'
 
 // Shared warm-black used by every reel's left + right edge fade. When
 // reel N ends and reel N+1 begins, both meet at this tone, so the seam
 // between them dissolves instead of showing a hard vertical line.
 const SEAM_TONE = 'rgba(8, 5, 2, 0.85)'
-
-/**
- * Shared column for the phone story. The shell is at least one screen
- * tall and grows with the chapter, so short chapters still fill the
- * viewport and taller ones join the page scroll instead of opening a
- * second scrollbar. `safe center` keeps a short chapter in the middle
- * and falls back to the top when the copy is taller than the screen.
- */
-export const reelFlowClass = 'relative z-10 flex w-full flex-1 flex-col'
-
-export function reelFlowStyle(gap = '0.75rem') {
-  return {
-    paddingTop: 'var(--reel-safe-top)',
-    paddingBottom: 'var(--reel-safe-bottom)',
-    paddingLeft: 'var(--reel-safe-left)',
-    paddingRight: 'var(--reel-safe-left)',
-    justifyContent: 'safe center',
-    gap,
-  }
-}
 
 /**
  * Every reel is a cinematic panel. The shell applies the chapter's
@@ -42,11 +24,15 @@ export function reelFlowStyle(gap = '0.75rem') {
  */
 export function ReelShell({ tone, index, total, children, className, flow = false }) {
   const palette = reelPalettes[tone] ?? reelPalettes.founding
+  const shellRef = useRef(null)
+  usePauseOffscreen(shellRef)
 
   return (
     <section
+      ref={shellRef}
       data-reel
       aria-roledescription="story chapter"
+      data-flow={flow ? '' : undefined}
       className={cn(
         flow
           ? 'relative flex min-h-svh w-full flex-col'
@@ -61,12 +47,12 @@ export function ReelShell({ tone, index, total, children, className, flow = fals
         '--reel-accent': palette.accent,
         '--reel-accent-soft': palette.accentSoft,
         '--reel-img-filter': palette.imageFilter,
-        // Phones clear the fixed navbar with a constant inset. Desktop
-        // keeps a fluid inset because the horizontal cinema is one
-        // screen tall. Bottom clearance lives in index.css.
-        '--reel-safe-top': flow
-          ? 'calc(4.5rem + var(--safe-top, 0px))'
-          : 'clamp(4.5rem, 11vh, 6rem)',
+        // Phone inset lives on [data-flow] so a short landscape screen
+        // can clear the header without a second value on every reel.
+        // Desktop keeps a fluid inset because the cinema is one screen.
+        ...(flow
+          ? {}
+          : { '--reel-safe-top': 'clamp(4.5rem, 11vh, 6rem)' }),
         '--reel-safe-left': 'clamp(1.25rem, 4vw, 2rem)',
         // --reel-safe-right is inherited from :root and switches from
         // 2rem (mobile, no dock) to 14rem (md+, dock reserved). See

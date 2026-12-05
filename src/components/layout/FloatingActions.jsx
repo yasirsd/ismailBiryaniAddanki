@@ -2,6 +2,7 @@ import { motion, useMotionValueEvent, useScroll } from 'framer-motion'
 import { useState } from 'react'
 import { ArrowUp, MessageCircle } from 'lucide-react'
 import { site } from '@/data/site'
+import { scrollToY } from '@/lib/utils'
 
 export function FloatingActions() {
   const { scrollY } = useScroll()
@@ -13,7 +14,7 @@ export function FloatingActions() {
 
   return (
     <div
-      className="pointer-events-none fixed right-4 z-[70] hidden flex-col items-end gap-3 sm:right-6 md:flex"
+      className="pointer-events-none fixed right-4 z-[70] hidden flex-col items-end gap-3 sm:right-6 cinema:flex"
       style={{ bottom: 'calc(1.5rem + var(--safe-bottom, 0px))' }}
     >
       <motion.a
@@ -34,7 +35,7 @@ export function FloatingActions() {
 
       <motion.button
         type="button"
-        onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+        onClick={() => scrollToY(0)}
         initial={false}
         animate={{
           opacity: showTop ? 1 : 0,

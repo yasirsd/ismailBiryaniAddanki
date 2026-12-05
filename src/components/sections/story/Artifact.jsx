@@ -29,19 +29,18 @@ export function Artifact({
     >
       <motion.div
         animate={
-          float
+          active && float
             ? { y: [0, -6, 0], rotate: [rotate, rotate + 0.6, rotate] }
-            : undefined
+            : { y: 0, rotate }
         }
         transition={
-          float
+          active && float
             ? {
-                duration: 8 + Math.random() * 4,
+                duration: 9 + delay,
                 repeat: Infinity,
                 ease: 'easeInOut',
-                delay: delay * 2,
               }
-            : undefined
+            : { duration: 0.3 }
         }
       >
         {children}

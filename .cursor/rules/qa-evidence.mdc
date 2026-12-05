@@ -1,0 +1,20 @@
+---
+description: Save visual QA evidence inside the project for every development phase
+alwaysApply: true
+---
+
+# QA evidence
+
+Save screenshots, diagnostics, and visual review reports in `qa-evidence/` at the project root. Do not put them in `public`, `src`, or Cursor's internal project folder.
+
+For every phase:
+
+- Create `qa-evidence/phase-NN-name/` and keep earlier folders.
+- Capture before and after under matching conditions: same viewport, device pixel ratio, browser, chapter, theme, scroll or chapter progress, animation settle, and font and image readiness.
+- Name files with viewport, chapter, and scenario.
+- Write a local `review.html` that uses relative image paths and no external dependencies.
+- Give absolute and project-relative paths in the report.
+- Say whether a shot is emulation or a physical device.
+- Do not call a visual regression verified unless the before and after shots are comparable.
+- Keep `qa-evidence/` in `.git/info/exclude`. Do not commit, and do not ship it in the production build.
+---

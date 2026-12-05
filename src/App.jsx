@@ -1,6 +1,10 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { ErrorBoundary } from '@/components/layout/ErrorBoundary'
 import { MotionConfig } from 'framer-motion'
+import { STORY_CINEMA_QUERY } from '@/hooks/useMediaQuery'
+import { prefersReducedMotion } from '@/lib/utils'
 import { ThemeProvider } from '@/providers/ThemeProvider'
+import { useLenis } from '@/providers/lenisContext'
 import { SmoothScroll } from '@/providers/SmoothScroll'
 import { Navbar } from '@/components/layout/Navbar'
 import { Footer } from '@/components/layout/Footer'
@@ -52,6 +56,136 @@ function SectionFallback() {
   return <div className="h-32 w-full" aria-hidden />
 }
 
+function SectionMiss({ label }) {
+  return (
+    <div role="alert" className="px-6 py-12 text-center text-cream">
+      <p className="text-sm text-cream/70">{label} did not finish loading.</p>
+      <button
+        type="button"
+        onClick={() => window.location.reload()}
+        className="mt-4 rounded-full bg-saffron px-5 py-3 text-sm font-semibold text-luxury-black"
+      >
+        Reload the page
+      </button>
+    </div>
+  )
+}
+
+function OptionalSection({ children, label }) {
+  return (
+    <ErrorBoundary fallback={label ? <SectionMiss label={label} /> : <SectionFallback />}>
+      <Suspense fallback={<SectionFallback />}>{children}</Suspense>
+    </ErrorBoundary>
+  )
+}
+
+function hashId() {
+  const id = window.location.hash.slice(1)
+  return /^[\w-]+$/.test(id) ? id : ''
+}
+
+function BelowFold({ children }) {
+  const ref = useRef(null)
+  const getLenis = useLenis()
+  const [show, setShow] = useState(() =>
+    typeof window !== 'undefined' && window.location.hash.length > 1
+  )
+  useEffect(() => {
+    if (!show) {
+      const open = () => {
+        if (window.location.hash.length > 1) setShow(true)
+      }
+      window.addEventListener('hashchange', open)
+      const el = ref.current
+      if (!el) return () => window.removeEventListener('hashchange', open)
+      const observer = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) setShow(true)
+        },
+        { rootMargin: '800px 0px' }
+      )
+      observer.observe(el)
+      return () => {
+        observer.disconnect()
+        window.removeEventListener('hashchange', open)
+      }
+    }
+
+    let frame = 0
+    const scrollToHash = () => {
+      cancelAnimationFrame(frame)
+      const attemptStarted = performance.now()
+      let lastDoc = null
+      let stable = 0
+      let phase = 'settle'
+      let corrections = 0
+      let scrolledAt = 0
+      const tick = () => {
+        const id = hashId()
+        if (!id) return
+        const node = document.getElementById(id)
+        const elapsed = performance.now() - attemptStarted
+        if (!node) {
+          if (elapsed < 4500) frame = requestAnimationFrame(tick)
+          return
+        }
+        const lenis = getLenis()
+        const wantsLenis =
+          window.matchMedia(STORY_CINEMA_QUERY).matches &&
+          window.matchMedia('(pointer: fine)').matches &&
+          !prefersReducedMotion()
+        if (wantsLenis && !lenis && elapsed < 2500) {
+          frame = requestAnimationFrame(tick)
+          return
+        }
+        const docTop = Math.round(node.getBoundingClientRect().top + window.scrollY)
+        const viewTop = node.getBoundingClientRect().top
+        const aligned = viewTop > -40 && viewTop < 180
+        const go = (immediate) => {
+          if (lenis) {
+            lenis.scrollTo(node, {
+              lock: false,
+              force: true,
+              immediate: immediate || prefersReducedMotion(),
+              duration: immediate || prefersReducedMotion() ? 0 : 0.7,
+            })
+          } else {
+            node.scrollIntoView({ block: 'start' })
+          }
+          corrections += 1
+          scrolledAt = performance.now()
+          lastDoc = docTop
+        }
+        if (phase === 'settle') {
+          if (lastDoc != null && Math.abs(docTop - lastDoc) < 2) stable += 1
+          else stable = 0
+          lastDoc = docTop
+          if (stable >= 3 || elapsed > 2500) {
+            go(false)
+            phase = 'confirm'
+          }
+        } else if (performance.now() - scrolledAt > 800) {
+          if (aligned || corrections >= 3 || elapsed > 4200) return
+          if (Math.abs(docTop - lastDoc) > 40 || viewTop > 180) go(true)
+        }
+        if (elapsed < 4500) frame = requestAnimationFrame(tick)
+      }
+      frame = requestAnimationFrame(tick)
+    }
+    scrollToHash()
+    window.addEventListener('hashchange', scrollToHash)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('hashchange', scrollToHash)
+    }
+  }, [show, getLenis])
+  return (
+    <div ref={ref}>
+      {show ? children : <div className="h-32" aria-hidden />}
+    </div>
+  )
+}
+
 export default function App() {
   return (
     <ThemeProvider>
@@ -88,45 +222,38 @@ export default function App() {
           <Hero />
           <StoryScroll />
 
-          <Suspense fallback={<SectionFallback />}>
+          <BelowFold>
+          <OptionalSection>
             <Marquee />
-          </Suspense>
-
-          <Suspense fallback={<SectionFallback />}>
+          </OptionalSection>
+          <OptionalSection>
             <DumReveal />
-          </Suspense>
-
-          <Suspense fallback={<SectionFallback />}>
+          </OptionalSection>
+          <OptionalSection>
             <ChefPromise />
-          </Suspense>
-
-          <Suspense fallback={<SectionFallback />}>
+          </OptionalSection>
+          <OptionalSection label="The menu">
             <Menu />
-          </Suspense>
-
-          <Suspense fallback={<SectionFallback />}>
+          </OptionalSection>
+          <OptionalSection>
             <WhyUs />
-          </Suspense>
-
-          <Suspense fallback={<SectionFallback />}>
+          </OptionalSection>
+          <OptionalSection>
             <Stats />
-          </Suspense>
-
-          <Suspense fallback={<SectionFallback />}>
+          </OptionalSection>
+          <OptionalSection>
             <Gallery />
-          </Suspense>
-
-          <Suspense fallback={<SectionFallback />}>
+          </OptionalSection>
+          <OptionalSection>
             <Testimonials />
-          </Suspense>
-
-          <Suspense fallback={<SectionFallback />}>
+          </OptionalSection>
+          <OptionalSection>
             <FAQ />
-          </Suspense>
-
-          <Suspense fallback={<SectionFallback />}>
+          </OptionalSection>
+          <OptionalSection label="The visit section">
             <Contact />
-          </Suspense>
+          </OptionalSection>
+          </BelowFold>
         </main>
 
         <Footer />

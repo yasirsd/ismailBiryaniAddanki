@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion'
-import { ReelShell, ReelCopy, reelFlowClass, reelFlowStyle } from '../ReelShell'
+import { reelFlowClass, reelFlowStyle } from '../reelFlow'
+import { ReelShell, ReelCopy } from '../ReelShell'
 import { KineticYear } from '../KineticYear'
 import { Artifact, RecipeCard, StampBadge } from '../Artifact'
 import { founderPic, founderSrcSet } from '@/assets/images'
@@ -275,10 +276,7 @@ function MobileReelFounding({ chapter, active, index, total }) {
     <ReelShell tone={chapter.tone} index={index} total={total} flow>
       <div className={reelFlowClass} style={reelFlowStyle('clamp(0.4rem, 1.4vh, 0.9rem)')}>
         {/* Chapter chip */}
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={active ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
-          transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+        <div
           className="flex items-center gap-2 text-[10px] uppercase tracking-[0.32em] text-[color:var(--reel-ink-muted)]"
         >
           <span
@@ -297,22 +295,16 @@ function MobileReelFounding({ chapter, active, index, total }) {
               {chapter.accent}
             </span>
           ) : null}
-        </motion.div>
+        </div>
 
         {/* Polaroid photo - the visual anchor for the founding story.
             Height tracks the viewport so the copy below always has room. */}
         <div className="relative mx-auto w-fit max-w-full shrink">
-          <motion.div
-            initial={{ opacity: 0, y: 24, rotate: -1.5 }}
-            animate={
-              active
-                ? { opacity: 1, y: 0, rotate: -1.5 }
-                : { opacity: 0, y: 24, rotate: -1.5 }
-            }
-            transition={{ duration: 0.9, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
-            className="w-fit rounded-md bg-[#f6ecd3] p-2.5 pb-8 shadow-[0_30px_60px_-20px_rgba(0,0,0,0.7)]"
+          <div
+            className="reel-polaroid w-fit rounded-md bg-[#f6ecd3] p-2.5 pb-8 shadow-[0_30px_60px_-20px_rgba(0,0,0,0.7)]"
+            style={{ transform: 'rotate(-1.5deg)' }}
           >
-            <div className="relative aspect-4/5 h-[clamp(8rem,22svh,12rem)] w-auto overflow-hidden bg-black/40">
+            <div className="reel-lead relative aspect-4/5 h-[clamp(8rem,22svh,12rem)] w-auto overflow-hidden bg-black/40">
               <img
                 src={IMAGE}
                 srcSet={IMAGE_SRCSET}
@@ -327,7 +319,7 @@ function MobileReelFounding({ chapter, active, index, total }) {
             <div className="mt-2 text-center font-serif text-[11px] text-[#2b1c07]">
               Ongole · 2005
             </div>
-          </motion.div>
+          </div>
 
           {/* Recipe card rides the photograph, clear of the paragraph. */}
           <Artifact
@@ -350,19 +342,16 @@ function MobileReelFounding({ chapter, active, index, total }) {
           <KineticYear
             label="2005"
             active={active}
+            shown
             outlineIndices={[1, 2]}
             fontSize="clamp(2.75rem, 15vw, 4.5rem)"
             color="var(--reel-ink)"
           />
         </div>
 
-        {/* Kicker + title + body */}
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={active ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
-          transition={{ duration: 0.8, delay: 0.35, ease: [0.16, 1, 0.3, 1] }}
-          className="relative z-20 flex flex-col gap-3 text-center"
-        >
+        {/* Kicker + title + body stay painted. The observer only
+            drives the stamp, not the words. */}
+        <div className="relative z-20 flex flex-col gap-3 text-center">
           {chapter.kicker ? (
             <div className="text-sm font-medium text-[color:var(--reel-ink-muted)]">
               {chapter.kicker}
@@ -379,7 +368,7 @@ function MobileReelFounding({ chapter, active, index, total }) {
               {chapter.body}
             </p>
           ) : null}
-        </motion.div>
+        </div>
       </div>
 
       {/* Ambient "Since 2005" stamp - top-right corner. Small on mobile

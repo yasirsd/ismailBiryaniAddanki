@@ -25,23 +25,46 @@ export default defineConfig({
     target: 'es2020',
     sourcemap: false,
     cssCodeSplit: true,
+    modulePreload: {
+      resolveDependencies(_filename, deps) {
+        // Desktop scroll and below-fold sections load when the page asks
+        // for them. Preloading them on every visit competes with the
+        // hero and the story on a phone.
+        return deps.filter((dep) => !/motion-gsap|lenis-|embla-|StoryDesktop|DumReveal|desktopScroll|desktop-scroll|Marquee|ChefPromise|Menu-|WhyUs|Stats-|Gallery|Testimonials|FAQ-|Contact-/.test(dep))
+      },
+    },
     rollupOptions: {
       output: {
         manualChunks(id) {
-          if (id.includes('node_modules')) {
-            if (id.includes('gsap')) return 'motion-gsap'
-            if (id.includes('framer-motion') || id.includes('/motion/')) {
+          const norm = id.replaceAll('\\', '/')
+          if (norm.includes('node_modules')) {
+            if (norm.includes('gsap')) return 'motion-gsap'
+            if (norm.includes('lenis')) return 'lenis'
+            if (norm.includes('framer-motion') || norm.includes('/motion/')) {
               return 'motion-framer'
             }
-            if (id.includes('embla-carousel')) return 'embla'
-            if (id.includes('lucide-react')) return 'icons'
+            if (norm.includes('lucide-react')) return 'icons'
             if (
-              id.includes('react-dom') ||
-              id.includes('/react/') ||
-              id.includes('scheduler')
+              norm.includes('react-dom') ||
+              norm.includes('/react/') ||
+              norm.includes('scheduler')
             ) {
               return 'react-vendor'
             }
+            return
+          }
+          // Keep the cinema chunks from importing the entry back.
+          // That cycle left the desktop story on its text fallback.
+          if (norm.includes('/desktopScroll')) return 'desktop-scroll'
+          if (
+            norm.includes('/src/lib/') ||
+            norm.includes('/src/providers/') ||
+            norm.includes('/src/data/') ||
+            norm.includes('/src/hooks/') ||
+            norm.includes('/src/components/effects/') ||
+            norm.includes('/ChapterDock')
+          ) {
+            return 'shared'
           }
         },
       },

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { useIsMobile } from '@/hooks/useMediaQuery'
 import { motion, useScroll, useTransform } from 'framer-motion'
 import { MapPin } from 'lucide-react'
 import { SpiceParticles } from '@/components/effects/SpiceParticles'
@@ -9,6 +10,7 @@ import branchAmbient from '@/assets/images/opt/branch-960.webp'
 
 export function Hero() {
   const ref = useRef(null)
+  const compact = useIsMobile()
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ['start start', 'end start'],
@@ -108,11 +110,11 @@ export function Hero() {
 
       {/* Subtle steam near lower center */}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3">
-        <Steam count={3} className="opacity-40" />
+        <Steam count={compact ? 2 : 3} className="opacity-40" />
       </div>
 
       {/* Few floating spice grains */}
-      <SpiceParticles count={12} />
+      <SpiceParticles count={compact ? 4 : 12} />
 
       {/* Grain */}
       <div className="pointer-events-none absolute inset-0 noise opacity-40" aria-hidden />

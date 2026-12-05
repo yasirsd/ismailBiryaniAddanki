@@ -23,7 +23,7 @@ export function Logo({ className, invert = false }) {
       )}
     >
       <span
-        className="relative block h-[3.25rem] w-auto shrink-0 overflow-hidden sm:h-14 md:h-[3.75rem] lg:h-[4.5rem] xl:h-20 2xl:h-[5.25rem]"
+        className="relative block h-[3.25rem] w-auto shrink-0 overflow-hidden sm:h-14 cinema:h-[3.75rem] cinema:lg:h-[4.5rem] cinema:xl:h-20 cinema:2xl:h-[5.25rem]"
         style={{ aspectRatio: '203 / 230' }}
       >
         <img

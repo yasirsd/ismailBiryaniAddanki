@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion'
 import { SectionHeader } from '@/components/ui/SectionHeader'
 import { galleryImages } from '@/data/gallery'
+import { remoteImage } from '@/lib/remoteImage'
 import { cn } from '@/lib/utils'
 
 export function Gallery() {
@@ -61,8 +62,13 @@ function GalleryItem({ img, index }) {
       )}
     >
       <motion.img
-        src={img.src}
+        {...remoteImage(img.src, {
+          widths: [480, 800, 1200],
+          sizes: '(min-width: 1024px) 25vw, 50vw',
+        })}
         alt={img.alt}
+        width={800}
+        height={800}
         loading="lazy"
         className="h-full w-full object-cover"
         style={

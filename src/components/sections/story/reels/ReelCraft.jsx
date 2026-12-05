@@ -1,8 +1,10 @@
 import { motion } from 'framer-motion'
 import { Drumstick, Flame, Sparkles, Wheat } from 'lucide-react'
-import { ReelShell, ReelCopy, reelFlowClass, reelFlowStyle } from '../ReelShell'
+import { reelFlowClass, reelFlowStyle } from '../reelFlow'
+import { ReelShell, ReelCopy } from '../ReelShell'
 import { KineticYear } from '../KineticYear'
 import { Steam } from '@/components/effects/Steam'
+import { remoteImage } from '@/lib/remoteImage'
 
 const BIRYANI_PLATE =
   'https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=1800&q=90'
@@ -76,7 +78,10 @@ export function ReelCraft({ chapter, active, index, total, mobile = false }) {
             {/* Circular biryani plate */}
             <div className="relative mx-auto aspect-square w-full overflow-hidden rounded-full border border-white/10 shadow-[0_60px_140px_-40px_rgba(0,0,0,0.9)]">
               <img
-                src={BIRYANI_PLATE}
+                {...remoteImage(BIRYANI_PLATE, {
+                  widths: [480, 800, 1200],
+                  sizes: '(min-width: 768px) 46vw, 92vw',
+                })}
                 alt="Chicken Dum Biryani"
                 loading="lazy"
                 className="h-full w-full object-cover"
@@ -97,8 +102,8 @@ export function ReelCraft({ chapter, active, index, total, mobile = false }) {
             <motion.div
               aria-hidden
               className="pointer-events-none absolute -inset-4 rounded-full border border-dashed border-[color:var(--reel-accent)]/30"
-              animate={{ rotate: 360 }}
-              transition={{ duration: 45, repeat: Infinity, ease: 'linear' }}
+              animate={active ? { rotate: 360 } : undefined}
+              transition={active ? { duration: 45, repeat: Infinity, ease: 'linear' } : undefined}
             />
 
             {/* Center saffron dot mark */}
@@ -220,18 +225,14 @@ function MobileReelCraft({ chapter, active, index, total }) {
       <div className={reelFlowClass} style={reelFlowStyle('0.75rem')}>
         {/* Hero - capsule biryani image with DUM wordmark overlay */}
         <motion.div
-          initial={{ opacity: 0, scale: 0.96, y: 16 }}
-          animate={
-            active
-              ? { opacity: 1, scale: 1, y: 0 }
-              : { opacity: 0, scale: 0.96, y: 16 }
-          }
-          transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
           className="relative overflow-hidden rounded-[1.75rem] border border-white/10 shadow-[0_30px_60px_-25px_rgba(0,0,0,0.9)]"
         >
-          <div className="relative h-[clamp(7rem,20svh,11rem)] w-full">
+          <div className="reel-lead relative h-[clamp(7rem,20svh,11rem)] w-full">
             <img
-              src={BIRYANI_PLATE}
+              {...remoteImage(BIRYANI_PLATE, {
+                widths: [480, 800, 1200],
+                sizes: '(min-width: 768px) 46vw, 92vw',
+              })}
               alt="Chicken Dum Biryani"
               loading="lazy"
               className="h-full w-full object-cover"
@@ -267,7 +268,7 @@ function MobileReelCraft({ chapter, active, index, total }) {
             <div className="absolute inset-x-0 bottom-3 flex justify-center">
               <KineticYear
                 label="DUM"
-                active={active}
+                active={active} shown
                 outlineIndices={[1]}
                 fontSize="clamp(2.75rem, 16vw, 4rem)"
                 color="var(--reel-accent)"
@@ -279,9 +280,6 @@ function MobileReelCraft({ chapter, active, index, total }) {
 
         {/* Copy block - kicker, title, poetic body */}
         <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={active ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
-          transition={{ duration: 0.7, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
           className="flex flex-col gap-2"
         >
           {chapter.kicker ? (
@@ -312,13 +310,8 @@ function MobileReelCraft({ chapter, active, index, total }) {
           role="list"
           aria-label="What goes into the dum"
         >
-          {ingredients.map((ing, i) => (
-            <MobileIngredientCard
-              key={ing.id}
-              ing={ing}
-              active={active}
-              idx={i}
-            />
+          {ingredients.map((ing) => (
+            <MobileIngredientCard key={ing.id} ing={ing} />
           ))}
         </div>
       </div>
@@ -326,18 +319,11 @@ function MobileReelCraft({ chapter, active, index, total }) {
   )
 }
 
-function MobileIngredientCard({ ing, active, idx }) {
+function MobileIngredientCard({ ing }) {
   const Icon = ing.icon
   return (
-    <motion.article
+    <article
       role="listitem"
-      initial={{ opacity: 0, y: 12 }}
-      animate={active ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
-      transition={{
-        duration: 0.7,
-        delay: 0.3 + idx * 0.07,
-        ease: [0.16, 1, 0.3, 1],
-      }}
       className="relative overflow-hidden rounded-2xl border border-[color:var(--reel-accent)]/25 bg-black/40 p-3 backdrop-blur-md"
     >
       <div className="flex items-center gap-2.5">
@@ -368,6 +354,6 @@ function MobileIngredientCard({ ing, active, idx }) {
         aria-hidden
         className="pointer-events-none absolute -bottom-6 -right-6 h-16 w-16 rounded-full bg-[color:var(--reel-accent)]/15 blur-2xl"
       />
-    </motion.article>
+    </article>
   )
 }
