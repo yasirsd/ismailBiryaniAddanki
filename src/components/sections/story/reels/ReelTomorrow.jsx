@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { reelFlowClass, reelFlowStyle } from '../reelFlow'
+import { reelFlowClass, reelFlowStyle, reveal } from '../reelFlow'
 import { ReelShell, ReelCopy } from '../ReelShell'
 import { KineticYear } from '../KineticYear'
 import { Artifact } from '../Artifact'
@@ -17,6 +17,13 @@ const destinations = [
   { id: 'singapore', name: 'Singapore', x: 72, y: 55, delay: 1.75 },
   { id: 'sydney', name: 'Sydney', x: 84, y: 72, delay: 2.0 },
 ]
+
+// Fixed per-destination lift. The arcs used Math.random() during
+// render, so every re-render (each time the chapter became active or
+// inactive) redrew the routes with a new curve.
+function arcCurve(i) {
+  return 8 + ((i * 7) % 5) * 1.4
+}
 
 function arcPath(a, b, curve = 10) {
   const mx = (a.x + b.x) / 2
@@ -127,10 +134,10 @@ export function ReelTomorrow({ chapter, active, index, total, mobile = false }) 
             />
           </g>
 
-          {destinations.map((d) => (
+          {destinations.map((d, di) => (
             <motion.path
               key={d.id}
-              d={arcPath(ADDANKI, d, 8 + Math.random() * 6)}
+              d={arcPath(ADDANKI, d, arcCurve(di))}
               stroke="url(#arcGrad)"
               strokeWidth="0.35"
               strokeDasharray="0.9 0.8"
@@ -247,7 +254,7 @@ export function ReelTomorrow({ chapter, active, index, total, mobile = false }) 
         active={active}
         delay={2.4}
         rotate={-6}
-        className="top-28 z-30 hidden md:block"
+        className="top-[calc(var(--header-h)+1rem)] z-30 hidden md:block"
         style={{ right: 'var(--reel-safe-right)' }}
         from={{ x: 30, y: -20, opacity: 0 }}
       >
@@ -281,10 +288,10 @@ function MobileReelTomorrow({ chapter, active, index, total }) {
   return (
     <ReelShell tone={chapter.tone} index={index} total={total} flow>
       {/* Faded "NEXT" wordmark behind everything */}
-      <div className="pointer-events-none absolute inset-0 z-0 flex items-center justify-center opacity-70">
+      <div className="pointer-events-none absolute inset-0 z-0 flex items-center justify-center opacity-[0.22]">
         <KineticYear
           label="NEXT"
-          active={active} shown
+          active={active} cssReveal
           outlineIndices={[0, 2]}
           fontSize="clamp(4.5rem, 26vw, 8rem)"
           color="var(--reel-ink)"
@@ -294,12 +301,18 @@ function MobileReelTomorrow({ chapter, active, index, total }) {
 
       <div className={reelFlowClass} style={reelFlowStyle('0.85rem')}>
         {/* Compact world map, top */}
-        <motion.svg
-          viewBox="0 0 100 80"
-          className="reel-lead mx-auto h-auto max-h-[min(28svh,240px)] w-full max-w-[340px] shrink"
+        {/* Static dotted continents below, routes and pins in a light
+            overlay above, so drawing the routes repaints only the overlay.
+            See MapSvg in ReelGrowth for the measurement. */}
+        <div
+          role="img"
           aria-label="World map with destinations from Addanki"
-          preserveAspectRatio="xMidYMid meet"
+          data-reveal="draw"
+          style={{ '--rv-delay': '0.15s' }}
+          data-lead-map
+          className="reel-media reel-lead relative mx-auto aspect-[5/4] w-full max-w-[min(340px,calc(min(28svh,240px)*1.25))] shrink"
         >
+        <svg viewBox="0 0 100 80" className="absolute inset-0 h-full w-full" preserveAspectRatio="xMidYMid meet" aria-hidden>
           <defs>
             <pattern
               id="worldDotsMobile"
@@ -350,11 +363,13 @@ function MobileReelTomorrow({ chapter, active, index, total }) {
               fill="url(#worldDotsMobile)"
             />
           </g>
+        </svg>
+        <svg viewBox="0 0 100 80" className="draw-layer absolute inset-0 h-full w-full" preserveAspectRatio="xMidYMid meet" aria-hidden>
 
-          {destinations.map((d) => (
-            <motion.path
+          {destinations.map((d, di) => (
+            <path
               key={d.id}
-              d={arcPath(ADDANKI, d, 8 + Math.random() * 6)}
+              d={arcPath(ADDANKI, d, arcCurve(di))}
               stroke="url(#arcGradMobile)"
               strokeWidth="0.4"
               strokeDasharray="0.9 0.8"
@@ -381,8 +396,7 @@ function MobileReelTomorrow({ chapter, active, index, total }) {
             </motion.g>
           ))}
 
-          <motion.g
-          >
+          <motion.g>
             <motion.circle
               cx={ADDANKI.x}
               cy={ADDANKI.y}
@@ -407,12 +421,14 @@ function MobileReelTomorrow({ chapter, active, index, total }) {
               ADDANKI
             </text>
           </motion.g>
-        </motion.svg>
+        </svg>
+        </div>
 
         {/* Boarding pass card */}
         <motion.div
           className="mx-auto w-full max-w-[260px] rounded-lg border-2 border-dashed border-[color:var(--reel-accent)]/70 bg-[color:var(--reel-accent-soft)] p-4 text-center backdrop-blur-md"
-          style={{ transform: 'rotate(-2deg)' }}
+          data-reveal=""
+          style={{ rotate: '-2deg', '--rv-delay': '0.2s', '--rv-y': '1.5rem' }}
         >
           <div className="text-[10px] font-bold uppercase tracking-[0.28em] text-[color:var(--reel-accent)]">
             Boarding pass
@@ -427,6 +443,7 @@ function MobileReelTomorrow({ chapter, active, index, total }) {
 
         {/* Copy at bottom */}
         <motion.div
+          {...reveal(0.25)}
           className="flex flex-col gap-2 text-center"
         >
           {chapter.kicker ? (
@@ -434,12 +451,12 @@ function MobileReelTomorrow({ chapter, active, index, total }) {
               {chapter.kicker}
             </div>
           ) : null}
-          <h3
+          <h2
             className="text-xl font-extrabold leading-[1.05] tracking-tight text-balance"
             style={{ color: 'var(--reel-ink)' }}
           >
             {chapter.title}
-          </h3>
+          </h2>
           {chapter.body ? (
             <p className="mx-auto max-w-md text-[13px] leading-relaxed text-[color:var(--reel-ink-muted)]">
               {chapter.body}

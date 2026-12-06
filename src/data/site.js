@@ -37,7 +37,7 @@ export const site = {
     title: 'Ismail Biryani - The Art of Authentic Hyderabadi Dum Biryani',
     description:
       'Since 2005, Ismail Biryani has crafted the finest Hyderabadi Dum Biryani with premium basmati rice, traditional masalas and Sneha Farm chicken. Visit our Addanki branch.',
-    url: 'https://ismailbiryani.com',
+    url: 'https://ismailbiryani.com/',
     image: 'https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=1200&q=75',
   },
 }

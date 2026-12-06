@@ -38,9 +38,13 @@ export function StoryDesktop({ restoreTo = null, onActive, renderReel }) {
 
       const lenis = getLenis()
       if (lenis && typeof lenis.scrollTo === 'function') {
+        // The scroll limit is cached. A pin spacer can grow the page
+        // without a resize event, and the jump then stops early.
+        lenis.resize?.()
         lenis.scrollTo(targetY, {
           duration,
           lock: false,
+          force: true,
           easing: (t) => 1 - Math.pow(1 - t, 3),
         })
       } else {
@@ -153,6 +157,7 @@ export function StoryDesktop({ restoreTo = null, onActive, renderReel }) {
       root.style.scrollBehavior = 'auto'
       const lenis = getLenis()
       if (lenis && typeof lenis.scrollTo === 'function') {
+        lenis.resize?.()
         lenis.scrollTo(targetY, { duration: 0, lock: false, force: true })
       } else {
         window.scrollTo({ top: targetY, behavior: 'auto' })

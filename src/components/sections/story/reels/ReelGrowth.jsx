@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { reelFlowClass, reelFlowStyle } from '../reelFlow'
+import { reelFlowClass, reelFlowStyle, reveal } from '../reelFlow'
 import { ReelShell, ReelCopy } from '../ReelShell'
 import { KineticYear } from '../KineticYear'
 import { Artifact, TicketStub } from '../Artifact'
@@ -227,10 +227,11 @@ function MobileReelGrowth({ chapter, active, index, total }) {
       <div className={reelFlowClass} style={reelFlowStyle('clamp(0.45rem, 1.4vh, 0.85rem)')}>
         {/* Chip */}
         <motion.div
+          {...reveal(0, '0.75rem')}
           className="flex items-center gap-2 text-[10px] uppercase tracking-[0.32em] text-[color:var(--reel-ink-muted)]"
         >
           <span
-            className="rounded-full border px-2.5 py-1"
+            className="whitespace-nowrap rounded-full border px-2.5 py-1"
             style={{
               borderColor:
                 'color-mix(in srgb, var(--reel-ink) 18%, transparent)',
@@ -248,11 +249,14 @@ function MobileReelGrowth({ chapter, active, index, total }) {
         </motion.div>
 
         {/* Compact map */}
-        <motion.div
-          className="relative mx-auto w-full max-w-[280px] shrink"
+        <div
+          data-reveal=""
+          style={{ '--rv-delay': '0.1s', '--rv-y': '1rem', '--rv-scale': 0.94 }}
+          className="reel-media relative mx-auto w-full max-w-[280px] shrink"
         >
           <MapSvg active={active} />
           <Artifact
+            latch
             active={active}
             delay={0.9}
             rotate={-4}
@@ -261,13 +265,13 @@ function MobileReelGrowth({ chapter, active, index, total }) {
           >
             <TicketStub>The queue keeps growing.</TicketStub>
           </Artifact>
-        </motion.div>
+        </div>
 
         {/* Year */}
         <div className="flex justify-center">
           <KineticYear
             label="2008"
-            active={active} shown
+            active={active} cssReveal
             outlineIndices={[0, 3]}
             fontSize="clamp(2.5rem, 14vw, 4rem)"
             color="var(--reel-ink)"
@@ -276,6 +280,7 @@ function MobileReelGrowth({ chapter, active, index, total }) {
 
         {/* Copy */}
         <motion.div
+          {...reveal(0.2)}
           className="relative z-20 flex flex-col gap-3 text-center"
         >
           {chapter.kicker ? (
@@ -283,12 +288,12 @@ function MobileReelGrowth({ chapter, active, index, total }) {
               {chapter.kicker}
             </div>
           ) : null}
-          <h3
+          <h2
             className="text-2xl font-extrabold leading-[1.05] tracking-tight text-balance"
             style={{ color: 'var(--reel-ink)' }}
           >
             {chapter.title}
-          </h3>
+          </h2>
           {chapter.body ? (
             <p className="mx-auto max-w-md text-[13.5px] leading-relaxed text-[color:var(--reel-ink-muted)]">
               {chapter.body}
@@ -298,6 +303,7 @@ function MobileReelGrowth({ chapter, active, index, total }) {
 
         {/* 8-branches inline pill */}
         <motion.div
+          {...reveal(0.3)}
           className="mx-auto flex max-w-full flex-col items-center gap-1 rounded-2xl border border-[color:var(--reel-accent)]/40 bg-black/40 px-4 py-2 text-center backdrop-blur-md"
         >
           <span className="flex items-center gap-2">
@@ -319,85 +325,86 @@ function MobileReelGrowth({ chapter, active, index, total }) {
   )
 }
 
+// Two stacked SVGs share one viewBox. The dotted landmass sits in a
+// static base layer; the route, the city pins and the pulsing ring live
+// in a light overlay. Drawing the route (stroke-dashoffset) and the ring
+// pulse repaint only the overlay. In one SVG they repainted the dense
+// dot pattern every frame, which measured as the largest scroll cost in
+// the phone story (December 2026 restoration).
 function MapSvg({ active }) {
   return (
-    <svg
-      viewBox="0 0 100 100"
-      className="reel-lead mx-auto h-[min(26svh,220px)] w-auto max-w-full"
+    <div
+      data-reveal="draw"
+      style={{ '--rv-delay': '0.35s' }}
+      className="reel-lead relative mx-auto aspect-square h-[min(26svh,220px)] max-w-full"
     >
-      <defs>
-        <radialGradient id="mapGlowMobile" cx="0.4" cy="0.5" r="0.7">
-          <stop offset="0" stopColor="var(--reel-accent)" stopOpacity="0.22" />
-          <stop offset="1" stopColor="var(--reel-accent)" stopOpacity="0" />
-        </radialGradient>
-        <pattern
-          id="mapDotsMobile"
-          width="2"
-          height="2"
-          patternUnits="userSpaceOnUse"
-        >
-          <circle cx="1" cy="1" r="0.35" fill="var(--reel-ink)" opacity="0.28" />
-        </pattern>
-      </defs>
-
-      <circle cx="45" cy="50" r="46" fill="url(#mapGlowMobile)" />
-
-      <path
-        d="M18 22 C 28 18, 38 22, 46 16 C 55 12, 68 18, 74 26 C 82 34, 84 46, 78 56 C 82 66, 76 74, 68 78 C 60 84, 48 86, 40 82 C 30 78, 22 72, 18 62 C 14 52, 12 40, 14 30 Z"
-        fill="url(#mapDotsMobile)"
-        stroke="var(--reel-ink)"
-        strokeOpacity="0.35"
-        strokeWidth="0.4"
-        strokeDasharray="1.5 1.2"
-      />
-
-      <path
-        d="M 42 58 C 48 55, 52 52, 55 48 C 50 46, 42 43, 32 40"
-        fill="none"
-        stroke="var(--reel-accent)"
-        strokeWidth="0.5"
-        strokeDasharray="1.2 1"
-      />
-
-      {cities.map((c) => (
-        <g key={c.id}>
-          {c.star ? (
-            <motion.circle
+      <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full" aria-hidden>
+        <defs>
+          <radialGradient id="mapGlowMobile" cx="0.4" cy="0.5" r="0.7">
+            <stop offset="0" stopColor="var(--reel-accent)" stopOpacity="0.22" />
+            <stop offset="1" stopColor="var(--reel-accent)" stopOpacity="0" />
+          </radialGradient>
+          <pattern id="mapDotsMobile" width="2" height="2" patternUnits="userSpaceOnUse">
+            <circle cx="1" cy="1" r="0.35" fill="var(--reel-ink)" opacity="0.28" />
+          </pattern>
+        </defs>
+        <circle cx="45" cy="50" r="46" fill="url(#mapGlowMobile)" />
+        <path
+          d="M18 22 C 28 18, 38 22, 46 16 C 55 12, 68 18, 74 26 C 82 34, 84 46, 78 56 C 82 66, 76 74, 68 78 C 60 84, 48 86, 40 82 C 30 78, 22 72, 18 62 C 14 52, 12 40, 14 30 Z"
+          fill="url(#mapDotsMobile)"
+          stroke="var(--reel-ink)"
+          strokeOpacity="0.35"
+          strokeWidth="0.4"
+          strokeDasharray="1.5 1.2"
+        />
+      </svg>
+      <svg viewBox="0 0 100 100" className="draw-layer absolute inset-0 h-full w-full" aria-hidden>
+        <path
+          d="M 42 58 C 48 55, 52 52, 55 48 C 50 46, 42 43, 32 40"
+          fill="none"
+          stroke="var(--reel-accent)"
+          strokeWidth="0.5"
+          strokeDasharray="1.2 1"
+        />
+        {cities.map((c) => (
+          <g key={c.id}>
+            {c.star ? (
+              <motion.circle
+                cx={c.x}
+                cy={c.y}
+                r="2"
+                fill="none"
+                stroke="var(--reel-accent)"
+                strokeWidth="0.3"
+                initial={{ scale: 1, opacity: 0.9 }}
+                animate={active ? { scale: [1, 2.5, 1], opacity: [0.9, 0, 0.9] } : { scale: 1, opacity: 0.9 }}
+                transition={
+                  active
+                    ? { duration: 2.4, repeat: Infinity, ease: 'easeOut' }
+                    : { duration: 0.2 }
+                }
+                style={{ transformOrigin: `${c.x}px ${c.y}px` }}
+              />
+            ) : null}
+            <circle
               cx={c.x}
               cy={c.y}
-              r="2"
-              fill="none"
-              stroke="var(--reel-accent)"
-              strokeWidth="0.3"
-              initial={{ scale: 1, opacity: 0.9 }}
-              animate={active ? { scale: [1, 2.5, 1], opacity: [0.9, 0, 0.9] } : { scale: 1, opacity: 0.9 }}
-              transition={
-                active
-                  ? { duration: 2.4, repeat: Infinity, ease: 'easeOut' }
-                  : { duration: 0.2 }
-              }
-              style={{ transformOrigin: `${c.x}px ${c.y}px` }}
+              r={c.star ? 1.5 : c.main ? 1.3 : 1.1}
+              fill={c.star || c.main ? 'var(--reel-accent)' : 'var(--reel-ink)'}
             />
-          ) : null}
-
-          <circle
-            cx={c.x}
-            cy={c.y}
-            r={c.star ? 1.5 : c.main ? 1.3 : 1.1}
-            fill={c.star || c.main ? 'var(--reel-accent)' : 'var(--reel-ink)'}
-          />
-          <text
-            x={c.x + 2.6}
-            y={c.y + 0.8}
-            fontSize="2.6"
-            fontWeight="700"
-            fill="var(--reel-ink)"
-            letterSpacing="0.05"
-          >
-            {c.name}
-          </text>
-        </g>
-      ))}
-    </svg>
+            <text
+              x={c.x + 2.6}
+              y={c.y + 0.8}
+              fontSize="2.6"
+              fontWeight="700"
+              fill="var(--reel-ink)"
+              letterSpacing="0.05"
+            >
+              {c.name}
+            </text>
+          </g>
+        ))}
+      </svg>
+    </div>
   )
 }

@@ -29,13 +29,14 @@ export function Contact() {
   function onSubmit(e) {
     e.preventDefault()
     const data = new FormData(e.currentTarget)
+    const text = (key) => String(data.get(key) || '').trim()
     const lines = [
       'Hello Ismail Biryani, I would like to enquire.',
-      data.get('name') ? `Name: ${data.get('name')}` : '',
-      data.get('phone') ? `Phone: ${data.get('phone')}` : '',
-      data.get('date') ? `Date: ${data.get('date')}` : '',
-      data.get('occasion') ? `Occasion: ${data.get('occasion')}` : '',
-      data.get('message') ? `Note: ${data.get('message')}` : '',
+      text('name') ? `Name: ${text('name')}` : '',
+      text('phone') ? `Phone: ${text('phone')}` : '',
+      text('date') ? `Date: ${text('date')}` : '',
+      text('occasion') ? `Occasion: ${text('occasion')}` : '',
+      text('message') ? `Note: ${text('message')}` : '',
     ].filter(Boolean)
     const digits = site.branch.whatsapp.replace(/\D/g, '')
     setWhatsappHref(`https://wa.me/${digits}?text=${encodeURIComponent(lines.join('\n'))}`)
@@ -290,6 +291,7 @@ export function Contact() {
                     <Field
                       id="name"
                       label="Full name"
+                      autoComplete="name"
                       placeholder="Your good name"
                     />
                     {/* Phone + Date - stacks on tiny phones (< 480px) so each
@@ -299,6 +301,7 @@ export function Contact() {
                         id="phone"
                         type="tel"
                         label="Phone / WhatsApp"
+                        autoComplete="tel"
                         placeholder="+91 ..."
                       />
                       <Field

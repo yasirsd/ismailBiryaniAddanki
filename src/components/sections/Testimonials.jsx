@@ -8,10 +8,26 @@ import { testimonials } from '@/data/testimonials'
 import { cn } from '@/lib/utils'
 
 export function Testimonials() {
+  const [plugins] = useState(() => [
+    Autoplay({ delay: 6500, stopOnMouseEnter: true, stopOnInteraction: false }),
+  ])
   const [emblaRef, emblaApi] = useEmblaCarousel(
     { loop: true, align: 'start', dragFree: false, containScroll: 'trimSnaps' },
-    [Autoplay({ delay: 6500, stopOnMouseEnter: true, stopOnInteraction: false })]
+    plugins
   )
+  useEffect(() => {
+    if (!emblaApi) return
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const sync = () => {
+      const autoplay = emblaApi.plugins()?.autoplay
+      if (!autoplay) return
+      if (media.matches) autoplay.stop()
+      else autoplay.play()
+    }
+    sync()
+    media.addEventListener('change', sync)
+    return () => media.removeEventListener('change', sync)
+  }, [emblaApi])
   const [selected, setSelected] = useState(0)
   const [snaps, setSnaps] = useState([])
 
@@ -99,7 +115,7 @@ export function Testimonials() {
                 onClick={() => emblaApi?.scrollTo(i)}
                 aria-label={`Go to testimonial ${i + 1}`}
                 aria-current={selected === i ? 'true' : undefined}
-                className="group grid h-11 place-items-center px-1"
+                className="group grid h-11 min-w-6 place-items-center px-1"
               >
                 <span
                   aria-hidden

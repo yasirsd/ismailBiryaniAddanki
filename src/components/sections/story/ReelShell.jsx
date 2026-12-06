@@ -52,7 +52,7 @@ export function ReelShell({ tone, index, total, children, className, flow = fals
         // Desktop keeps a fluid inset because the cinema is one screen.
         ...(flow
           ? {}
-          : { '--reel-safe-top': 'clamp(4.5rem, 11vh, 6rem)' }),
+          : { '--reel-safe-top': 'calc(var(--header-h) + clamp(0.5rem, 2.5vh, 1.5rem))' }),
         '--reel-safe-left': 'clamp(1.25rem, 4vw, 2rem)',
         // --reel-safe-right is inherited from :root and switches from
         // 2rem (mobile, no dock) to 14rem (md+, dock reserved). See
@@ -138,7 +138,7 @@ export function ReelCopy({
   className,
 }) {
   return (
-    <div className={cn('flex max-w-xl flex-col gap-5', className)}>
+    <div className={cn('flex max-w-xl flex-col gap-4 [@media(min-height:860px)]:gap-5', className)}>
       <div className="flex flex-wrap items-center gap-3 text-[10px] uppercase tracking-[0.32em] text-[color:var(--reel-ink-muted)]">
         <span
           className="rounded-full border px-3 py-1"
@@ -162,12 +162,12 @@ export function ReelCopy({
         </div>
       ) : null}
 
-      <h3
-        className="text-3xl font-extrabold leading-[1.02] tracking-tight text-balance md:text-5xl lg:text-6xl"
+      <h2
+        className="text-3xl font-extrabold leading-[1.02] tracking-tight text-balance md:text-5xl lg:text-[clamp(2.75rem,min(4.8vw,7.4svh),3.75rem)]"
         style={{ color: 'var(--reel-ink)' }}
       >
         {title}
-      </h3>
+      </h2>
 
       {body ? (
         <p className="max-w-lg text-[15px] leading-relaxed text-[color:var(--reel-ink-muted)] md:text-base">

@@ -20,22 +20,22 @@ export const galleryImages = [
   {
     id: 'g3',
     src: 'https://images.unsplash.com/photo-1596040033229-a9821ebd058d?auto=format&fit=crop&w=2000&q=85',
-    alt: 'Whole spices arranged with intention',
-    caption: 'The masala library.',
+    alt: 'Photograph of whole spices',
+    caption: 'Photograph of whole spices.',
   },
   {
     id: 'g4',
     src: 'https://images.unsplash.com/photo-1633945274405-b6c8069047b0?auto=format&fit=crop&w=2000&q=85',
     objectPosition: '50% 46%',
-    alt: 'Mutton Dum (4 Pcs.) Biryani',
+    alt: 'Photograph of a mutton biryani',
     tall: true,
-    caption: 'Mutton Dum (4 Pcs.) Biryani',
+    caption: 'Photograph of a mutton biryani.',
   },
   {
     id: 'g5',
     src: 'https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?auto=format&fit=crop&w=2000&q=85',
-    alt: 'Butter Chicken',
-    caption: 'Butter Chicken',
+    alt: 'Photograph of butter chicken',
+    caption: 'Photograph of butter chicken.',
   },
   {
     id: 'g6',
@@ -46,9 +46,9 @@ export const galleryImages = [
   {
     id: 'g7',
     src: 'https://images.unsplash.com/photo-1543353071-873f17a7a088?auto=format&fit=crop&w=2000&q=85',
-    alt: 'Chef plating with care',
+    alt: 'Photograph of a chef plating a dish',
     tall: true,
-    caption: 'Every plate is a signature.',
+    caption: 'Photograph of a chef plating a dish.',
   },
   {
     id: 'g8',

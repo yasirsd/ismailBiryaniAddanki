@@ -2,7 +2,7 @@ import { motion } from 'framer-motion'
 import { diningPic, lassiPic, premiumPic } from '@/assets/images'
 import { Heart, Users } from 'lucide-react'
 import { remoteImage } from '@/lib/remoteImage'
-import { reelFlowClass, reelFlowStyle } from '../reelFlow'
+import { reelFlowClass, reelFlowStyle, reveal } from '../reelFlow'
 import { ReelShell, ReelCopy } from '../ReelShell'
 import { KineticYear } from '../KineticYear'
 
@@ -62,7 +62,7 @@ export function ReelToday({ chapter, active, index, total, mobile = false }) {
   return (
     <ReelShell tone={chapter.tone} index={index} total={total}>
       <div
-        className="relative z-10 grid h-full w-full grid-cols-1 gap-6 md:grid-cols-[minmax(0,0.85fr)_minmax(0,1.5fr)] md:gap-8 lg:gap-10"
+        className="relative z-10 grid h-full w-full grid-cols-1 gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] md:gap-8 lg:gap-10"
         style={{
           paddingTop: 'var(--reel-safe-top)',
           paddingBottom: 'var(--reel-safe-bottom)',
@@ -71,14 +71,14 @@ export function ReelToday({ chapter, active, index, total, mobile = false }) {
         }}
       >
         {/* LEFT - kinetic year + copy + live stats tile */}
-        <div className="relative flex min-h-0 flex-col justify-between gap-6">
+        <div className="relative flex min-h-0 flex-col justify-between gap-4 [@media(min-height:860px)]:gap-6">
           {/* Kinetic 2026 */}
           <div className="shrink-0">
             <KineticYear
               label="2026"
               active={active}
               outlineIndices={[1, 3]}
-              fontSize="clamp(3.5rem, 9vw, 8rem)"
+              fontSize="clamp(3.5rem, min(9vw, 11svh), 8rem)"
               color="var(--reel-ink)"
             />
           </div>
@@ -106,7 +106,7 @@ export function ReelToday({ chapter, active, index, total, mobile = false }) {
             transition={{ duration: 1, delay: 0.5, ease: [0.16, 1, 0.3, 1] }}
             className="min-h-0 flex-1"
           >
-            <div className="flex h-full min-h-[100px] flex-col justify-between rounded-2xl border border-white/10 bg-black/40 p-5 backdrop-blur-md">
+            <div className="flex h-full min-h-[100px] flex-col justify-between rounded-2xl border border-white/10 bg-black/40 p-4 backdrop-blur-md [@media(min-height:860px)]:p-5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.28em] text-[color:var(--reel-accent)]">
                   <span className="relative flex h-2 w-2">
@@ -117,10 +117,10 @@ export function ReelToday({ chapter, active, index, total, mobile = false }) {
                 </div>
               </div>
 
-              <div className="mt-4 grid grid-cols-2 gap-4">
+              <div className="mt-3 grid grid-cols-2 gap-4 [@media(min-height:860px)]:mt-4">
                 <div>
                   <div className="flex items-baseline gap-1">
-                    <span className="text-4xl font-extrabold tracking-tight text-[color:var(--reel-ink)]">
+                    <span className="text-3xl font-extrabold tracking-tight text-[color:var(--reel-ink)] [@media(min-height:860px)]:text-4xl">
                       400+
                     </span>
                   </div>
@@ -131,7 +131,7 @@ export function ReelToday({ chapter, active, index, total, mobile = false }) {
                 </div>
                 <div>
                   <div className="flex items-baseline gap-1">
-                    <span className="text-4xl font-extrabold tracking-tight text-[color:var(--reel-ink)]">
+                    <span className="text-3xl font-extrabold tracking-tight text-[color:var(--reel-ink)] [@media(min-height:860px)]:text-4xl">
                       92<span className="text-2xl text-[color:var(--reel-accent)]">%</span>
                     </span>
                   </div>
@@ -207,7 +207,7 @@ function MobileReelToday({ chapter, active, index, total }) {
         <div className="flex justify-center">
           <KineticYear
             label="2026"
-            active={active} shown
+            active={active} cssReveal
             outlineIndices={[1, 3]}
             fontSize="clamp(3rem, 16vw, 5rem)"
             color="var(--reel-ink)"
@@ -216,6 +216,7 @@ function MobileReelToday({ chapter, active, index, total }) {
 
         {/* Copy */}
         <motion.div
+          {...reveal(0.12)}
           className="flex flex-col gap-2 text-center"
         >
           {chapter.kicker ? (
@@ -223,12 +224,12 @@ function MobileReelToday({ chapter, active, index, total }) {
               {chapter.kicker}
             </div>
           ) : null}
-          <h3
+          <h2
             className="text-xl font-extrabold leading-[1.05] tracking-tight text-balance"
             style={{ color: 'var(--reel-ink)' }}
           >
             {chapter.title}
-          </h3>
+          </h2>
           {chapter.body ? (
             <p className="mx-auto max-w-md text-[13px] leading-relaxed text-[color:var(--reel-ink-muted)]">
               {chapter.body}
@@ -237,10 +238,12 @@ function MobileReelToday({ chapter, active, index, total }) {
         </motion.div>
 
         {/* 2×2 bento */}
-        <div className="grid grid-cols-2 gap-2">
-          {bentoTiles.map((t) => (
+        <div className="reel-media grid grid-cols-2 gap-2" data-media-grid="">
+          {bentoTiles.map((t, ti) => (
             <motion.figure
               key={t.src}
+              data-reveal=""
+              style={{ '--rv-delay': `${0.06 * ti}s`, '--rv-y': '1.5rem', '--rv-scale': 0.96 }}
               className="group relative aspect-[4/3] overflow-hidden rounded-xl border border-white/10 bg-black/40"
             >
               <img
@@ -264,6 +267,7 @@ function MobileReelToday({ chapter, active, index, total }) {
         </div>
 
         <motion.figure
+          {...reveal(0.08, '1.5rem')}
           className="relative aspect-video w-full overflow-hidden rounded-xl border border-white/10 bg-black/40"
         >
           <img
@@ -286,6 +290,7 @@ function MobileReelToday({ chapter, active, index, total }) {
 
         {/* Live stats - inline row */}
         <motion.div
+          {...reveal(0.12)}
           className="rounded-xl border border-white/10 bg-black/40 p-3 backdrop-blur-md"
         >
           <div className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.28em] text-[color:var(--reel-accent)]">

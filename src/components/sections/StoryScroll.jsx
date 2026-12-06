@@ -7,10 +7,9 @@ import { ReelAddanki } from './story/reels/ReelAddanki'
 import { ReelCraft } from './story/reels/ReelCraft'
 import { ReelToday } from './story/reels/ReelToday'
 import { ReelTomorrow } from './story/reels/ReelTomorrow'
-import { useIsMobile } from '@/hooks/useMediaQuery'
+import { STORY_CINEMA_QUERY, useIsMobile } from '@/hooks/useMediaQuery'
 
-const CINEMA_QUERY = '(min-width: 768px) and (min-height: 700px)'
-if (typeof window !== 'undefined' && window.matchMedia(CINEMA_QUERY).matches) {
+if (typeof window !== 'undefined' && window.matchMedia(STORY_CINEMA_QUERY).matches) {
   void import('./story/StoryDesktop')
   void import('@/providers/desktopScroll')
 }

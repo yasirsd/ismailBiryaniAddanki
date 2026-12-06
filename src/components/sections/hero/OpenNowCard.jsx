@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react'
-import { motion } from 'framer-motion'
 import { ArrowUpRight, MapPin, MessageCircle, Phone } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { site } from '@/data/site'
@@ -100,13 +99,14 @@ export function OpenNowCard({ className, variant = 'full' }) {
   }
 
   return (
-    <motion.aside
-      initial={{ opacity: 0, y: 30, rotate: -0.6 }}
-      animate={{ opacity: 1, y: 0, rotate: -0.6 }}
-      transition={{ delay: 0.9, duration: 1.1, ease: [0.16, 1, 0.3, 1] }}
+    <aside
       aria-label="Restaurant open status and contact"
+      // Hours, phone and directions are essential. A CSS entrance starts
+      // with the first style pass and cannot stall behind startup work;
+      // the framer version waited 0.9s and finished near 2s.
+      style={{ rotate: '-0.6deg', '--enter-delay': '0.5s' }}
       className={cn(
-        'relative w-full max-w-[420px] overflow-hidden rounded-[28px] border border-white/12 bg-white/[0.045] p-7 backdrop-blur-xl shadow-[0_40px_120px_-40px_rgba(0,0,0,0.9)] md:p-8',
+        'enter-rise relative w-full max-w-[420px] overflow-hidden rounded-[28px] border border-white/12 bg-white/[0.045] p-7 backdrop-blur-xl shadow-[0_40px_120px_-40px_rgba(0,0,0,0.9)] md:p-8',
         'ring-1 ring-inset ring-white/5',
         className
       )}
@@ -243,7 +243,7 @@ export function OpenNowCard({ className, variant = 'full' }) {
           Chat on WhatsApp
         </a>
       </div>
-    </motion.aside>
+    </aside>
   )
 }
 
@@ -271,13 +271,11 @@ function CompactStatus({
   telLink,
 }) {
   return (
-    <motion.aside
-      initial={{ opacity: 0, y: 30 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: 0.85, duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+    <aside
       aria-label="Restaurant open status and contact"
+      style={{ '--enter-delay': '0.45s' }}
       className={cn(
-        'relative w-full overflow-hidden rounded-3xl border border-white/12 bg-white/[0.045] p-5 backdrop-blur-xl shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)]',
+        'enter-rise relative w-full overflow-hidden rounded-3xl border border-white/12 bg-white/[0.045] p-5 backdrop-blur-xl shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)]',
         'ring-1 ring-inset ring-white/5',
         className
       )}
@@ -355,6 +353,6 @@ function CompactStatus({
           </span>
         </a>
       </div>
-    </motion.aside>
+    </aside>
   )
 }

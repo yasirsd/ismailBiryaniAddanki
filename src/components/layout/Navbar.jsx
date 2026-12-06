@@ -56,13 +56,12 @@ export function Navbar() {
     }
   }, [open])
 
-  // When the drawer closes, return keyboard focus to the hamburger
-  // button so screen-reader/keyboard users don't get dumped at the top
-  // of the document. Skips the return when the close happened because
-  // a nav link was activated - the browser will then focus the target
-  // section instead.
-  const closeDrawer = () => {
+  // Escape and the backdrop return focus to the hamburger. A section
+  // link focuses that section instead, so the trigger does not take
+  // focus back.
+  const closeDrawer = (restoreFocus = true) => {
     setOpen(false)
+    if (!restoreFocus) return
     window.requestAnimationFrame(() => {
       triggerRef.current?.focus?.()
     })
@@ -70,20 +69,35 @@ export function Navbar() {
 
   return (
     <>
-      <motion.header
-        initial={{ y: -30, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
-        className="fixed inset-x-0 top-0 z-[70] transition-[padding-top] duration-500"
+      <header
+        className="enter-drop fixed inset-x-0 top-0 z-[70] transition-[padding-top] duration-500"
         style={{
           // Respect the iOS status-bar / notch inset so the nav pill isn't
           // clipped under the punch-hole camera on modern devices.
           paddingTop: `calc(env(safe-area-inset-top, 0px) + ${scrolled ? '0.75rem' : '1.5rem'})`,
         }}
       >
+        {/* Header surface. Transparent over the hero; once the page
+            moves it gives the logo and menu a ground. It covers the
+            header's own box and feathers out over its last 0.75rem; it
+            never reaches below the header. The R2 scrim extended 2.5rem
+            past it and dimmed chapter labels, signage and the kinetic
+            years. Content clears it through --header-h instead. It is
+            opaque over the row itself: at 86-95% the previous section's
+            cream text still read through behind the logo after an anchor
+            jump (R4 evidence capture). */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 -z-10 transition-opacity duration-500"
+          style={{
+            opacity: scrolled ? 1 : 0,
+            background:
+              'linear-gradient(to bottom, rgb(10,8,6) 0%, rgb(10,8,6) calc(100% - 0.75rem), rgba(10,8,6,0) 100%)',
+          }}
+        />
         <div className="container-luxury">
-          <div className="flex items-center justify-between bg-transparent px-4 py-2.5 pr-2.5">
-            <Logo />
+          <div className="flex items-center justify-between bg-transparent px-4 py-[var(--hdr-row-py)] pr-2.5">
+            <Logo markClassName="h-[var(--logo-h)]" />
 
             <nav
               aria-label="Primary"
@@ -128,14 +142,15 @@ export function Navbar() {
             </div>
           </div>
         </div>
-      </motion.header>
+      </header>
 
       <AnimatePresence>
         {open ? (
           <MobileDrawer
             id={drawerId}
             links={links}
-            onClose={closeDrawer}
+            onClose={() => closeDrawer(false)}
+            onDismiss={() => closeDrawer(true)}
           />
         ) : null}
       </AnimatePresence>
@@ -157,11 +172,19 @@ export function Navbar() {
  * The sheet respects env(safe-area-inset-bottom) so the sticky footer
  * doesn't sit under the iOS home indicator.
  * ------------------------------------------------------------------ */
-function MobileDrawer({ id, links, onClose }) {
+function MobileDrawer({ id, links, onClose, onDismiss }) {
   const waLink = `https://wa.me/${site.branch.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(
     'Hello Ismail Biryani, I would like to make a reservation.'
   )}`
   const telLink = `tel:${site.branch.phone.replace(/\s/g, '')}`
+  const focusSection = (href) => {
+    onClose()
+    const id = href.startsWith('#') ? href.slice(1) : ''
+    const node = id ? document.getElementById(id) : null
+    if (!node) return
+    if (!node.hasAttribute('tabindex')) node.setAttribute('tabindex', '-1')
+    window.requestAnimationFrame(() => node.focus({ preventScroll: true }))
+  }
 
   const dialogRef = useRef(null)
   const titleId = `${id}-title`
@@ -197,7 +220,7 @@ function MobileDrawer({ id, links, onClose }) {
     const onKeyDown = (e) => {
       if (e.key === 'Escape') {
         e.preventDefault()
-        onClose()
+        onDismiss()
         return
       }
       if (e.key !== 'Tab') return
@@ -220,7 +243,7 @@ function MobileDrawer({ id, links, onClose }) {
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
-  }, [onClose])
+  }, [onClose, onDismiss])
 
   return (
     <motion.div
@@ -234,7 +257,7 @@ function MobileDrawer({ id, links, onClose }) {
       <button
         type="button"
         aria-label="Close menu"
-        onClick={onClose}
+        onClick={onDismiss}
         tabIndex={-1}
         className="absolute inset-0 bg-luxury-black/40 backdrop-blur-[2px]"
       />
@@ -270,7 +293,7 @@ function MobileDrawer({ id, links, onClose }) {
               >
                 <a
                   href={link.href}
-                  onClick={onClose}
+                  onClick={() => focusSection(link.href)}
                   className="flex items-center justify-between rounded-2xl px-3 py-3 text-2xl font-extrabold tracking-tight text-cream active:bg-white/8"
                 >
                   <span>{link.label}</span>
@@ -287,7 +310,7 @@ function MobileDrawer({ id, links, onClose }) {
             <div className="mt-3 grid grid-cols-3 gap-2">
               <a
                 href={telLink}
-                onClick={onClose}
+                onClick={onDismiss}
                 className="flex flex-col items-center justify-center gap-1 rounded-2xl border border-white/10 bg-white/[0.03] py-4 text-cream active:bg-white/8"
                 aria-label={`Call ${site.branch.phoneDisplay}`}
               >
@@ -300,7 +323,7 @@ function MobileDrawer({ id, links, onClose }) {
                 href={waLink}
                 target="_blank"
                 rel="noreferrer"
-                onClick={onClose}
+                onClick={onDismiss}
                 className="flex flex-col items-center justify-center gap-1 rounded-2xl border border-white/10 bg-white/[0.03] py-4 text-cream active:bg-white/8"
                 aria-label="WhatsApp Ismail Biryani"
               >
@@ -313,7 +336,7 @@ function MobileDrawer({ id, links, onClose }) {
                 href={site.branch.mapLink}
                 target="_blank"
                 rel="noreferrer"
-                onClick={onClose}
+                onClick={onDismiss}
                 className="flex flex-col items-center justify-center gap-1 rounded-2xl border border-white/10 bg-white/[0.03] py-4 text-cream active:bg-white/8"
                 aria-label="Open in Google Maps"
               >
@@ -328,7 +351,7 @@ function MobileDrawer({ id, links, onClose }) {
 
         <div className="border-t border-white/10 bg-luxury-black/95 px-5 py-4">
           <Button asChild variant="gold" size="md" className="w-full">
-            <a href="#contact" onClick={onClose}>
+            <a href="#contact" onClick={() => focusSection('#contact')}>
               <Phone size={14} /> Reserve a table
             </a>
           </Button>
