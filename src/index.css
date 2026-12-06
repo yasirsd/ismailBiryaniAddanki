@@ -1,7 +1,8 @@
 @import "tailwindcss";
 
-/* Same gate as STORY_CINEMA_QUERY in useMediaQuery.js. */
-@custom-variant cinema (@media (min-width: 768px) and (min-height: 700px));
+/* Same gate as STORY_CINEMA_QUERY in useMediaQuery.js: enough room and a
+   precise hovering pointer. Touch-first tablets get the vertical story. */
+@custom-variant cinema (@media (min-width: 1100px) and (min-height: 700px) and (hover: hover) and (pointer: fine));
 
 @theme {
   /* Brand palette */
@@ -171,15 +172,47 @@
     --blend-h: clamp(3rem, 6vw, 7rem);
     --safe-bottom: env(safe-area-inset-bottom, 0px);
     --safe-top: env(safe-area-inset-top, 0px);
+
+    /* Fixed header geometry, once scrolled (0.75rem top padding).
+       The logo height and the row padding are read by Navbar, and
+       --header-h is what story content and anchors clear. One source,
+       so the header can never again sit on top of a chapter label. */
+    --logo-h: 3.25rem;
+    --hdr-row-py: 0.625rem;
+    --header-h: calc(var(--safe-top, 0px) + 0.75rem + 2 * var(--hdr-row-py) + var(--logo-h));
+  }
+  @media (min-width: 640px) {
+    :root { --logo-h: 3.5rem; }
+  }
+  @media (max-height: 640px) {
+    /* Compact phones and landscape: a smaller mark and a tighter row. */
+    :root { --logo-h: 2.75rem; --hdr-row-py: 0.375rem; }
+  }
+  @media (min-width: 1100px) and (min-height: 700px) and (hover: hover) and (pointer: fine) {
+    :root { --logo-h: 3.75rem; }
+  }
+  @media (min-width: 1100px) and (min-height: 700px) and (hover: hover) and (pointer: fine) and (min-width: 1024px) {
+    :root { --logo-h: 4.5rem; }
+  }
+  @media (min-width: 1100px) and (min-height: 700px) and (hover: hover) and (pointer: fine) and (min-width: 1280px) {
+    :root { --logo-h: 5rem; }
+  }
+  @media (min-width: 1100px) and (min-height: 700px) and (hover: hover) and (pointer: fine) and (min-width: 1536px) {
+    :root { --logo-h: 5.25rem; }
   }
 
   /* Reserve the dock column only while the horizontal cinema is
      mounted. Same gate as STORY_CINEMA_QUERY in useMediaQuery.js:
-     wide and at least 700px tall. A landscape phone is wide enough
-     for `md` but too short, and it uses the bottom chapter pill. */
-  @media (min-width: 768px) and (min-height: 700px) {
+     at least 1100px wide and 700px tall with a hovering fine pointer.
+     Tablets, touch-first large screens and landscape phones use the
+     vertical story and the bottom chapter pill. */
+  @media (min-width: 1100px) and (min-height: 700px) and (hover: hover) and (pointer: fine) {
     :root {
-      --reel-safe-right: 14rem;
+      /* The rail is ~13.1rem wide plus its 0.75rem edge offset, so 14rem
+         left a 2px gutter and the rotated polaroid and the chapter 2
+         card ran 5-9px under it at every desktop size (R2 and earlier).
+         1.5rem of air keeps artwork clear of the rail. */
+      --reel-safe-right: 15.5rem;
     }
   }
 
@@ -203,9 +236,10 @@
       );
     }
   }
-  @media (min-width: 768px) and (max-height: 699.98px) {
+  @media (min-width: 768px) and (max-width: 1099.98px), (min-width: 1100px) and (max-height: 699.98px), (min-width: 1100px) and (hover: none), (min-width: 1100px) and (pointer: coarse) {
     :root {
-      /* Landscape phones and short windows: vertical story, no bottom nav. */
+      /* Tablets, landscape phones and short windows: vertical story,
+         no bottom nav, so the pill sits near the bottom edge. */
       --story-dock-bottom: calc(0.5rem + var(--safe-bottom, 0px));
       --story-dock-size: 2.75rem;
     }
@@ -213,6 +247,25 @@
       --reel-safe-bottom: calc(
         var(--story-dock-bottom) + var(--story-dock-size) + 0.85rem
       );
+    }
+  }
+  /* Short landscape phones under 768px wide (667×375, 740×360): while
+     the story is in view the chapter pill takes the bottom edge and the
+     action bar steps aside (the header menu still offers every
+     section). Wider landscape phones never mount the action bar. */
+  @media (orientation: landscape) and (max-height: 500px) and (max-width: 767.98px) {
+    :root {
+      --story-dock-bottom: calc(0.5rem + var(--safe-bottom, 0px));
+    }
+    [aria-label="Primary mobile actions"] {
+      transition: translate 0.35s var(--ease-cine, ease), opacity 0.35s, visibility 0s;
+    }
+    html[data-story-in-view] [aria-label="Primary mobile actions"] {
+      translate: 0 140%;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: translate 0.35s var(--ease-cine, ease), opacity 0.35s, visibility 0s linear 0.35s;
     }
   }
 
@@ -575,33 +628,311 @@
  * scrolls.
  * ------------------------------------------------------------------ */
 [data-flow] {
-  --reel-safe-top: calc(4.5rem + var(--safe-top, 0px));
+  /* Clear the fixed header, not a guess at it. */
+  --reel-safe-top: calc(var(--header-h) + 0.75rem);
 }
 
-:where(#story, #menu, #craft, #gallery, #contact) {
-  scroll-margin-top: calc(5.75rem + var(--safe-top, 0px));
+/* Anchor arrival (R3). A section lands with its top edge exactly at
+   the header's bottom edge, so nothing of the previous section shows
+   between them; the old fixed 5.75rem/8rem offsets left a 4-24px strip
+   of the previous section under the logo at every size. The story
+   lands at 0: its chapters clear the header themselves, and the
+   desktop pin starts there. */
+:where(#menu, #craft, #gallery, #contact) {
+  scroll-margin-top: var(--header-h);
+}
+:where(#story) {
+  scroll-margin-top: 0px;
+}
+
+/* Vertical story compositions (December 2026).
+ *
+ * The phone column is the master layout. Other screens reshape it
+ * instead of stretching it:
+ *
+ *  - Tablets (portrait, and landscape below the 1100px cinema gate)
+ *    zoom the whole chapter column, so type, photographs and cards keep
+ *    the proportions they were drawn at instead of sitting as a narrow
+ *    strip in a wide screen.
+ *  - Landscape screens split each chapter in two: the chapter's lead
+ *    picture (`.reel-media`) on the left, the words on the right. The
+ *    previous rule squeezed the lead photograph to 4.75rem tall above
+ *    the copy and left most of the width empty.
+ */
+@media (min-width: 600px) and (min-height: 700px) {
+  [data-mobile-reel] .reel-flow {
+    --reel-zoom: 1.25;
+    zoom: 1.25;
+  }
+}
+@media (min-width: 760px) and (min-height: 940px) {
+  [data-mobile-reel] .reel-flow {
+    --reel-zoom: 1.45;
+    zoom: 1.45;
+  }
+}
+/* Where the floating WhatsApp and back-to-top buttons are mounted
+   (768px+ wide, 500px+ tall), the vertical story keeps a side lane
+   clear for them: 56px button, 24px edge, a little air. The inset is
+   divided by the column zoom so it measures the same on screen. */
+@media (min-width: 768px) and (min-height: 500px) {
+  [data-mobile-reel] .reel-flow {
+    --reel-safe-left: calc(5.5rem / var(--reel-zoom, 1));
+  }
+}
+
+@media (orientation: landscape) and (min-width: 640px) {
+  [data-mobile-reel] .reel-flow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    column-gap: clamp(1.25rem, 4vw, 3rem);
+    align-content: safe center;
+    align-items: center;
+  }
+  [data-mobile-reel] .reel-flow > * {
+    grid-column: 2;
+  }
+  /* The lead picture pins to the top of its column and stays in view
+     while a long chapter's copy scrolls past (R3). Centring it in a
+     column as tall as the copy pushed the storefront, the dum plate and
+     the bento below the first screen at 667-932px wide. */
+  [data-mobile-reel] .reel-flow > .reel-media {
+    grid-column: 1;
+    grid-row: 1 / span 6;
+    align-self: start;
+    justify-self: center;
+    position: sticky;
+    top: var(--reel-safe-top);
+  }
+  /* Full-width leads (map, storefront, dum plate, bento) fill their
+     column. The founding polaroid keeps its own fitted width. */
+  [data-mobile-reel] .reel-flow > .reel-media:not(.w-fit) {
+    width: 100%;
+  }
+  /* The chapter 6 map is sized for a portrait column (28svh). Beside
+     the copy it has the whole left column, so let it use the height. */
+  [data-mobile-reel] .reel-flow > .reel-media[data-lead-map] {
+    max-width: min(100%, calc(66svh * 1.25));
+    height: auto;
+  }
 }
 
 @media (max-height: 500px) {
-  [data-flow] {
-    --reel-safe-top: calc(5.5rem + var(--safe-top, 0px));
+  [data-mobile-reel] .reel-media .reel-lead:not([data-lead-ratio]),
+  [data-mobile-reel] .reel-media.reel-lead {
+    height: min(50svh, 13rem);
+    max-height: none;
   }
-  [data-mobile-reel] .reel-lead {
-    max-height: 4.75rem;
-    overflow: hidden;
+  [data-mobile-reel] .reel-media:has([data-lead-ratio]) {
+    width: min(100%, calc(46svh * 16 / 9));
+    margin-inline: auto;
+  }
+  [data-mobile-reel] .reel-media[data-media-grid] {
+    width: min(100%, calc(54svh * 4 / 3));
   }
   [data-mobile-reel] .reel-polaroid {
     padding-bottom: 1.15rem;
   }
   [data-mobile-reel] [data-kinetic-year] {
-    font-size: 1.85rem !important;
+    font-size: 2.1rem !important;
   }
 }
 
-@media (min-width: 768px) and (min-height: 700px) {
-  :where(#story, #menu, #craft, #gallery, #contact) {
-    scroll-margin-top: calc(8rem + var(--safe-top, 0px));
+
+/* ------------------------------------------------------------------
+ * Cinematic motion layer (December 2026 restoration).
+ *
+ * Two rules keep motion from ever costing content:
+ *
+ * 1. Entrances are CSS animations or transitions on opacity and
+ *    transform only. They run on the compositor, start with the
+ *    first style pass, and finish even while the main thread is busy
+ *    with the startup task. No essential element waits for a
+ *    JavaScript animation to begin.
+ *
+ * 2. Story reveals are one-way and opt-in per element. A
+ *    `[data-reveal]` element is hidden only while it carries
+ *    `data-rv-wait`, which `useRevealOnce` sets on the elements it is
+ *    actually watching and removes, for good, the first time they enter
+ *    the screen (plus a watchdog at rest). The original build hid copy
+ *    whenever a chapter stopped being the single "active" one, which is
+ *    what produced the chapter blackouts. Without JS, with reduced
+ *    motion, for elements mounted later, or if the observer never arms,
+ *    nothing is hidden.
+ * ------------------------------------------------------------------ */
+:root {
+  --ease-cine: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes enter-rise {
+  from {
+    opacity: 0;
+    translate: 0 1.1rem;
   }
+}
+@keyframes enter-pop {
+  from {
+    opacity: 0;
+    scale: 0.8;
+  }
+}
+@keyframes enter-drop {
+  from {
+    opacity: 0;
+    translate: 0 -1.5rem;
+  }
+}
+@keyframes enter-word {
+  from {
+    opacity: 0;
+    translate: 0 110%;
+  }
+}
+
+/* `backwards` fill only covers the delay. Once the entrance ends the
+   element is back to its own styles, so hover transforms still work. */
+.enter-rise {
+  animation: enter-rise 0.85s var(--ease-cine) var(--enter-delay, 0s) backwards;
+}
+.enter-word {
+  display: inline-block;
+  animation: enter-word 0.95s var(--ease-cine) var(--enter-delay, 0s) backwards;
+}
+.enter-drop {
+  animation: enter-drop 0.9s var(--ease-cine) backwards;
+}
+.enter-pop {
+  animation: enter-pop 0.6s var(--ease-cine) var(--enter-delay, 0.9s) backwards;
+}
+
+[data-reveal-armed] [data-reveal] {
+  transition:
+    opacity 0.8s var(--ease-cine) var(--rv-delay, 0s),
+    translate 1s var(--ease-cine) var(--rv-delay, 0s),
+    scale 1s var(--ease-cine) var(--rv-delay, 0s);
+}
+[data-reveal-armed] [data-reveal][data-rv-wait] {
+  opacity: 0;
+  translate: var(--rv-x, 0) var(--rv-y, 1.25rem);
+  scale: var(--rv-scale, 1);
+}
+
+/* Arrived by a jump or a hard fling: settle fast, no stagger. */
+[data-reveal-armed] [data-reveal][data-seen='quick'] {
+  transition-duration: 0.35s, 0.45s, 0.45s;
+  transition-delay: 0s;
+}
+/* Came in across the top edge (scrolling back up past chapters that a
+   jump skipped): appear at once, an entrance would read backwards. */
+[data-reveal-armed] [data-reveal][data-seen='now'],
+[data-reveal-armed] [data-reveal][data-seen='now'] .kinetic-char,
+[data-reveal-armed] [data-reveal][data-seen='now'] .draw-layer {
+  transition: none;
+}
+
+/* Kinetic year: the letters rise inside their own clip, the wrapper
+   itself never fades, so the chapter wordmark keeps its footprint. */
+[data-reveal-armed] [data-reveal='chars'] {
+  opacity: 1;
+  translate: none;
+  scale: none;
+}
+[data-reveal-armed] [data-reveal='chars'] .kinetic-char {
+  transition: translate 1.05s var(--ease-cine)
+    calc(var(--rv-delay, 0s) + var(--i, 0) * 60ms);
+}
+[data-reveal-armed] [data-reveal='chars'][data-rv-wait] .kinetic-char {
+  translate: 0 105%;
+}
+[data-reveal-armed] [data-reveal='chars'][data-seen='quick'] .kinetic-char {
+  transition-duration: 0.55s;
+  transition-delay: calc(var(--i, 0) * 35ms);
+}
+
+/* Maps: the routes and pins sit in their own overlay layer
+   (`.draw-layer`) above a static dotted map. The layer rises and fades
+   in as one composited element. Per-element SVG transitions (stroke
+   drawing, pin scale) were measured and cost 15-30ms on the scroll p95
+   in Chrome emulation, so they are not used. */
+[data-reveal-armed] [data-reveal='draw'] {
+  opacity: 1;
+  translate: none;
+}
+[data-reveal-armed] [data-reveal='draw'] .draw-layer {
+  transition:
+    opacity 1s var(--ease-cine) calc(var(--rv-delay, 0s) + 0.25s),
+    translate 1.2s var(--ease-cine) calc(var(--rv-delay, 0s) + 0.25s);
+}
+[data-reveal-armed] [data-reveal='draw'][data-rv-wait] .draw-layer {
+  opacity: 0;
+  translate: 0 6%;
+}
+[data-reveal-armed] [data-reveal='draw'][data-seen='quick'] .draw-layer {
+  transition-duration: 0.45s;
+  transition-delay: 0s;
+}
+
+/* Revisit: a chapter the reader left and came back to lifts its year
+   letters once (transform only, decorative, ~0.8s, no loop). */
+@keyframes char-lift {
+  40% {
+    translate: 0 -0.12em;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-mobile-reel][data-current][data-visited] [data-reveal='chars'][data-seen] .kinetic-char {
+    animation: char-lift 0.8s var(--ease-cine) calc(var(--i, 0) * 45ms) both;
+  }
+}
+
+/* Phone artifacts (ticket, stamp, recipe card): a slow idle float while
+   their chapter is the current one. Compositor-only properties; it
+   stops when the chapter is left. Replaces a Framer loop that ran on
+   the main thread. */
+@keyframes artifact-float {
+  50% {
+    translate: 0 -6px;
+    rotate: calc(var(--rot, 0deg) + 0.6deg);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-mobile-reel][data-current] .artifact-float {
+    animation: artifact-float var(--float-dur, 9s) ease-in-out infinite;
+  }
+}
+
+/* Reduced motion switched on while the page is open: show everything
+   still waiting, immediately, and stop running entrances. */
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal-armed] [data-reveal],
+  [data-reveal-armed] [data-reveal] .kinetic-char,
+  [data-reveal-armed] [data-reveal] .draw-layer {
+    transition: none !important;
+    opacity: 1 !important;
+    translate: none !important;
+    scale: none !important;
+  }
+}
+
+/* Phone hero. The storefront is shown whole (object-contain), which on
+   a tall phone made it a hard-edged band across the middle of the
+   screen, right behind the tagline and the founder names. On portrait
+   phones it sits behind the headline instead, with feathered edges, and
+   the smaller supporting copy reads on the calm ambient layer. */
+@media (max-width: 767.98px) and (orientation: portrait) {
+  .hero-storefront {
+    object-position: 50% 22%;
+    mask-image: linear-gradient(
+      to bottom,
+      transparent 13%,
+      #000 21%,
+      #000 36%,
+      transparent 49%
+    );
+  }
+}
+.hero-legible {
+  text-shadow: 0 1px 14px rgba(0, 0, 0, 0.65);
 }
 
 @media (prefers-reduced-motion: reduce) {

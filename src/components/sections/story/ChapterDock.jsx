@@ -123,14 +123,106 @@ function MobileFixedDock({ chapters, activeIndex, onJump, progress, visible }) {
     setPressed(null)
     armed.current = false
   }, [activeIndex])
+
+  // The pill must not rest on top of chapter copy. R2 tucked it while
+  // scrolling down on short screens and brought it back after 900ms
+  // wherever it stopped, which parked it on captions, cards and stats.
+  //
+  //  - Scrolling down tucks it (every screen size): the reader is reading.
+  //  - Scrolling up shows it: that is the gesture of someone navigating.
+  //  - When scrolling stops it returns only if the strip it occupies
+  //    holds no story text (measured once at rest, never per frame).
+  //  - After a chapter tap it stays for 2.5s so a reader can step
+  //    through chapters, then follows the same rule.
+  //  - Keyboard focus inside the pill always shows it.
+  const navRef = useRef(null)
+  const jumpedAt = useRef(0)
+  const [tucked, setTucked] = useState(false)
+  const [focused, setFocused] = useState(false)
+  useEffect(() => {
+    if (!visible) return
+    let last = window.scrollY
+    let frame = 0
+    let idle = 0
+    const covering = () => {
+      const pill = navRef.current?.firstElementChild
+      const story = navRef.current?.closest('#story')
+      if (!pill || !story) return false
+      const r = pill.getBoundingClientRect()
+      // Undo the tuck offset so the test uses the resting position.
+      const m = new DOMMatrixReadOnly(getComputedStyle(navRef.current).transform)
+      const top = r.top - m.m42
+      const bottom = top + r.height
+      const left = r.left
+      const right = r.right
+      // Text runs of the chapters under the pill. Caption overlays are
+      // pointer-events: none, so hit testing would miss them; measure
+      // the runs instead. Only reels that reach the pill are walked.
+      const range = document.createRange()
+      for (const reel of story.querySelectorAll('[data-mobile-reel]')) {
+        const box = reel.getBoundingClientRect()
+        if (box.bottom < top || box.top > bottom) continue
+        const walk = document.createTreeWalker(reel, NodeFilter.SHOW_TEXT)
+        for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+          if (!n.textContent.trim()) continue
+          if (n.parentElement.closest('[aria-hidden="true"]')) continue
+          range.selectNodeContents(n)
+          for (const q of range.getClientRects()) {
+            if (q.bottom > top + 2 && q.top < bottom - 2 && q.right > left && q.left < right) {
+              return true
+            }
+          }
+        }
+      }
+      return false
+    }
+    const settle = () => {
+      const hold = jumpedAt.current + 2500 - performance.now()
+      if (hold > 0) {
+        setTucked(false)
+        idle = window.setTimeout(settle, hold)
+        return
+      }
+      setTucked(covering())
+    }
+    const onScroll = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(() => {
+        frame = 0
+        const y = window.scrollY
+        const dy = y - last
+        last = y
+        const navigating = performance.now() - jumpedAt.current < 2500
+        if (dy > 6 && !navigating) setTucked(true)
+        else if (dy < -6) setTucked(false)
+        window.clearTimeout(idle)
+        idle = window.setTimeout(settle, 450)
+      })
+    }
+    idle = window.setTimeout(settle, 450)
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      window.cancelAnimationFrame(frame)
+      window.clearTimeout(idle)
+    }
+  }, [visible])
+  const shown = visible && (!tucked || focused)
+
   return (
     <motion.nav
+      ref={navRef}
       aria-label="Story chapters"
+      data-tucked={visible && !shown ? '' : undefined}
+      onFocus={() => setFocused(true)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false)
+      }}
       initial={false}
       animate={{
-        y: visible ? 0 : 60,
-        opacity: visible ? 1 : 0,
-        pointerEvents: visible ? 'auto' : 'none',
+        y: shown ? 0 : 60,
+        opacity: shown ? 1 : 0,
+        pointerEvents: shown ? 'auto' : 'none',
       }}
       transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
       className="fixed inset-x-0 z-[65] flex justify-center"
@@ -142,7 +234,16 @@ function MobileFixedDock({ chapters, activeIndex, onJump, progress, visible }) {
           'var(--story-dock-bottom, calc(0.5rem + var(--safe-bottom, 0px) + 76px + 0.75rem))',
       }}
     >
-      <div className="pointer-events-auto flex h-[var(--story-dock-size,2.75rem)] max-w-[calc(100%-1rem)] items-center gap-1 rounded-full border border-white/20 bg-transparent px-1.5 shadow-none">
+      {/* The pill used to be a bare outline over the chapter, so copy and
+          photographs read straight through it. A soft dark glass keeps it
+          legible as a control. Its pointer events follow `shown`: a hidden
+          pill must not keep catching taps meant for the chapter below. */}
+      <div
+        className={cn(
+          'flex h-[var(--story-dock-size,2.75rem)] max-w-[calc(100%-1rem)] items-center gap-1 rounded-full border border-white/15 bg-[rgba(10,7,4,0.78)] px-1.5 shadow-[0_10px_30px_-12px_rgba(0,0,0,0.8)]',
+          shown ? 'pointer-events-auto' : 'pointer-events-none'
+        )}
+      >
         {/* Chapter counter */}
         <span className="pl-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-cream/70 tabular-nums">
           {String(activeIndex + 1).padStart(2, '0')}
@@ -161,6 +262,8 @@ function MobileFixedDock({ chapters, activeIndex, onJump, progress, visible }) {
                 type="button"
                 onClick={() => {
                   armed.current = true
+                  jumpedAt.current = performance.now()
+                  setTucked(false)
                   setPressed(i)
                   onJump(i)
                 }}

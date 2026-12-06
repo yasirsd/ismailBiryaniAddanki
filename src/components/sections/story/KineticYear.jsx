@@ -9,6 +9,7 @@ export function KineticYear({
   label,
   active = false,
   shown = false,
+  cssReveal = false,
   className,
   style,
   outlineIndices = [1, 3],
@@ -26,6 +27,7 @@ export function KineticYear({
     <div
       aria-hidden
       data-kinetic-year=""
+      data-reveal={cssReveal ? 'chars' : undefined}
       className={cn(
         'pointer-events-none select-none font-extrabold uppercase leading-[0.9]',
         className
@@ -35,6 +37,24 @@ export function KineticYear({
       <span className="flex flex-wrap items-baseline justify-start">
         {chars.map((c, i) => {
           const isOutlined = outlineIndices.includes(i)
+          const outline = isOutlined
+            ? { WebkitTextStroke: `1.2px ${color}`, color: 'transparent' }
+            : undefined
+          if (cssReveal) {
+            // Phone story: letters rise once, driven by CSS from the
+            // shared reveal observer. Never tied to the active chapter.
+            return (
+              <span
+                key={i}
+                className="relative inline-block overflow-hidden"
+                style={{ marginRight: c === ' ' ? '0.35em' : 0 }}
+              >
+                <span className="kinetic-char inline-block" style={{ '--i': i, ...outline }}>
+                  {c === ' ' ? ' ' : c}
+                </span>
+              </span>
+            )
+          }
           return (
             <span
               key={i}
@@ -50,14 +70,7 @@ export function KineticYear({
                   ease: [0.16, 1, 0.3, 1],
                 }}
                 className="inline-block"
-                style={
-                  isOutlined
-                    ? {
-                        WebkitTextStroke: `1.2px ${color}`,
-                        color: 'transparent',
-                      }
-                    : undefined
-                }
+                style={outline}
               >
                 {c === ' ' ? '\u00A0' : c}
               </motion.span>

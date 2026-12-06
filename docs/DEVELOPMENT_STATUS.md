@@ -1,0 +1,335 @@
+# Development status
+
+Resume from this file. Final production acceptance is still pending.
+
+## Integration for online mobile testing (Dec 6, owner instruction)
+
+- The owner accepted R5 and the adaptive animation behaviour: slow scrolling plays full entrances, fast flicks show settled content, and revealed content stays visible.
+- The owner instructed:
+  - commit the restoration on `fix/cinematic-experience-restoration`;
+  - merge it into `main` and push without force;
+  - let Vercel deploy it publicly for physical-device and creative acceptance testing.
+- **Recorded before publication:**
+  - This deployment is for testing, not final production acceptance.
+  - Still unresolved: physical-device acceptance (Android Chrome, iPhone Safari), business-information approval, permissions for external photographs, and custom-domain requirements.
+  - The deploy instruction does not grant image rights or confirm business facts.
+  - DNS, the custom domain, business information and photographs are not changed.
+- Pre-merge state:
+  - `origin/main` = local `main` = `ecf8a23` (fetched; no concurrent changes).
+  - The branch adds local checkpoint `65a7471` plus the restoration commit.
+- Rollback target:
+  - Production deployment `https://ismail-biryani-addanki.vercel.app/` serving `assets/index-D2nFWU-1.js` and `index-Mw_QInAF.css`, built from `ecf8a23`.
+  - Last-Modified Sat, 05 Dec 2026 09:01:40 GMT.
+- What the commit includes: application source, `src/hooks/useRevealOnce.js`, `src/lib/observerFallback.js`, the browser regression suite and this file.
+- What stays local (git-excluded through `.git/info/exclude`): QA evidence, screenshots, recordings, archived builds, benchmarking tools, `dist`, `node_modules`.
+- The browser suite must run with `REGRESSION_OUT` set. Its default folder holds the preserved Phase 6A failure record.
+
+## R5 final integrated verification — COMPLETE (log)
+
+### Gates on final (`r5/gates.log`)
+- oxlint exit 0; `npm test` 3/3.
+- `npm run build` reproduces `builds/F-final-twX6wQL9` byte-identically.
+- `git diff --check` clean.
+- `npm audit` and `npm audit --omit=dev`: 0 vulnerabilities each.
+- No source maps or debugger statements in dist.
+- Browser suite run twice against :4183 (final): **79/79 both** (`r5/regression-run1`, `r5/regression-run2`).
+
+### Evidence and preview
+- `Claude Final Testing`: 15 PNG and 3 MP4, captured from the final build (17:32–17:38). All 3 play from Review.html; all 15 images load (`r5/review-playcheck.json`).
+- Review.html has a new R5 section. R5 raw data is copied to `test-results/r5-final-build/`. The checklist is `DEVICE-TEST-CHECKLIST.md`.
+- Finding (low severity, not changed): screenshot 08 shows a faint half-cut line of the previous section in the header's 12 px bottom fade after a menu jump. The header row itself is opaque.
+- LAN: the WiFi IPv4 is still 192.168.29.100. :4173 is bound to it and serves `index-twX6wQL9.js` (asset sha256 matches).
+  - Network profile "Public"; the existing Node.js inbound allow rules cover the Public profile. No firewall changes made.
+  - Not verified from a second device.
+
+## R5 log (batches)
+
+Verification phase only: no optimisation cycle. Nothing is committed, pushed, merged or deployed. All R5 outputs are in `Claude Restoration Archive/r5/`.
+
+### State verified (Dec 6, R5 start)
+- HEAD `65a7471a7a95296320ea2f904610dc7103fe1ef9` on branch `fix/cinematic-experience-restoration` with 25 uncommitted entries. `main` is at `ecf8a23` and untouched.
+- `dist` is byte-identical to `builds/F-final-twX6wQL9` (`diff -rq` clean). Hashes:
+  - `index-twX6wQL9.js`: sha256 `735b9762…`
+  - `index-OD3_kl2_.css`: sha256 `a9173a58…`
+- Preserved builds: A0 original `CXsjMLVr`, A1 production `D3GKkW8L`, A candidate `pMps4Ch3`, B R2 `CPGjlIDC`, C R3 `CVmG4S9_`, C2 R4 `DaUCL1LE`, F intermediate `Cl1SxGEL`, F final `twX6wQL9`.
+- Servers:
+  - :4183 (local) and 192.168.29.100:4173 (LAN) both serve `index-twX6wQL9.js`.
+  - The Wi-Fi IPv4 address is 192.168.29.100.
+- Evidence provenance found by file times and labels:
+  - R4 "refined" performance rows (`r4/final-*.jsonl`, `cardtime-1440`) are build **C2 `DaUCL1LE`**, not final.
+  - `r4/stress-final-build.jsonl` (4 runs) is `Cl1SxGEL`.
+  - Screenshots, MP4s and capture overhead were made after `twX6wQL9` was built (17:32–17:41) from :4183 = final.
+- Correction to the R3/R4 report: the 46-run matrix (`C11bg1n7`) also had desktop `repeat` normal-CPU at **2519 ms** ("Chapter 05") and desktop `repeat` 4× at 1200 ms. Only `direct6` and throttled `slow` were reported. Re-tested on the final build below.
+
+### Stress batch 1/4 on final `twX6wQL9` (`r5/stress-final-twX6wQL9.jsonl`, runner `tools/r5-stress.sh`)
+- Phone 390x844, 13 scenarios, normal CPU: 13/13, 0 errors, 0 waiting on screen.
+- Worst 912 ms (no-images, hero "Ismail Biryani"); none over 1.2 s; late-io 453 ms; no-io 0 ms.
+
+### Stress batch 2/4 on final (phone, 4× CPU)
+- 13/13 runs, 0 errors, 0 waiting on screen, none over 1.2 s.
+- Worst 916 ms (reduced); late-io 290 ms; no-io 0 ms.
+
+### Stress batch 3/4 on final (landscape 844x390, touch tablet 1194x834)
+- 10/10 runs, 0 errors, 0 waiting on screen, none over 1.2 s.
+- Worst 1039 ms: landscape `fast`, chapter 1 ("Rice, saffron, patience."). It was 887–892 ms on `CVmG4S9_` and 1192 ms on `C11bg1n7`, so run-to-run variance is about ±150 ms.
+
+### Stress batch 4/4 on final (desktop 1440x900 mouse, normal and 4× CPU) — matrix complete, 46/46
+- 0 errors and 0 waiting on screen in every run.
+- Over 1.2 s, the same as the R3 matrix and inherited:
+  - `direct6`: 1801 ms (normal) and 2548 ms (4×), "Boarding pass" (chapter 6 copy entering on activation).
+  - `slow` 4×: 1763 ms, 40 runs.
+  - For comparison, R2 and the candidate (`r3/stress-desktop-compare.jsonl`) measure direct6 1.62–1.79 s and slow 4× 1.53–1.80 s.
+- Desktop `repeat`: 599 ms (normal) and 718 ms (4×).
+- The unreported 2519 ms from the R3 matrix did not reproduce. In 9 interleaved runs (A/B/F × 3, `r5/stress-desktop-repeat-ABF.jsonl`) all three builds measured 588–605 ms. Treated as an unexplained one-off in the `C11bg1n7` run; disclosed, not hidden.
+
+### Motion and visibility on final (`tools/r5motion.mjs`, `r5/motion-final.jsonl`, 390x844, normal and 4× CPU)
+- Reading pace: 15/15 entrances were full choreography; no text faint at rest.
+- Brisk flings: mostly `now` and `quick` (normal 12/4, 4× 6 now / 8 quick / 2 full); nothing faint at rest.
+- Near the gate (mixed swipe speeds): 0 nodes decided twice; `data-rv-wait` re-added 0 times. There is no flip-flop because each node's mode is decided once.
+- Revisit, back up through all chapters: 0 faint samples in 16 stops; nothing hidden again.
+- Watchdog timers once nothing waits:
+  - The 250 ms in-scroll sweep scheduled **0** timers. ✓
+  - The 300 ms idle debounce is still re-armed on each scroll event (~21 per swipe) and sweeps an empty set. This is negligible, and the listener is removed on unmount.
+  - Not changed: a fix would change the final build and invalidate its evidence for no customer-facing gain. Recorded as a low-severity finding.
+- Background, direct chapter 6, reduced motion mid-session, no IntersectionObserver and remount on resize are covered by the 46-run matrix: 0 errors and 0 waiting on screen; no-io shows the story, with no error screen.
+
+### Responsive composition on final
+- Geometry (`tools/geom.mjs`, 20 viewports, `r5/geom-final.txt`): identical to R3 `geom-r3c` except first-text offsets of ±1–4 px (entrance transform at sample time). Header row opaque at every size. At chapter rest positions the chapter pill never overlaps text; the phone bottom bar overlaps lower text, which scrolls clear.
+- Fixed-control coverage over the whole page (`tools/r5cover.mjs`, `r5/cover-final.jsonl`; 320x568, 390x844, 844x390, 834x1194 touch, 1194x834 touch and mouse, 1440x900):
+  - Nothing is covered at the true page end.
+  - The chapter pill never covers text.
+  - WhatsApp covers the "Desserts" menu tab at one 1194x834-mouse stop; it is transient and scrolls clear.
+  - The first coverage run was invalid (it read the page height before lower sections mounted) and is kept as `cover-final-INVALID-stale-max.jsonl`.
+
+### Performance on final (interleaved, all trials kept; lab only)
+- **Phone 390x844, normal CPU** (`r5/perf-fast-390.jsonl`, A vs F × 5):
+
+  | Metric | A | F |
+  | --- | --- | --- |
+  | FCP | 1160 | 1240 (**+80 ms**, the R4 ~90 ms reproduces) |
+  | LCP | 1544 | 1532 |
+  | Hours card | 1890 | 1554 |
+  | Founder | 2540 | 1740 |
+  | CLS | 0 | 0 |
+  | Scripted p95 / frames over 50 ms | 50 / 5 | 50 / 5 |
+  | Touch fling p95 | 17 | 17 |
+  | Long-task total | 561 | 606 |
+
+- **Phone 4× CPU, set 1** (`r5/perf-slow-390.jsonl`): A FCP 4628 / F 5516; LCP 5680 / 6716; frames over 50 ms 7 / 23. F's spread was wide (4864–5872).
+- **Lineage check, 4× CPU** (`r5/perf-slow-390-lineage.jsonl`, A/B/C/C2/E/F × 3, interleaved). The first round was slow for every build (5.0–5.7 s FCP); machine noise.
+
+  | Build | FCP | LCP | Frames over 50 ms |
+  | --- | --- | --- | --- |
+  | A | 3660 | 4828 | 10 |
+  | B | 4056 | 5072 | 14 |
+  | C | 3976 | 5008 | 18 |
+  | C2 | 3928 | 4928 | 10 |
+  | E | 3936 | 4984 | 16 |
+  | F | 3876 | 4924 | 15 |
+
+  F is not worse than the R4 builds (C2/E). The late fixes (arm batching, opaque header) did not regress it. F is ~200 ms behind A at 4× FCP, and the restored builds (B, C, C2, E, F) all sit 200–400 ms behind A.
+- Set 1's +900 ms is not reproduced by the lineage run. It is kept and reported.
+- **Phone 4× CPU, set 2** (`r5/perf-slow-390-b.jsonl`, A vs F × 5):
+
+  | Metric | A | F |
+  | --- | --- | --- |
+  | FCP | 3704 | 3860 (+156) |
+  | LCP | 4908 | 4944 |
+  | Card | 4716 | 4529 |
+  | Founder | 5354 | 4604 |
+  | Long-task total | 2921 | 3170 |
+  | Scripted p95 / frames over 50 ms | 50 / 7 | 66.7 / 10 (the R4 regression reproduces) |
+  | Touch fling p95 | 33 | 33 |
+  | CLS | 0 | 0 |
+
+- **Desktop 1440x900, normal CPU** (`r5/perf-fast-1440.jsonl`):
+
+  | Metric | A | F |
+  | --- | --- | --- |
+  | FCP | 1108 | 1160 |
+  | LCP | 1340 | 1312 |
+  | Founder | 2443 | 1644 |
+  | Scripted p95 | 49.9 | 33.5 |
+  | Fling p95 | 16.9 | 16.9 |
+  | CLS | 0 | 0 |
+
+  The visible desktop hours card, measured directly (`r5/cardtime-1440.jsonl`), is A 1985–2155 and F 1415–1498 ms.
+- **Initial mobile dependencies** (`tools/r5deps.mjs`, `r5/deps-390.jsonl`, cold, no scroll, × 3): A and F load the same 6 JS chunks before FCP and none after it.
+  - JS 150.3 → 152.7 KB, CSS 17.3 → 18.8 KB, images 304.1 KB (same), total 475.5 → 479.4 KB.
+  - FCP in this probe: A 1036–1100, F 1100–1208 ms.
+
+### Regression test tightened (R5 coverage review)
+- `SAMPLE` used to skip on-screen story images that had not loaded, which is how R2 passed. They are now reported as `image unloaded`.
+- The scroll check retries an image-only issue up to 3 times, 500 ms apart (680, 1180 and 1680 ms), and fails if the image is still hidden or unloaded.
+- Headings stay strict at 180 ms.
+- The assertion count is unchanged (79).
+
+## R3/R4 refinement — COMPLETE on the branch, not committed (log)
+
+Branch `fix/cinematic-experience-restoration`, HEAD `65a7471`, nothing committed. Comparison builds preserved in `Claude Restoration Archive/builds/` (A0 `CXsjMLVr` :4191, A1 production `D3GKkW8L` :4192, A candidate `pMps4Ch3` :4194, B R2 `CPGjlIDC` :4195). R2 patch, hashes and evidence in `Claude Restoration Archive/` (git-excluded).
+
+### Recovery (13:16, Dec 6)
+- Stress matrix (task bol5zhlnq) was **still running**, not terminated: 15/46 runs written to `r3/stress-final.jsonl`, all with 0 errors, 0 nodes waiting on screen at the end. Build under test: `dist` = `index-C11bg1n7.js` on :4183. It is left running; no build into `dist` and no benchmark until it ends.
+- R3 source changes present (uncommitted): header token `--header-h` and surface (Navbar, Logo, index.css), content-aware chapter pill (ChapterDock), landscape action bar step-aside and sticky lead media, tablet reel lane, pointer-aware cinema gate (useMediaQuery, index.css), height-aware desktop type (ReelShell, ReelCraft, ReelToday, ReelTomorrow), anchor `scroll-margin-top`, observer fallback (`src/lib/observerFallback.js`), latch artifacts on the reveal system (Artifact.jsx), revisit cue (`char-lift`, `artifact-float` CSS), R3 regression block (tests/browser/regression.mjs, syntax-checked, never run yet).
+- Partial: R3 regression block unrun; full suite not run since R3 edits; R4 not started.
+
+### Late-observer invisibility (investigated)
+- Only in the synthetic `late-io` case (every observer callback delayed 4s): 12 text runs hidden on screen >1.2s, worst 1341ms, all chapter-1 copy ("Chapter 01", "Family Recipe" — essential, not decorative). The chapter is not blank: images and the chapter frame are visible; the copy is.
+- Cause: the watchdog only swept 300ms after scrolling stopped, and the gesture + momentum kept resetting it. Not CSS scheduling or main-thread load (other scenarios release in ≤0.9s).
+- Fix (source, pending rebuild): `useRevealOnce` also sweeps at most every 250ms during continuous scroll while anything still waits; above-edge nodes released by the sweep get no transition.
+
+### Stress matrix (complete, 46/46, build `index-C11bg1n7.js`, `r3/stress-final.jsonl`)
+- Phone 390x844, 13 scenarios x {normal, 4x CPU}: 0 errors, 0 nodes left waiting on screen. Over 1.2s only in `late-io` (1341ms normal, 1720ms throttled; fixed below).
+- Landscape 844x390, tablet 1194x834 touch, desktop 1440x900 mouse x {slow, fast, reverse, repeat, direct6}: all within 1.2s except desktop `direct6` (1.8s / 2.5s throttled) and desktop `slow` throttled (1.6s, 39 runs) — see next.
+- Desktop cinema finding (inherited, identical in R2 1.79s and candidate 1.62s, `r3/stress-desktop-compare.jsonl`): chapters sit on a horizontal track and the incoming panel slides in before it becomes active, so its copy is on screen but not yet entered. Direct blank-stage probe (`tools/blank.mjs`, `r3/blank-desktop.jsonl`): while scrubbing, normal and 4x CPU, at least 3 readable text runs are always on screen (no blank stage); during a 5-chapter jump the stage is empty for at most 97ms (R2: 197ms). No change made (would be a redesign of the cinema timeline).
+
+### Watchdog fix verified (build `index-CVmG4S9_.js`, `r3/stress-r3d.jsonl`)
+- late-io: 1341 -> 304ms (normal), 1720 -> 281ms (4x CPU). Landscape fling 1192 -> 892ms. Phone slow/fast unchanged (902 / 447ms).
+
+### R3 checkpoint — PASSED
+- `npm run lint` clean; `npm test` 3/3; `npm run build` -> `index-CVmG4S9_.js`.
+- Browser suite (`REGRESSION_OUT=Claude Restoration Archive/r3/regression-r3b`): **79/79 pass** (57 original + 22 R3: header clearance and chapter pill at 390/320/667/844/1024, landscape action bar, menu anchor at header edge, touch 1194 vertical, mouse 1280x720 and 1100x800 cinema with header/edge/rail checks, no-IntersectionObserver story).
+- Changed expectation (documented in the test): `scroll <y>` first run failed `["image","image"]` at 4000px — decorative artifact images 180ms into their 0.35s arrival fade. R2 had the same transient (probe `tools/img4000.mjs`: opacity 0 at 180ms in both) but passed because its lazy images had not loaded and were skipped. Titles stay strict at 180ms; images get one extra sample at 680ms and still fail if stuck.
+- Archived: `builds/C-r3-CVmG4S9_` (served on :4196), `r3/r3-tracked.patch`, `r3/source/`, hashes in `SHA256SUMS.txt`.
+
+### R4 — performance (lab, headless Chrome, this machine; not field data, not display FPS)
+Interleaved A (`pMps4Ch3`, :4194) / B (`CPGjlIDC`, :4195) / C (`CVmG4S9_`, :4196), 5 trials each, order rotated, every row kept (`r4/bench-*.jsonl`, summary `tools/summ.py`). Medians [min-max]:
+- 390x844 unthrottled: FCP A 1056 / B 1100 / C 1084; LCP 1424 / 1384 / 1368; hours card 1878 / 1444 / 1428; founder 2539 / 1711 / 1692; CLS 0; scripted-scroll p95 50 / 50 / 50; touch-fling p95 17 / 17 / 17, no frame over 50ms, no long animation frames.
+- 390x844 4x CPU + 1.6Mbps/150ms: FCP 3840 / 3936 / 3916; LCP 4956 / 4968 / 4980; card 4822 / 4507 / 4454; founder 5457 / 4682 / 4676; CLS 0; touch-fling p95 33 / 33 / 33; **scripted-scroll p95 50 / 66.7 / 66.8, over-50ms frames 5 / 8 / 13** — the one regression left from R2.
+- The earlier "50 -> 67ms unthrottled" did not reproduce under interleaving (all three 50ms).
+
+Attribution of the throttled scripted-scroll regression:
+- Trace of the scroll window (`tools/tracescroll.mjs`, `r4/tracescroll.jsonl`, 3x interleaved): A vs C per 2s at 4x — scroll EventDispatch 290 -> 650ms, TimerFire 90 -> 330, FunctionCall 1000 -> 1330, style recalc 700 -> 970ms (elements 2800 -> 4400); layout/paint ~equal; 0 forced layouts in the trace window.
+- Per-handler timing (`tools/handlers.mjs`): JS in handlers is similar (A ~450ms, C ~500ms; BottomNav innerHeight read and Framer frame loop dominate in both).
+- Toggle experiments (`tools/exp.mjs`, `r4/exp-scroll*.jsonl`, 3 trials each, interleaved): only "reveal entrances off" restores frames (107 -> 124; A 134) and long-frame time (900 -> 660ms). No effect beyond noise: in-scroll sweep, BottomNav listener, chapter pill, backdrop blur, looping animations, chars/blocks/draw alone, shorter entrances, opacity-only entrances.
+- Fix: `useRevealOnce` releases content that enters while the page moves faster than ~1200px/s with no transition (at that speed an element moves ~20px per frame; its entrance would finish off screen). Reading-speed entrances, jump settles and slow scroll are unchanged. 2000px/s was tried first and barely fired under 4x CPU (`r4/exp-fling-gate.jsonl`).
+- Result (`r4/exp-fling-gate-1200.jsonl`, 5x interleaved): frames A 130 / C 109 / D 118; over-50ms 8 / 17 / 12; long-frame ms 475 / 1047 / 786. Partial recovery; the rest is the larger restored DOM (style recalc of more elements), not reducible without removing restored content.
+- Trade-off to judge on a real phone: a brisk flick into a chapter shows it settled instead of with a quick 0.35s settle.
+
+Startup (also profiled): biggest long task is React's initial render/commit (MessagePort scheduler task in react-vendor), same size in A/B/C. Below-fold sections mount together when the sentinel is 800px away; the Radix accordion in FAQ measures its height in a layout effect (forced layout of the newly mounted DOM, ~145ms unthrottled) — identical in all builds, not changed.
+
+### Build D (`index-DaUCL1LE.js`, archived `builds/C2-r4-DaUCL1LE`, :4199)
+- lint clean, unit 3/3, browser suite 79/79 (`r4/regression-final`), stress re-run 9 scenarios all < 1.2s, 0 waiting on screen, 0 errors (`r3/stress-r4gate.jsonl`).
+
+### Late fixes after the final benchmarks
+- Reveal arming reads all positions before writing attributes (no read/write interleave before first paint). Startup long task 380 -> 350ms max, 638 -> 584ms total (`r4/arm-batch-fast-390.jsonl`); FCP unchanged.
+- Unthrottled FCP is ~90ms later than A across 10 interleaved trials (A 1074, refined 1164 median); throttled FCP/LCP equal. Not attributed: not asset size (+7KB CSS, +7KB JS), not the reveal arming, not the hero CSS entrances (disabling them did not help, `r4/fcp-heroanim.txt`).
+- Header surface made opaque over the header row (was 86-95%): the R4 evidence capture showed the previous section's text readable behind the logo after a menu anchor jump. R3 regression introduced in the scrim rework; fixed.
+- Desktop hours-card timing: the R4 harness picked the hidden mobile copy on desktop (reads 0 for B/C). Visible card measured directly: A ~1986, B ~1497, refined ~1473ms (`r4/cardtime-1440.jsonl`).
+
+### Final build `index-twX6wQL9.js` (CSS `index-OD3_kl2_.css`)
+- Archived `builds/F-final-twX6wQL9`, hashes in `SHA256SUMS.txt`, tracked patch `r4/final-tracked.patch`, untracked sources `r4/final-source/`.
+- Gates: `npm test` 3/3, oxlint exit 0, build reproducible, `npm audit --omit=dev` 0 vulnerabilities, `git diff --check` clean, no console/debugger/sourcemaps/harness globals in dist. Browser suite 79/79 (`r4/regression-final3`).
+- Evidence: `Claude Final Testing/` — 15 PNG (R2 vs refined), 3 H.264 MP4 at 30fps with metadata and playback checks, test results, Review.html. R2 evidence preserved byte-identical in `r2-evidence/Claude Final Testing (R2 review)`.
+- Capture overhead (separate runs, `r4/capture-overhead.jsonl`): rAF frames -1.7%, over-50ms 6 -> 10.
+- LAN preview: http://192.168.29.100:4173/ (existing vite preview of repo `dist`, serves `index-twX6wQL9.js`). Wi-Fi briefly reported 192.168.0.118 during the session; if the address changes again, restart the preview on the new address. No firewall or port-forwarding changes made.
+
+### Remaining
+- Physical Android and iPhone testing (feel of the fling gate above ~1200px/s, real smoothness).
+- Throttled scripted-scroll pacing regression from R2 only partly recovered (over-50ms frames A 6 / refined 10).
+- Unthrottled FCP +~90ms vs A, unattributed.
+- Desktop cinema: incoming chapter copy appears only on activation (inherited, unchanged).
+- Nothing committed, pushed, merged or deployed.
+
+## Cinematic restoration (December 6, 2026) — complete on the branch, not committed
+
+- Branch: `fix/cinematic-experience-restoration`, created from `65a7471`. `65a7471` is untouched and stays the rollback point. Nothing committed, pushed, merged or deployed.
+- Baselines built in isolated worktrees (scratchpad, detached): original `50e5159` (local entry `index-CXsjMLVr.js`), production source `ecf8a23` (local build `index-D3GKkW8L.js`; the Vercel build of the same commit is `index-D2nFWU-1.js`), candidate `65a7471` (`index-pMps4Ch3.js`, served from a backup copy of `dist`).
+- Evidence and review page: `Claude Final Testing/` (git-excluded, not in `public/`).
+
+### Root causes confirmed
+
+1. Original blackout (`50e5159`): every phone chapter element animated `opacity: 0 → 1` on `active`, and `active` was a single chapter chosen from the middle 40% of the screen. Measured: at rest, chapter 4's title and paragraph sat below 0.25 opacity while on screen; on fast reverse scroll 6 of 6 visible story elements were dark.
+2. Phase 6 fix (`ecf8a23`, `65a7471`): the entrances were deleted rather than re-triggered. Measured on a fresh jump into each chapter: original 10–11 animated elements per chapter, production/candidate 0–2. That is the "static" feeling.
+3. Hero: business essentials (hours card, founder names, tagline) waited on a Framer timeline (0.9–1.1s delay); fully readable only near 2.5s. The "faint" candidate frame and the missing desktop hours card in the old comparison were captures taken mid-fade, not a rendering defect.
+4. Desktop chapter 6 WhatsApp button: Framer entrance with a 1.6s delay. Same capture-timing cause. Not removed.
+5. Tablet: the horizontal cinema mounted from 768px wide. At 768×1024, 834×1194, 1024×768 and 1112×834, chapter 1 copy ran under the polaroid; at 1024×768 chapter 4 cards and chapter 5 copy were cut by the bottom edge; chapter 3's wordmark crowded the header.
+6. Landscape phone: a rule capped every lead picture at 4.75rem tall above the copy, leaving most of the width unused.
+7. Menu overlap: the header is fully transparent, so the previous section's copy slid under the logo.
+8. Chapter dock: a bare outline over copy; when hidden it still caught taps (inner `pointer-events-auto`).
+9. Chapter 6 routes used `Math.random()` during render and redrew on every active change.
+
+### Changes
+
+- `STORY_CINEMA_QUERY` and the `cinema` CSS variant: `(min-width: 1100px) and (min-height: 700px)`. Below that the vertical story is used, with a tablet composition (zoomed chapter column) and a two-column landscape composition (`index.css`).
+- `useRevealOnce` + `[data-reveal]`: one-way CSS reveals for every phone chapter (chip, lead picture, kinetic letters, copy, cards, map and route drawing). Never re-hidden; armed only when an IntersectionObserver exists and motion is allowed; a short settle for elements first seen deep in the viewport (jumps, flings).
+- Artifacts on phones latch once placed (`latch`).
+- Hero, hours card, header and floating WhatsApp entrances are CSS animations with a shorter timeline.
+- Phone hero: the storefront band sits behind the headline with feathered edges; supporting copy has a legibility shadow.
+- Header scroll scrim (shorter on viewports under 500px tall). Dock: solid tinted pill (backdrop blur removed for scroll cost), tucks while scrolling down on short screens, hidden dock no longer catches taps.
+- Floating actions shown from 768px wide (tablets no longer lose the WhatsApp control).
+- Desktop chapter 1 polaroid width respects the copy column; chapter 3 wordmark scales with height.
+- Browser suite: tablet cinema expectation replaced by vertical-story and copy-collision checks at 768×1024 and 1024×768, a cinema collision sweep at 1180×820, hero-readable-by-2s, reveals-armed, reveals-settle, reveals-never-rehide, reduced-motion-arms-nothing. `REGRESSION_OUT` added so runs need not overwrite the Phase 6A record (it was overwritten once during this work and restored from `phase-06a-baseline-verification/failed-evidence/regression.json`).
+
+### Measured results (lab, headless Chrome on this machine; not field data)
+
+- Final entry: `index-CPGjlIDC.js` (124.11 kB, 27.77 kB gzip). CLS 0 in every trial of every build.
+- Unthrottled 390×844, interleaved A/B, 6 cold loads each (candidate `65a7471` vs restored): FCP 1258 → 1326 ms (within run-to-run noise; disabling all CSS entrances did not move it earlier), LCP 1632 → 1626 ms, founder names fully readable 2598 → 1789 ms, hours card 1950 → 1612 ms, longest task 361 → 382 ms, rAF gap p95 during a scripted story scroll 50 → 67 ms.
+- 4× CPU + slow 4G, back to back, 5 loads each: FCP 4548 → 4960 ms, LCP 5612 → 6172 ms, founder 6095 → 5707 ms, scroll p95 50–67 → 83–133 ms. The restored build is slower to first paint under throttling and costs roughly one to two frames more at p95 while scrolling. Not hidden: listed below.
+- Motion: elements animating on a fresh jump into each phone chapter, restored 10 / 13 / 11 / 11 / 12 / 9 (original 10–11, production and candidate 0–2). Blackout sweep: 0 dark elements late in a chapter and 0 on fast reverse scroll (original: 6 of 6 on reverse).
+- Startup long task (all builds, ≈330–480 ms unthrottled, ≈2.1–2.5 s at 4× CPU) is the first React commit plus the first full style/layout pass. Not changed here. Remedy for a later phase: mount chapters below the first screen lazily.
+
+### Verification on `index-CPGjlIDC.js`
+
+- `npm test` 3/3, `npm run lint` clean, `npm run build` clean, `git diff --check` clean, `npm audit` and `npm audit --omit=dev` 0 vulnerabilities.
+- `npm run test:browser` with `REGRESSION_OUT="Claude Final Testing/test-results"`: see that folder's log; the Phase 6A record under `qa-evidence/` is unchanged.
+
+### Remaining (not fixed here)
+
+- Scroll p95 about one frame worse than the candidate unthrottled, one to two frames under 4× CPU; throttled FCP/LCP about 0.4–0.5 s later in back-to-back trials.
+- 1180×820 cinema: chapter 1 polaroid's right edge sits slightly under the chapter dock panel.
+- Fixed dock and floating WhatsApp/top buttons cover the bottom of tablet and landscape content while it scrolls past (overlay by design, but they cover the chapter 5 stats card at 1024×768 at rest).
+- 320×568 is still tight.
+- The header scrim dims the top ~2 rem of content scrolling under it.
+- No physical Android or iPhone testing; Lighthouse not run; no field Core Web Vitals.
+- Licensing, owner-supplied facts and domain items from earlier phases are still open.
+- Release recommendation: NO-GO until the physical-device pass and owner review.
+
+## Current (before the restoration)
+
+- Phase: 7 — production readiness. Local checkpoint created. Not deployed.
+- Task: none in progress. The next action is the owner’s answers in `qa-evidence/phase-07-production-readiness/owner-decisions.md`, then device checks.
+- Branch: `fix/phase-06b-desktop-navigation`
+- Checkpoint: `65a7471a7a95296320ea2f904610dc7103fe1ef9`
+- Parent: `ecf8a23643af4ea2045692c20966d50f4ccc5b9d`
+- Message: `fix: stabilize mobile and desktop experience, security, accessibility and SEO`
+- Uncommitted: `docs/DEVELOPMENT_STATUS.md` only. This note was written after the checkpoint. QA evidence remains untracked. Nothing is pushed, merged, or deployed.
+- Release candidate: `dist/assets/index-pMps4Ch3.js`, SHA-256 `C5CF5965F80986B02C74F7F7711616757C37220B3DB1DF89E6AAC17B6E62C9D8`. CSS `index-BwH75E5W.css`. Desktop scroll chunk `desktop-scroll-B8xY-kgd.js`, hash unchanged.
+- Private preview: `http://192.168.29.100:4173/` serves `index-pMps4Ch3.js`. This is not production.
+- Public site: `https://ismail-biryani-addanki.vercel.app/` still serves `index-D2nFWU-1.js`. `https://ismailbiryani.com/` still shows Launching Soon.
+- Exact next action: wait for the owner. Do not commit or deploy.
+
+## What Phase 7 changed
+
+External menu, gallery, and craft photographs are described as photographs. Local restaurant photographs were not relabeled. No photograph was replaced, and no Wikimedia credit was inserted. Business claims were not edited.
+
+## Verification on `index-pMps4Ch3.js`
+
+| Command | Exit | Result |
+| --- | --- | --- |
+| `npm test` | 0 | 3 passed |
+| `npm run lint` | 0 | no diagnostics |
+| `npm run build` | 0 | entry `index-pMps4Ch3.js` |
+| `npm run test:browser` | 0 | two runs, 45 assertions, 0 failures |
+| `git diff --check` | 0 | clean |
+| `npm audit` | 0 | 0 vulnerabilities |
+| `npm audit --omit=dev` | 0 | 0 vulnerabilities |
+
+Phone preloads are the app, rolldown runtime, icons, React, Framer Motion, and shared. The Phase 6A failure JSON remains at `qa-evidence/phase-06-quality-reliability/test-results/regression.json`.
+
+## 89-task inventory
+
+Denominator remains 89. Passed 74. Failed 0. In progress 1 (L9). Implemented, not tested 0. Not started 10 (G8, I1, I2, I3, I4, I5, J2, L4, L6, L8). Blocked 4 (H1, H2, H3, H6). Unknown 0.
+
+The alternative-text wording does not close the image-permission tasks.
+
+## Release recommendation
+
+NO-GO. Owner facts, photograph permission, the domain, both physical devices, and an explicit deploy instruction are still open. The plans are in `qa-evidence/phase-07-production-readiness/`.
+
+## Permanent constraints
+
+- Do not reset, revert, stash, discard, commit, push, or deploy unless the owner asks.
+- Do not change DNS, Vercel, or Search Console unless the owner asks.
+- Do not overwrite the failed Phase 6A regression JSON.
+- Do not report a physical-device pass, a screen-reader pass, a Lighthouse score, or the original blackout suite as executed.

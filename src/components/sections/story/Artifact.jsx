@@ -13,12 +13,43 @@ export function Artifact({
   rotate = 0,
   float = true,
   from = { x: -20, y: 20, opacity: 0 },
+  latch = false,
   style,
 }) {
+  // `latch` (phone story, R3): the object is placed by the one-way
+  // reveal system (useRevealOnce + index.css), not by the active-chapter
+  // signal, so it is covered by the same fallbacks as the copy (no
+  // observer, a late observer, reduced motion). Its idle float is a CSS
+  // animation on translate/rotate that runs on the compositor, only
+  // while its chapter is the current one. R2 drove both with Framer on
+  // the main thread, including an infinite float loop for the active
+  // chapter.
+  if (latch) {
+    return (
+      <div className={cn('pointer-events-none absolute', className)} style={style}>
+        <div
+          data-reveal=""
+          style={{
+            '--rv-delay': `${delay}s`,
+            '--rv-x': `${from.x ?? 0}px`,
+            '--rv-y': `${from.y ?? 20}px`,
+          }}
+        >
+          <div
+            className={float ? 'artifact-float' : undefined}
+            style={{ '--rot': `${rotate}deg`, '--float-dur': `${9 + delay}s`, rotate: `${rotate}deg` }}
+          >
+            {children}
+          </div>
+        </div>
+      </div>
+    )
+  }
+  const on = active
   return (
     <motion.div
       initial={from}
-      animate={active ? { x: 0, y: 0, opacity: 1, rotate } : from}
+      animate={on ? { x: 0, y: 0, opacity: 1, rotate } : from}
       transition={{
         duration: 1,
         delay,

@@ -59,9 +59,27 @@ export function useMediaQuery(query) {
  * Width alone is wrong — a landscape phone is wider than 768px.
  * Pointer alone is wrong — a touch laptop is not a phone.
  *
+ * 1100px is the measured width floor (December 2026 restoration).
+ * At 768×1024, 834×1194 and 1024×768 the six desktop chapters were
+ * composed for a landscape screen and collided: chapter 1 copy ran
+ * under the polaroid, chapter 3 crowded the header, chapter 4 and 5
+ * copy was cut off by the bottom edge. Those tablets now get the
+ * vertical story, which has its own tablet composition in index.css.
+ *
+ * Size alone was not enough (R3, December 2026). A touch-first tablet
+ * in landscape (1112×834, 1194×834) passes the size floor, but the
+ * cinema is a pinned horizontal scrub driven by wheel and hover: on a
+ * coarse pointer it is a long blind swipe with hover-only labels. The
+ * gate therefore also asks for a hovering fine primary pointer. This is
+ * an input-capability query, not user-agent sniffing; a touch laptop
+ * still reports its trackpad as the primary pointer and keeps the
+ * cinema, and an iPad with a coarse primary pointer gets the vertical
+ * story with its tablet composition.
+ *
  * Keep this query in sync with the matching blocks in `src/index.css`.
  */
-export const STORY_CINEMA_QUERY = '(min-width: 768px) and (min-height: 700px)'
+export const STORY_CINEMA_QUERY =
+  '(min-width: 1100px) and (min-height: 700px) and (hover: hover) and (pointer: fine)'
 
 /**
  * True when the vertical story should mount: portrait phones, landscape

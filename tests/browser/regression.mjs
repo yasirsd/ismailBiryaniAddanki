@@ -87,7 +87,9 @@ const SAMPLE = `(() => {
     const visH = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)
     const visW = Math.min(r.right, innerWidth) - Math.max(r.left, 0)
     if (visH < 8 || visW < 8) continue
-    if (!img.complete || img.naturalWidth === 0) continue
+    // An on-screen image that has not loaded is reported, not skipped
+    // (R5: skipping it is how R2 passed while its images were still loading).
+    if (!img.complete || img.naturalWidth === 0) { issues.push('image unloaded'); continue }
     if (eff(img) < 0.5) issues.push('image')
   }
   const scripts = performance.getEntriesByType('resource').map((e) => e.name)
@@ -157,6 +159,26 @@ async function main() {
     catch { await delay(250) }
   }
   if (!version) throw new Error('Chrome did not start')
+  // Story copy that sits on top of a photograph. Counts heading and
+  // paragraph boxes that intersect a visible story image wider than
+  // 120px by more than 6px each way.
+  const COLLIDE = `(() => {
+    const vis = (r) => r.right > 4 && r.left < innerWidth - 4 && r.bottom > 0 && r.top < innerHeight
+    const texts = [...document.querySelectorAll('#story h2, #story h3, #story p')].filter((e) => vis(e.getBoundingClientRect()))
+    const imgs = [...document.querySelectorAll('#story img')].filter((e) => { const r = e.getBoundingClientRect(); return vis(r) && r.width > 120 })
+    const hits = []
+    for (const t of texts) {
+      const a = t.getBoundingClientRect()
+      for (const m of imgs) {
+        const c = m.getBoundingClientRect()
+        const ix = Math.min(a.right, c.right) - Math.max(a.left, c.left)
+        const iy = Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top)
+        if (ix > 6 && iy > 6) hits.push(t.textContent.trim().slice(0, 24))
+      }
+    }
+    return hits
+  })()`
+
   const browser = await connect(version.webSocketDebuggerUrl)
   const { targetId } = await browser.send('Target.createTarget', { url: 'about:blank' })
   const { sessionId } = await browser.send('Target.attachToTarget', { targetId, flatten: true })
@@ -192,9 +214,23 @@ async function main() {
   }
 
   await view(390, 844, true)
+  const heroStart = Date.now()
   await open(URL + '?phone=' + Date.now())
   await delay(400)
   let snap = await evalPage(SAMPLE)
+  // Business essentials in the hero must be readable within two seconds
+  // of navigation. They used to fade in from 0.9s to about 2.5s on a
+  // JavaScript timeline.
+  await delay(Math.max(0, 2000 - (Date.now() - heroStart)))
+  const heroOpacity = await evalPage(`(() => {
+    const eff = (el) => { let o = 1; for (let n = el; n && n !== document.documentElement; n = n.parentElement) o *= parseFloat(getComputedStyle(n).opacity); return o }
+    const card = document.querySelector('aside[aria-label="Restaurant open status and contact"]')
+    const founder = [...document.querySelectorAll('section[aria-label^="Ismail Biryani"] div')].find((d) => d.textContent.trim() === 'Syed Ismail Basha')
+    return { card: card ? +eff(card).toFixed(2) : -1, founder: founder ? +eff(founder).toFixed(2) : -1 }
+  })()`)
+  check('hero essentials readable by 2s', heroOpacity?.card >= 0.95 && heroOpacity?.founder >= 0.95, JSON.stringify(heroOpacity))
+  const armed = await evalPage(`({ armed: !!document.querySelector('#story[data-reveal-armed]'), count: document.querySelectorAll('#story [data-reveal]').length })`)
+  check('chapter reveals are armed', armed?.armed === true && armed?.count >= 30, JSON.stringify(armed))
   check('six chapters', snap?.reels === 6, String(snap?.reels))
   check('story chapters follow the page heading', (await evalPage(`!!document.querySelector('#story h2')`)) === true)
   check('no lenis on phone', snap?.lenis === false)
@@ -206,8 +242,47 @@ async function main() {
     await evalPage(`scrollTo(0, ${y})`)
     await delay(180)
     snap = await evalPage(SAMPLE)
-    check('scroll ' + y, (snap?.issues || []).length === 0 && snap?.reels === 6, JSON.stringify(snap?.issues))
+    // Titles must be readable 180ms after a jump. A decorative image may
+    // still be inside its 0.35s arrival fade then (R3 put the artifacts on
+    // the reveal system; R2 passed only while its lazy images were still
+    // loading and so skipped), so images get more samples: at 680ms, and
+    // for a lazy image that is still loading, at 1180ms and 1680ms.
+    // An image that is stuck hidden or never loads still fails.
+    let issues = snap?.issues || []
+    for (let k = 0; k < 3 && issues.length && issues.every((i) => i.startsWith('image')); k++) {
+      await delay(500)
+      issues = (await evalPage(SAMPLE))?.issues || []
+    }
+    check('scroll ' + y, issues.length === 0 && snap?.reels === 6, JSON.stringify(issues))
   }
+  // Walk down through the story the way a thumb does, then back up.
+  // Every reveal on screen must have settled to full opacity, and none
+  // may lose its seen state on the way back (the original blackout).
+  const storyTop = await evalPage(`Math.round(document.getElementById('story').getBoundingClientRect().top + scrollY)`)
+  for (let y = storyTop; y < storyTop + 3600; y += 240) {
+    await evalPage(`scrollTo(0, ${y})`)
+    await delay(50)
+  }
+  await delay(1400)
+  const settled = await evalPage(`(() => {
+    const bad = []
+    for (const el of document.querySelectorAll('#story [data-reveal]')) {
+      const r = el.getBoundingClientRect()
+      if (r.bottom < 0 || r.top > innerHeight) continue
+      if (!el.hasAttribute('data-seen') || parseFloat(getComputedStyle(el).opacity) < 0.99) bad.push(el.className.slice(0, 30))
+    }
+    return bad
+  })()`)
+  check('reveals settle fully visible', Array.isArray(settled) && settled.length === 0, JSON.stringify(settled))
+  for (let y = storyTop + 3600; y >= storyTop; y -= 480) {
+    await evalPage(`scrollTo(0, ${y})`)
+    await delay(40)
+  }
+  const rehidden = await evalPage(`(() => {
+    const n = [...document.querySelectorAll('#story [data-reveal]')].filter((el) => el.getBoundingClientRect().top < innerHeight && !el.hasAttribute('data-seen')).length
+    return n
+  })()`)
+  check('reveals never hide again on the way back', rehidden === 0, String(rehidden))
   await evalPage(`document.querySelector('button[aria-label^="Chapter 6:"]')?.click()`)
   await delay(120)
   await evalPage(`document.querySelector('button[aria-label^="Chapter 2:"]')?.click()`)
@@ -234,6 +309,7 @@ async function main() {
     await delay(120)
   }
   check('reduced motion reaches chapter 4 without lenis', reducedOk, snap?.title)
+  check('reduced motion arms no reveals', (await evalPage(`!document.querySelector('[data-reveal-armed]')`)) === true)
 
   await view(844, 390, true)
   await open(URL + '?land=' + Date.now())
@@ -250,14 +326,133 @@ async function main() {
   check('small phone overflow', snap?.overflowX <= 1, String(snap?.overflowX))
   check('chapter control height', snap?.button && snap.button.height >= 44 && snap.buttonCount === 6, JSON.stringify(snap?.button))
 
-  await view(768, 1024, false)
-  await open(URL + '?tablet=' + Date.now())
+  // Tablets below 1100px use the vertical story. The horizontal cinema
+  // put chapter 1 copy under the polaroid at 768×1024, 834×1194 and
+  // 1024×768 (December 2026 restoration), so the old "tablet cinema pin"
+  // expectation encoded a broken layout. These checks assert the
+  // composition instead: no copy on a photograph, chapter by chapter.
+  for (const [w, h] of [[768, 1024], [1024, 768]]) {
+    await view(w, h, false)
+    await open(URL + `?tablet${w}=` + Date.now())
+    await delay(600)
+    snap = await evalPage(SAMPLE)
+    check(`tablet ${w}x${h} uses the vertical story`, snap?.reels === 6 && snap?.pins === 0, `reels ${snap?.reels} pins ${snap?.pins}`)
+    const hits = []
+    for (let i = 0; i < 6; i++) {
+      await evalPage(`(() => { const n = document.querySelector('[data-mobile-reel][data-index="${i}"]'); if (n) scrollTo(0, n.getBoundingClientRect().top + scrollY) })()`)
+      await delay(900)
+      hits.push(...((await evalPage(COLLIDE)) || []))
+    }
+    check(`tablet ${w}x${h} copy clear of photographs`, hits.length === 0, JSON.stringify(hits))
+    check(`tablet ${w}x${h} overflow`, (await evalPage(`document.documentElement.scrollWidth - document.documentElement.clientWidth`)) <= 1)
+  }
+
+  await view(1180, 820, false)
+  await open(URL + '?cinema=' + Date.now())
   for (let i = 0; i < 20; i++) {
     snap = await evalPage(SAMPLE)
     if (snap?.pins >= 1) break
     await delay(200)
   }
-  check('tablet cinema pin', snap?.pins >= 1 && snap?.reels === 0, `pins ${snap?.pins}`)
+  check('landscape tablet 1180x820 cinema pin', snap?.pins >= 1 && snap?.reels === 0, `pins ${snap?.pins}`)
+  {
+    const hits = []
+    for (let i = 1; i <= 6; i++) {
+      await evalPage(`document.querySelector('button[aria-label^="Chapter ${i}:"]')?.click()`)
+      await delay(2200)
+      hits.push(...((await evalPage(COLLIDE)) || []))
+    }
+    check('cinema 1180x820 copy clear of photographs', hits.length === 0, JSON.stringify(hits))
+  }
+
+  // R3 responsive refinement (December 2026). These are new permanent
+  // checks; none of the earlier assertions was changed to make room.
+  // HEADER: story text under the fixed header row at a chapter's resting
+  // position. DOCK: story text under the chapter pill when it is shown
+  // at rest. CLIP: story text cut by the bottom edge of a one-screen
+  // cinema chapter. RAIL: boxes that run under the desktop chapter rail.
+  const R3_TEXT = (test) => `(() => { const out = []; const w = document.createTreeWalker(document.getElementById('story'), NodeFilter.SHOW_TEXT); const rg = document.createRange()
+    for (let n; (n = w.nextNode());) { if (n.textContent.trim().length < 2 || n.parentElement.closest('nav,[aria-hidden="true"],svg,.rounded-3xl button')) continue
+      rg.selectNodeContents(n); for (const q of rg.getClientRects()) if (q.width > 2 && q.right > 0 && q.left < innerWidth && (${test})) out.push(n.textContent.trim().slice(0, 20)) }
+    return [...new Set(out)] })()`
+  const R3_HEADER = `(() => { const hb = document.querySelector('header .container-luxury > div').getBoundingClientRect().bottom; return ${R3_TEXT('q.top < hb - 2 && q.bottom > 2')} })()`
+  const R3_DOCK = `(() => { const nav = document.querySelector('nav[aria-label="Story chapters"]'); if (!nav || nav.hasAttribute('data-tucked') || parseFloat(getComputedStyle(nav).opacity) < 0.5) return []
+    const r = nav.firstElementChild.getBoundingClientRect(); return ${R3_TEXT('q.bottom > r.top + 2 && q.top < r.bottom - 2 && q.right > r.left && q.left < r.right')} })()`
+  const R3_CLIP = R3_TEXT('q.bottom > innerHeight - 4 && q.top < innerHeight + 200')
+  const R3_RAIL = `(() => { const b = document.querySelector('#story button[aria-label^="Chapter 1:"]'); const rail = b && b.closest('.rounded-3xl'); if (!rail) return ['no rail']; const k = rail.getBoundingClientRect(); const out = []
+    for (const el of document.querySelectorAll('#story img, #story [class*="rounded-2xl"], #story [class*="polaroid"], #story [class*="shadow-"]')) { if (rail.contains(el)) continue; const r = el.getBoundingClientRect(); if (r.width < 40 || r.height < 40 || r.width > innerWidth * 0.6) continue
+      if (Math.min(r.right, k.right) - Math.max(r.left, k.left) > 0 && Math.min(r.bottom, k.bottom) - Math.max(r.top, k.top) > 0) out.push(el.tagName) }
+    return out })()`
+  const jumpTo = (i) => evalPage(`[...document.querySelectorAll('button[aria-label^="Chapter ${i}:"]')].find((x) => x.offsetParent)?.click()`)
+  for (const [w, h, mobile] of [[390, 844, true], [320, 568, true], [667, 375, true], [844, 390, true], [1024, 768, false]]) {
+    await view(w, h, mobile)
+    await open(URL + `?r3${w}=` + Date.now())
+    await delay(700)
+    await evalPage(`(() => { document.documentElement.style.scrollBehavior = 'auto'; const s = document.getElementById('story'); scrollTo(0, s.getBoundingClientRect().top + scrollY + 200) })()`)
+    await delay(800)
+    const header = []
+    const dock = []
+    let barAside = null
+    for (let i = 1; i <= 6; i++) {
+      await jumpTo(i)
+      await delay(3300)
+      header.push(...((await evalPage(R3_HEADER)) || []))
+      dock.push(...((await evalPage(R3_DOCK)) || []))
+      if (w === 667 && i === 3) barAside = await evalPage(`(() => { const n = document.querySelector('[aria-label="Primary mobile actions"]'); return !n || getComputedStyle(n).visibility === 'hidden' })()`)
+    }
+    check(`${w}x${h} header clears chapter copy`, header.length === 0, JSON.stringify(header))
+    check(`${w}x${h} chapter pill never rests on copy`, dock.length === 0, JSON.stringify(dock))
+    if (w === 667) check('667x375 action bar steps aside in the story', barAside === true, String(barAside))
+  }
+  await view(390, 844, true)
+  await open(URL + '?r3anchor=' + Date.now())
+  await delay(800)
+  await evalPage(`(() => { const a = document.createElement('a'); a.href = '#menu'; document.body.appendChild(a); a.click(); a.remove() })()`)
+  await delay(2800)
+  const arrival = await evalPage(`({ top: Math.round(document.getElementById('menu').getBoundingClientRect().top), header: Math.round(document.querySelector('header .container-luxury > div').getBoundingClientRect().bottom) })`)
+  check('menu link lands at the header edge', arrival && Math.abs(arrival.top - arrival.header) <= 2, JSON.stringify(arrival))
+  // Input capability decides the story at large tablet sizes: a touch
+  // 1194x834 tablet gets the vertical story, a mouse gets the cinema.
+  await view(1194, 834, false)
+  await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
+  await open(URL + '?r3touch=' + Date.now())
+  await delay(900)
+  snap = await evalPage(SAMPLE)
+  check('touch 1194x834 uses the vertical story', snap?.reels === 6 && snap?.pins === 0, `reels ${snap?.reels} pins ${snap?.pins}`)
+  for (const [w, h] of [[1280, 720], [1100, 800]]) {
+    await view(w, h, false)
+    await open(URL + `?r3cinema${w}=` + Date.now())
+    for (let i = 0; i < 25; i++) {
+      snap = await evalPage(SAMPLE)
+      if (snap?.pins >= 1) break
+      await delay(200)
+    }
+    check(`mouse ${w}x${h} uses the cinema`, snap?.pins >= 1 && snap?.reels === 0, `pins ${snap?.pins}`)
+    const header = []
+    const clip = []
+    const rail = []
+    for (let i = 1; i <= 6; i++) {
+      await jumpTo(i)
+      await delay(2400)
+      header.push(...((await evalPage(R3_HEADER)) || []))
+      clip.push(...((await evalPage(R3_CLIP)) || []))
+      rail.push(...((await evalPage(R3_RAIL)) || []))
+    }
+    check(`cinema ${w}x${h} header clears chapter copy`, header.length === 0, JSON.stringify(header))
+    check(`cinema ${w}x${h} no chapter copy cut by the screen edge`, clip.length === 0, JSON.stringify(clip))
+    check(`cinema ${w}x${h} nothing under the chapter rail`, rail.length === 0, JSON.stringify(rail))
+  }
+  // Without IntersectionObserver the page used to fall back to its error
+  // screen. A stand-in now reports everything visible.
+  {
+    const { identifier } = await send('Page.addScriptToEvaluateOnNewDocument', { source: 'delete window.IntersectionObserver' })
+    await view(390, 844, true)
+    await open(URL + '?r3noio=' + Date.now())
+    await delay(1500)
+    const noio = await evalPage(`({ story: document.querySelectorAll('[data-mobile-reel]').length, snag: /hit a snag/.test(document.body.innerText), hidden: document.querySelectorAll('[data-rv-wait]').length })`)
+    await send('Page.removeScriptToEvaluateOnNewDocument', { identifier })
+    check('no IntersectionObserver still shows the story', noio?.story === 6 && noio.snag === false && noio.hidden === 0, JSON.stringify(noio))
+  }
 
   await view(1440, 900, false)
   await open(URL + '?desk=' + Date.now())
@@ -470,7 +665,12 @@ async function main() {
   const blank = await evalPage(`(() => { const status = document.querySelector('#contact [role="status"]'); const href = status ? (status.querySelector('a') || {}).href || '' : ''; let text = ''; try { text = decodeURIComponent(href) } catch { text = href } return { honest: /was not sent/.test(status ? status.textContent : ''), text } })()`)
   check('whitespace-only enquiry stays a greeting', blank?.honest === true && !/Name:/.test(blank.text || '') && !/Note:/.test(blank.text || ''), blank?.text)
 
-  const outDir = path.join(ROOT, 'qa-evidence', 'phase-06-quality-reliability', 'test-results')
+  // REGRESSION_OUT chooses where the result goes. The default folder
+  // holds the preserved Phase 6A failure record, so a run elsewhere
+  // should set this instead of overwriting it.
+  const outDir = process.env.REGRESSION_OUT
+    ? path.resolve(process.env.REGRESSION_OUT)
+    : path.join(ROOT, 'qa-evidence', 'phase-06-quality-reliability', 'test-results')
   await mkdir(outDir, { recursive: true })
   await writeFile(path.join(outDir, 'regression.json'), JSON.stringify({ browser: version.Browser, url: URL, failures }, null, 2))
   chrome.kill()

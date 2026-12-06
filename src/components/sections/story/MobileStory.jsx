@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { scrollToY } from '@/lib/utils'
+import { useRevealOnce } from '@/hooks/useRevealOnce'
 import { ChapterDock } from './ChapterDock'
 
 /**
@@ -25,6 +26,9 @@ export function MobileStory({ chapters, renderReel, restoreTo = null, onActive }
   const [activeIndex, setActiveIndex] = useState(0)
   const [dockVisible, setDockVisible] = useState(false)
   const [progress, setProgress] = useState(0)
+
+  // One-way entrances for chapter content. See useRevealOnce.
+  useRevealOnce(wrapperRef)
 
   // Score every reel, not just the entries in this callback. The
   // observer only delivers elements whose ratio changed, so picking
@@ -75,6 +79,20 @@ export function MobileStory({ chapters, renderReel, restoreTo = null, onActive }
     onActive?.(activeIndex)
     if (requestedIndex.current === activeIndex) requestedIndex.current = null
   }, [activeIndex, onActive])
+
+  // Revisit cue. A chapter the reader has already left is marked
+  // `data-visited`; coming back to it replays a small decorative lift
+  // on the chapter year (index.css). Content is never hidden again.
+  // Set directly on the DOM: one attribute per chapter change, no render.
+  const lastActive = useRef(null)
+  useEffect(() => {
+    const prev = lastActive.current
+    lastActive.current = activeIndex
+    if (prev == null || prev === activeIndex) return
+    wrapperRef.current
+      ?.querySelector(`[data-mobile-reel][data-index="${prev}"]`)
+      ?.setAttribute('data-visited', '')
+  }, [activeIndex])
 
   useEffect(() => {
     const clear = () => {
@@ -147,6 +165,16 @@ export function MobileStory({ chapters, renderReel, restoreTo = null, onActive }
     return () => io.disconnect()
   }, [])
 
+  // Short landscape phones cannot carry the bottom action bar and the
+  // chapter pill together (they covered 39% of a 360px screen). While
+  // the story is in view CSS swaps the bar for the pill; see index.css.
+  useEffect(() => {
+    const root = document.documentElement
+    if (dockVisible) root.setAttribute('data-story-in-view', '')
+    else root.removeAttribute('data-story-in-view')
+    return () => root.removeAttribute('data-story-in-view')
+  }, [dockVisible])
+
   // One cancellable jump. The dock updates from the observer as the
   // chapter actually enters the middle of the screen, including when
   // a second tap replaces the first.
@@ -177,6 +205,7 @@ export function MobileStory({ chapters, renderReel, restoreTo = null, onActive }
               key={chapter.id}
               data-mobile-reel
               data-index={i}
+              data-current={active ? '' : undefined}
               className="relative min-h-svh w-full"
             >
               {renderReel({ chapter, active, index: i, mobile: true })}

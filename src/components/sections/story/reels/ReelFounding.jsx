@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { reelFlowClass, reelFlowStyle } from '../reelFlow'
+import { reelFlowClass, reelFlowStyle, reveal } from '../reelFlow'
 import { ReelShell, ReelCopy } from '../ReelShell'
 import { KineticYear } from '../KineticYear'
 import { Artifact, RecipeCard, StampBadge } from '../Artifact'
@@ -68,7 +68,9 @@ export function ReelFounding({ chapter, active, index, total, mobile = false }) 
           style={{ right: 'var(--reel-safe-right)' }}
           className="pointer-events-none absolute inset-y-0 z-10 hidden items-center md:flex"
         >
-          <div className="w-[34vw] max-w-[440px] rounded-md bg-[#f6ecd3] p-3 pb-12 shadow-[0_40px_100px_-30px_rgba(0,0,0,0.9)]">
+          {/* Width leaves the copy column (36rem + gutters) clear. At 34vw the
+              polaroid ran under the heading below about 1280px wide. */}
+          <div className="w-[clamp(15rem,min(34vw,calc(100vw-var(--reel-safe-right)-39rem)),440px)] rounded-md bg-[#f6ecd3] p-3 pb-12 shadow-[0_40px_100px_-30px_rgba(0,0,0,0.9)]">
             <div className="relative aspect-4/5 overflow-hidden bg-black/50">
               <img
                 src={IMAGE}
@@ -277,10 +279,11 @@ function MobileReelFounding({ chapter, active, index, total }) {
       <div className={reelFlowClass} style={reelFlowStyle('clamp(0.4rem, 1.4vh, 0.9rem)')}>
         {/* Chapter chip */}
         <div
+          {...reveal(0, '0.75rem')}
           className="flex items-center gap-2 text-[10px] uppercase tracking-[0.32em] text-[color:var(--reel-ink-muted)]"
         >
           <span
-            className="rounded-full border px-2.5 py-1"
+            className="whitespace-nowrap rounded-full border px-2.5 py-1"
             style={{
               borderColor:
                 'color-mix(in srgb, var(--reel-ink) 18%, transparent)',
@@ -299,10 +302,11 @@ function MobileReelFounding({ chapter, active, index, total }) {
 
         {/* Polaroid photo - the visual anchor for the founding story.
             Height tracks the viewport so the copy below always has room. */}
-        <div className="relative mx-auto w-fit max-w-full shrink">
+        <div className="reel-media relative mx-auto w-fit max-w-full shrink">
           <div
             className="reel-polaroid w-fit rounded-md bg-[#f6ecd3] p-2.5 pb-8 shadow-[0_30px_60px_-20px_rgba(0,0,0,0.7)]"
-            style={{ transform: 'rotate(-1.5deg)' }}
+            data-reveal=""
+            style={{ rotate: '-1.5deg', '--rv-delay': '0.12s', '--rv-y': '1.75rem' }}
           >
             <div className="reel-lead relative aspect-4/5 h-[clamp(8rem,22svh,12rem)] w-auto overflow-hidden bg-black/40">
               <img
@@ -323,6 +327,7 @@ function MobileReelFounding({ chapter, active, index, total }) {
 
           {/* Recipe card rides the photograph, clear of the paragraph. */}
           <Artifact
+            latch
             active={active}
             delay={0.8}
             rotate={-3}
@@ -342,7 +347,7 @@ function MobileReelFounding({ chapter, active, index, total }) {
           <KineticYear
             label="2005"
             active={active}
-            shown
+            cssReveal
             outlineIndices={[1, 2]}
             fontSize="clamp(2.75rem, 15vw, 4.5rem)"
             color="var(--reel-ink)"
@@ -351,7 +356,7 @@ function MobileReelFounding({ chapter, active, index, total }) {
 
         {/* Kicker + title + body stay painted. The observer only
             drives the stamp, not the words. */}
-        <div className="relative z-20 flex flex-col gap-3 text-center">
+        <div {...reveal(0.22)} className="relative z-20 flex flex-col gap-3 text-center">
           {chapter.kicker ? (
             <div className="text-sm font-medium text-[color:var(--reel-ink-muted)]">
               {chapter.kicker}
@@ -374,10 +379,11 @@ function MobileReelFounding({ chapter, active, index, total }) {
       {/* Ambient "Since 2005" stamp - top-right corner. Small on mobile
           so it decorates without stealing focus from the Polaroid. */}
       <Artifact
+        latch
         active={active}
         delay={0.6}
         rotate={-6}
-        className="right-4 top-20 z-30 scale-75 origin-top-right"
+        className="right-4 top-[calc(var(--header-h)+0.5rem)] z-30 scale-75 origin-top-right max-[359px]:hidden"
         from={{ x: 20, y: -10, opacity: 0 }}
       >
         <StampBadge>

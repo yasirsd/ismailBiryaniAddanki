@@ -14,20 +14,17 @@ export function FloatingActions() {
 
   return (
     <div
-      className="pointer-events-none fixed right-4 z-[70] hidden flex-col items-end gap-3 sm:right-6 cinema:flex"
+      className="pointer-events-none fixed right-4 z-[70] hidden flex-col items-end gap-3 sm:right-6 [@media(min-width:768px)_and_(min-height:500px)]:flex"
       style={{ bottom: 'calc(1.5rem + var(--safe-bottom, 0px))' }}
     >
       <motion.a
         href={waLink}
         target="_blank"
         rel="noreferrer"
-        initial={{ opacity: 0, scale: 0.8 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ delay: 1.6, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
         whileHover={{ scale: 1.05, y: -2 }}
         whileTap={{ scale: 0.95 }}
         aria-label="Chat with us on WhatsApp"
-        className="pointer-events-auto relative grid h-14 w-14 place-items-center rounded-full bg-[#25D366] text-white shadow-[0_20px_50px_-15px_rgba(37,211,102,0.6)]"
+        className="enter-pop pointer-events-auto relative grid h-14 w-14 place-items-center rounded-full bg-[#25D366] text-white shadow-[0_20px_50px_-15px_rgba(37,211,102,0.6)]"
       >
         <span aria-hidden className="absolute inset-0 animate-ping rounded-full bg-[#25D366] opacity-40" />
         <MessageCircle size={22} className="relative" aria-hidden />

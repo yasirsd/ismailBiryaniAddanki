@@ -69,20 +69,35 @@ export function Navbar() {
 
   return (
     <>
-      <motion.header
-        initial={{ y: -30, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
-        className="fixed inset-x-0 top-0 z-[70] transition-[padding-top] duration-500"
+      <header
+        className="enter-drop fixed inset-x-0 top-0 z-[70] transition-[padding-top] duration-500"
         style={{
           // Respect the iOS status-bar / notch inset so the nav pill isn't
           // clipped under the punch-hole camera on modern devices.
           paddingTop: `calc(env(safe-area-inset-top, 0px) + ${scrolled ? '0.75rem' : '1.5rem'})`,
         }}
       >
+        {/* Header surface. Transparent over the hero; once the page
+            moves it gives the logo and menu a ground. It covers the
+            header's own box and feathers out over its last 0.75rem; it
+            never reaches below the header. The R2 scrim extended 2.5rem
+            past it and dimmed chapter labels, signage and the kinetic
+            years. Content clears it through --header-h instead. It is
+            opaque over the row itself: at 86-95% the previous section's
+            cream text still read through behind the logo after an anchor
+            jump (R4 evidence capture). */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 -z-10 transition-opacity duration-500"
+          style={{
+            opacity: scrolled ? 1 : 0,
+            background:
+              'linear-gradient(to bottom, rgb(10,8,6) 0%, rgb(10,8,6) calc(100% - 0.75rem), rgba(10,8,6,0) 100%)',
+          }}
+        />
         <div className="container-luxury">
-          <div className="flex items-center justify-between bg-transparent px-4 py-2.5 pr-2.5">
-            <Logo />
+          <div className="flex items-center justify-between bg-transparent px-4 py-[var(--hdr-row-py)] pr-2.5">
+            <Logo markClassName="h-[var(--logo-h)]" />
 
             <nav
               aria-label="Primary"
@@ -127,7 +142,7 @@ export function Navbar() {
             </div>
           </div>
         </div>
-      </motion.header>
+      </header>
 
       <AnimatePresence>
         {open ? (

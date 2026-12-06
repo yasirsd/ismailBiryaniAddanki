@@ -12,7 +12,7 @@ import { brandLogo } from '@/assets/images'
  * Passing `invert` switches the wordmark + tagline to a light palette for
  * dark surfaces (e.g. the Footer).
  */
-export function Logo({ className, invert = false }) {
+export function Logo({ className, markClassName, invert = false }) {
   return (
     <a
       href="#top"
@@ -23,7 +23,11 @@ export function Logo({ className, invert = false }) {
       )}
     >
       <span
-        className="relative block h-[3.25rem] w-auto shrink-0 overflow-hidden sm:h-14 cinema:h-[3.75rem] cinema:lg:h-[4.5rem] cinema:xl:h-20 cinema:2xl:h-[5.25rem]"
+        className={cn(
+          'relative block w-auto shrink-0 overflow-hidden',
+          markClassName ??
+            'h-[3.25rem] sm:h-14 cinema:h-[3.75rem] cinema:lg:h-[4.5rem] cinema:xl:h-20 cinema:2xl:h-[5.25rem]'
+        )}
         style={{ aspectRatio: '203 / 230' }}
       >
         <img
@@ -60,7 +64,7 @@ export function Logo({ className, invert = false }) {
         </span>
         <span
           className={cn(
-            'mt-1.5 text-[9.5px] font-semibold uppercase tracking-[0.32em] md:text-[10px]',
+            'mt-1.5 whitespace-nowrap text-[9.5px] font-semibold uppercase tracking-[0.32em] max-[359px]:tracking-[0.2em] md:text-[10px]',
             invert
               ? 'text-cream/55'
               : 'text-luxury-black/55 dark:text-cream/55'

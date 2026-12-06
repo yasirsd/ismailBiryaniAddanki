@@ -74,7 +74,7 @@ export function Hero() {
           loading="eager"
           fetchPriority="high"
           decoding="async"
-          className="h-full w-full object-contain object-center"
+          className="hero-storefront h-full w-full object-contain object-center"
           style={{
             filter: 'brightness(0.52) saturate(1.08) contrast(1.04)',
           }}
@@ -127,11 +127,9 @@ export function Hero() {
         {/* LEFT - invitation */}
         <div className="max-w-3xl">
           {/* Location chip */}
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.15, duration: 0.9 }}
-            className="mb-8 inline-flex items-center gap-2.5 rounded-full border border-white/12 bg-white/5 px-4 py-2 text-[10px] uppercase tracking-[0.32em] backdrop-blur-md"
+          <div
+            style={{ '--enter-delay': '0.1s' }}
+            className="enter-rise mb-8 inline-flex items-center gap-2.5 rounded-full border border-white/12 bg-white/5 px-4 py-2 text-[10px] uppercase tracking-[0.32em] backdrop-blur-md"
           >
             <span className="relative flex h-1.5 w-1.5" aria-hidden>
               <span className="absolute inset-0 rounded-full bg-saffron opacity-60 motion-safe:animate-ping" />
@@ -139,7 +137,7 @@ export function Hero() {
             </span>
             <MapPin size={11} className="text-cream/60" />
             <span>Ismail Biryani · Addanki · India</span>
-          </motion.div>
+          </div>
 
           {/* Kinetic headline */}
           <h1
@@ -152,34 +150,30 @@ export function Hero() {
               fontFamily: 'var(--font-display, "Playfair Display", serif)',
             }}
           >
-            <KineticWord text="Addanki's" delay={0.18} />{' '}
-            <KineticWord text="favourite" delay={0.32} />
-            <motion.span
-              initial={{ y: '110%', opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              transition={{ delay: 0.5, duration: 1.1, ease: [0.16, 1, 0.3, 1] }}
-              className="mt-1 block overflow-hidden"
-            >
-              <span className="inline-block gradient-text-fire">biryani.</span>
-            </motion.span>
+            <KineticWord text="Addanki's" delay={0.15} />{' '}
+            <KineticWord text="favourite" delay={0.27} />
+            <span className="mt-1 block overflow-hidden pb-[0.08em]">
+              <span
+                className="enter-word gradient-text-fire"
+                style={{ '--enter-delay': '0.4s' }}
+              >
+                biryani.
+              </span>
+            </span>
           </h1>
 
           {/* Sub-line */}
-          <motion.p
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.95, duration: 0.9 }}
-            className="mt-8 max-w-xl text-lg italic leading-relaxed text-cream/70 md:text-xl"
+          <p
+            style={{ '--enter-delay': '0.6s' }}
+            className="hero-legible enter-rise mt-8 max-w-xl text-lg italic leading-relaxed text-cream/80 md:text-xl"
           >
             Twenty years of Hyderabadi dum, one plate at a time.
-          </motion.p>
+          </p>
 
           {/* Family credential strip, in the space the hero actions used */}
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 1.1, duration: 1 }}
-            className="mt-10 border-t border-white/10 pt-6 md:pt-8"
+          <div
+            style={{ '--enter-delay': '0.72s' }}
+            className="hero-legible enter-rise mt-10 border-t border-white/10 pt-6 md:pt-8"
           >
             <div className="mb-4 text-[10px] uppercase tracking-[0.32em] text-cream/65 md:mb-5">
               A family kitchen · Two generations
@@ -197,7 +191,7 @@ export function Hero() {
                 sepia
               />
             </div>
-          </motion.div>
+          </div>
 
           {/* MOBILE - Compact live status card. Slots into the left column on
               phones (right column is hidden below md) so the most critical
@@ -240,18 +234,19 @@ export function Hero() {
   )
 }
 
+// Each word rises inside its own clip. CSS, so the headline starts
+// with the first style pass instead of waiting for the JS bundle's
+// animation loop, and it can never be left stuck below the clip.
 function KineticWord({ text, delay = 0, accent = false }) {
   return (
-    <motion.span
-      initial={{ y: '110%', opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
-      transition={{ delay, duration: 1.05, ease: [0.16, 1, 0.3, 1] }}
-      className="inline-block overflow-hidden align-bottom"
-    >
-      <span className={accent ? 'inline-block gradient-text-fire' : 'inline-block'}>
+    <span className="inline-block overflow-hidden pb-[0.08em] align-bottom">
+      <span
+        className={accent ? 'enter-word gradient-text-fire' : 'enter-word'}
+        style={{ '--enter-delay': `${delay}s` }}
+      >
         {text}
       </span>
-    </motion.span>
+    </span>
   )
 }
 

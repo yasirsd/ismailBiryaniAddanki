@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion'
 import { Drumstick, Flame, Sparkles, Wheat } from 'lucide-react'
-import { reelFlowClass, reelFlowStyle } from '../reelFlow'
+import { reelFlowClass, reelFlowStyle, reveal } from '../reelFlow'
 import { ReelShell, ReelCopy } from '../ReelShell'
 import { KineticYear } from '../KineticYear'
 import { Steam } from '@/components/effects/Steam'
@@ -173,7 +173,7 @@ function IngredientChip({ ing, active, idx }) {
         delay: 0.5 + idx * 0.08,
         ease: [0.16, 1, 0.3, 1],
       }}
-      className="group relative flex min-h-0 flex-col justify-between overflow-hidden rounded-2xl border border-[color:var(--reel-accent)]/20 bg-black/40 p-5 backdrop-blur-md transition-colors duration-500 hover:border-[color:var(--reel-accent)]/45"
+      className="group relative flex min-h-0 flex-col justify-between overflow-hidden rounded-2xl border border-[color:var(--reel-accent)]/20 bg-black/40 backdrop-blur-md transition-colors duration-500 hover:border-[color:var(--reel-accent)]/45 p-4 [@media(min-height:860px)]:p-5"
     >
       <div className="flex items-start justify-between">
         <div className="grid h-11 w-11 place-items-center rounded-xl bg-[color:var(--reel-accent-soft)] text-[color:var(--reel-accent)] transition-transform duration-700 group-hover:-rotate-6">
@@ -184,7 +184,7 @@ function IngredientChip({ ing, active, idx }) {
         </span>
       </div>
 
-      <div className="mt-6">
+      <div className="mt-3 [@media(min-height:860px)]:mt-6">
         <div className="text-lg font-extrabold leading-tight tracking-tight text-[color:var(--reel-ink)]">
           {ing.label}
         </div>
@@ -225,7 +225,9 @@ function MobileReelCraft({ chapter, active, index, total }) {
       <div className={reelFlowClass} style={reelFlowStyle('0.75rem')}>
         {/* Hero - capsule biryani image with DUM wordmark overlay */}
         <motion.div
-          className="relative overflow-hidden rounded-[1.75rem] border border-white/10 shadow-[0_30px_60px_-25px_rgba(0,0,0,0.9)]"
+          data-reveal=""
+          style={{ '--rv-y': '1rem', '--rv-scale': 0.96 }}
+          className="reel-media relative overflow-hidden rounded-[1.75rem] border border-white/10 shadow-[0_30px_60px_-25px_rgba(0,0,0,0.9)]"
         >
           <div className="reel-lead relative h-[clamp(7rem,20svh,11rem)] w-full">
             <img
@@ -268,7 +270,7 @@ function MobileReelCraft({ chapter, active, index, total }) {
             <div className="absolute inset-x-0 bottom-3 flex justify-center">
               <KineticYear
                 label="DUM"
-                active={active} shown
+                active={active} cssReveal
                 outlineIndices={[1]}
                 fontSize="clamp(2.75rem, 16vw, 4rem)"
                 color="var(--reel-accent)"
@@ -280,6 +282,7 @@ function MobileReelCraft({ chapter, active, index, total }) {
 
         {/* Copy block - kicker, title, poetic body */}
         <motion.div
+          {...reveal(0.15)}
           className="flex flex-col gap-2"
         >
           {chapter.kicker ? (
@@ -310,8 +313,8 @@ function MobileReelCraft({ chapter, active, index, total }) {
           role="list"
           aria-label="What goes into the dum"
         >
-          {ingredients.map((ing) => (
-            <MobileIngredientCard key={ing.id} ing={ing} />
+          {ingredients.map((ing, i) => (
+            <MobileIngredientCard key={ing.id} ing={ing} order={i} />
           ))}
         </div>
       </div>
@@ -319,11 +322,12 @@ function MobileReelCraft({ chapter, active, index, total }) {
   )
 }
 
-function MobileIngredientCard({ ing }) {
+function MobileIngredientCard({ ing, order = 0 }) {
   const Icon = ing.icon
   return (
     <article
       role="listitem"
+      {...reveal(0.08 * order, '1rem')}
       className="relative overflow-hidden rounded-2xl border border-[color:var(--reel-accent)]/25 bg-black/40 p-3 backdrop-blur-md"
     >
       <div className="flex items-center gap-2.5">
