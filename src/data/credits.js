@@ -1,19 +1,19 @@
 // Third-party photographs with a verified license, shown in the footer's
 // photo credits. Each entry was read from the file's Wikimedia Commons page
 // (Commons API, December 2026). None of these photographs show food prepared
-// by Ismail Biryani; the site labels them as illustrations of the dish.
+// by Ismail Biryani; they stand in for the dish and are credited here.
 //
 // CC BY-SA 4.0 requires the author, a link to the source and the license,
 // and a note of changes. CC0 needs no credit; it is given anyway.
 export const photoCredits = [
   {
     subject: 'Mutton dum biryani (the plate, menu)',
-    title: 'Hyderabadi Kachay Gosht Ki Biryani',
-    author: 'Miansari66',
-    source: 'https://commons.wikimedia.org/wiki/File:Hyderabadi_Kachay_Gosht_Ki_Biryani.JPG',
-    license: 'CC0 1.0',
-    licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/',
-    changes: 'Cropped and resized',
+    title: 'Mutton biryani',
+    author: 'Bhaskaranaidu',
+    source: 'https://commons.wikimedia.org/wiki/File:Mutton_biryani.JPG',
+    license: 'CC BY-SA 4.0',
+    licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
+    changes: 'Cropped, slight contrast and colour adjustment, resized',
   },
   {
     subject: 'Dum biryani as the seal is opened (gallery)',

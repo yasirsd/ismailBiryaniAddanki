@@ -305,7 +305,7 @@ function MobileReelGrowth({ chapter, active, index, total }) {
         {/* 8-branches inline pill */}
         <motion.div
           {...reveal(0.3)}
-          className="mx-auto flex max-w-full flex-col items-center gap-1 rounded-2xl border border-[color:var(--reel-accent)]/40 bg-black/40 px-4 py-2 text-center backdrop-blur-md"
+          className="mx-auto flex max-w-full flex-col items-center gap-1 rounded-2xl border border-[color:var(--reel-accent)]/40 bg-black/55 px-4 py-2 text-center"
         >
           <span className="flex items-center gap-2">
             <span className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[color:var(--reel-accent)]">

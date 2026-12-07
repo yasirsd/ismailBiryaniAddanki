@@ -47,7 +47,7 @@ export function Stats() {
                   delay: 0.1 + i * 0.08,
                   ease: [0.16, 1, 0.3, 1],
                 }}
-                className="relative min-w-0 rounded-3xl border border-white/10 bg-white/[0.03] backdrop-blur-md"
+                className="relative min-w-0 rounded-3xl border border-white/10 bg-white/[0.03]"
               >
                 <div
                   aria-hidden

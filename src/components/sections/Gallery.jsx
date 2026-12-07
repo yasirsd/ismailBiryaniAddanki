@@ -10,12 +10,13 @@ import { cn } from '@/lib/utils'
 
 /**
  * The gallery (R7). A fixed, curated mosaic: every cell is filled at every
- * breakpoint (see .gallery-grid in index.css). Each frame says whether it
- * is a photograph of the restaurant or an illustration of a dish, and
- * opens in an accessible lightbox (Esc, arrow keys, focus kept inside,
- * focus returned to the frame on close).
+ * breakpoint (see .gallery-grid in index.css). Each frame carries a plain
+ * caption of its subject (no source badges: final refinement); where an
+ * image is not a photograph, its caption and alt text say so, and the
+ * footer carries the general disclosure. Frames open in an accessible
+ * lightbox (Esc, arrow keys, focus kept inside, focus returned on close).
+ * Provenance stays in data/gallery.js (`kind`).
  */
-const KIND_LABEL = { restaurant: 'Ismail Biryani', illustration: 'Illustration', ai: 'AI-generated illustration' }
 
 export function Gallery() {
   const [open, setOpen] = useState(-1)
@@ -43,7 +44,7 @@ export function Gallery() {
               <span className="gradient-text-fire">ceremony.</span>
             </>
           }
-          subtitle="Our dining room, takeaway counter and kitchen, beside the dishes we cook. Frames marked Illustration show the dish, not a plate from our kitchen; frames marked AI-generated are artistic interpretations, not photographs."
+          subtitle="Our dining room, takeaway counter and kitchen, with the Hyderabadi dishes we are known for."
           className="max-w-2xl"
         />
 
@@ -93,9 +94,6 @@ function GalleryItem({ img, index, onOpen, buttonRef }) {
         />
         <div aria-hidden className="pointer-events-none absolute inset-0 bg-linear-to-t from-black/85 via-black/15 to-transparent" />
         <figcaption className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col gap-1.5 px-3.5 pb-3.5 md:px-5 md:pb-5">
-          <span className={cn('gallery-kind', img.kind === 'restaurant' && 'is-house', img.kind === 'ai' && 'is-ai')}>
-            {KIND_LABEL[img.kind]}
-          </span>
           <span className="text-[0.8rem] font-semibold leading-snug tracking-tight text-cream md:text-[0.95rem]">
             {img.caption}
           </span>
@@ -177,20 +175,17 @@ function Lightbox({ index, onIndex, onClose }) {
           className="gallery-lightbox-img"
         />
         <figcaption className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-sm text-cream/80">
-          <span className={cn('gallery-kind', img.kind === 'restaurant' && 'is-house', img.kind === 'ai' && 'is-ai')}>
-            {KIND_LABEL[img.kind]}
-          </span>
           <span className="font-semibold text-cream">{img.caption}</span>
           <span className="tabular-nums text-cream/45">{index + 1} / {count}</span>
         </figcaption>
       </figure>
-      <button ref={closeRef} type="button" onClick={onClose} className="gallery-lb-btn right-4 top-4" aria-label="Close">
+      <button ref={closeRef} type="button" onClick={onClose} className="glass-control glass-press gallery-lb-btn right-4 top-4" aria-label="Close">
         <X size={20} />
       </button>
-      <button type="button" onClick={() => go(-1)} className="gallery-lb-btn gallery-lb-prev" aria-label="Previous photograph">
+      <button type="button" onClick={() => go(-1)} className="glass-control glass-press gallery-lb-btn gallery-lb-prev" aria-label="Previous photograph">
         <ChevronLeft size={22} />
       </button>
-      <button type="button" onClick={() => go(1)} className="gallery-lb-btn gallery-lb-next" aria-label="Next photograph">
+      <button type="button" onClick={() => go(1)} className="glass-control glass-press gallery-lb-btn gallery-lb-next" aria-label="Next photograph">
         <ChevronRight size={22} />
       </button>
     </div>,

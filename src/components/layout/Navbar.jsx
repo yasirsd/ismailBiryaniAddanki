@@ -98,15 +98,15 @@ export function Navbar() {
             years. Content clears it through --header-h instead. It is
             opaque over the row itself: at 86-95% the previous section's
             cream text still read through behind the logo after an anchor
-            jump (R4 evidence capture). */}
+            jump (R4 evidence capture). Final refinement: .glass-nav, a
+            warm smoked glass with an amber hairline. Near-opaque on phones
+            (no blur over scrolling text); translucent and blurred on
+            desktop, where the blur hides anything behind the logo. Only
+            its opacity changes between the hero and scrolled states. */}
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-0 -z-10 transition-opacity duration-500"
-          style={{
-            opacity: scrolled ? 1 : 0,
-            background:
-              'linear-gradient(to bottom, rgb(10,8,6) 0%, rgb(10,8,6) calc(100% - 0.75rem), rgba(10,8,6,0) 100%)',
-          }}
+          className="glass-nav pointer-events-none absolute inset-0 -z-10 transition-opacity duration-500"
+          style={{ opacity: scrolled ? 1 : 0 }}
         />
         <div className="container-luxury">
           <div className="flex items-center justify-between bg-transparent px-4 py-[var(--hdr-row-py)] pr-2.5">
@@ -120,10 +120,10 @@ export function Navbar() {
                 <a
                   key={link.href}
                   href={link.href}
-                  className="group relative rounded-full px-4 py-2 text-sm font-medium text-luxury-black/80 transition-colors hover:text-luxury-black dark:text-cream/75 dark:hover:text-cream"
+                  className="group relative rounded-full px-4 py-2 text-sm font-medium text-luxury-black/80 transition-colors hover:text-luxury-black active:text-saffron dark:text-cream/80 dark:hover:text-cream"
                 >
                   <span>{link.label}</span>
-                  <span className="pointer-events-none absolute inset-x-4 -bottom-0.5 h-px origin-left scale-x-0 bg-current transition-transform duration-500 group-hover:scale-x-100" />
+                  <span className="pointer-events-none absolute inset-x-4 -bottom-0.5 h-px origin-left scale-x-0 bg-linear-to-r from-saffron to-gold transition-transform duration-500 group-hover:scale-x-100 group-focus-visible:scale-x-100" />
                 </a>
               ))}
             </nav>
@@ -152,7 +152,7 @@ export function Navbar() {
                 ref={triggerRef}
                 type="button"
                 onClick={() => setOpen((v) => !v)}
-                className="grid h-11 w-11 place-items-center rounded-full border border-luxury-black/10 bg-white/60 backdrop-blur-md dark:border-white/10 dark:bg-white/5 cinema:hidden"
+                className="glass-control glass-press grid h-11 w-11 place-items-center rounded-full text-cream cinema:hidden"
                 aria-label={open ? 'Close menu' : 'Open menu'}
                 aria-expanded={open}
                 aria-controls={drawerId}
@@ -276,7 +276,7 @@ function MobileDrawer({ id, links, onClose, onDismiss }) {
         aria-label="Close menu"
         onClick={onDismiss}
         tabIndex={-1}
-        className="absolute inset-0 bg-luxury-black/40 backdrop-blur-[2px]"
+        className="absolute inset-0 bg-[rgb(6_4_3/0.62)]"
       />
 
       <motion.aside
@@ -289,7 +289,7 @@ function MobileDrawer({ id, links, onClose, onDismiss }) {
         animate={{ y: 0, opacity: 1 }}
         exit={{ y: -20, opacity: 0 }}
         transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-        className="absolute inset-x-3 top-[calc(env(safe-area-inset-top,0px)+5rem)] flex flex-col overflow-hidden rounded-[2rem] border border-white/10 bg-luxury-black/95 text-cream shadow-[0_40px_100px_-20px_rgba(0,0,0,0.7)] backdrop-blur-xl"
+        className="glass-modal absolute inset-x-3 top-[calc(env(safe-area-inset-top,0px)+5rem)] flex flex-col overflow-hidden rounded-[2rem] text-cream"
         style={{
           maxHeight:
             'calc(100svh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 6rem)',
@@ -311,10 +311,10 @@ function MobileDrawer({ id, links, onClose, onDismiss }) {
                 <a
                   href={link.href}
                   onClick={() => focusSection(link.href)}
-                  className="flex items-center justify-between rounded-2xl px-3 py-3 text-2xl font-extrabold tracking-tight text-cream active:bg-white/8"
+                  className="group flex items-center justify-between rounded-2xl px-3 py-3 text-2xl font-extrabold tracking-tight text-cream transition-colors hover:bg-white/[0.04] active:bg-[rgb(229_154_46/0.1)]"
                 >
                   <span>{link.label}</span>
-                  <span aria-hidden className="text-cream/40 text-base">
+                  <span aria-hidden className="text-base text-cream/45 transition-colors group-hover:text-saffron group-active:text-saffron">
                     ↗
                   </span>
                 </a>
@@ -328,7 +328,7 @@ function MobileDrawer({ id, links, onClose, onDismiss }) {
               <a
                 href={telLink}
                 onClick={onDismiss}
-                className="flex flex-col items-center justify-center gap-1 rounded-2xl border border-white/10 bg-white/[0.03] py-4 text-cream active:bg-white/8"
+                className="glass-panel glass-press flex flex-col items-center justify-center gap-1 rounded-2xl py-4 text-cream"
                 aria-label={`Call ${site.branch.phoneDisplay}`}
               >
                 <Phone size={18} className="text-saffron" />
@@ -341,7 +341,7 @@ function MobileDrawer({ id, links, onClose, onDismiss }) {
                 target="_blank"
                 rel="noreferrer"
                 onClick={onDismiss}
-                className="flex flex-col items-center justify-center gap-1 rounded-2xl border border-white/10 bg-white/[0.03] py-4 text-cream active:bg-white/8"
+                className="glass-panel glass-press flex flex-col items-center justify-center gap-1 rounded-2xl py-4 text-cream"
                 aria-label="WhatsApp Ismail Biryani"
               >
                 <MessageCircle size={18} className="text-[#25D366]" />
@@ -354,7 +354,7 @@ function MobileDrawer({ id, links, onClose, onDismiss }) {
                 target="_blank"
                 rel="noreferrer"
                 onClick={onDismiss}
-                className="flex flex-col items-center justify-center gap-1 rounded-2xl border border-white/10 bg-white/[0.03] py-4 text-cream active:bg-white/8"
+                className="glass-panel glass-press flex flex-col items-center justify-center gap-1 rounded-2xl py-4 text-cream"
                 aria-label="Open in Google Maps"
               >
                 <MapPin size={18} className="text-saffron" />
@@ -366,7 +366,7 @@ function MobileDrawer({ id, links, onClose, onDismiss }) {
           </div>
         </div>
 
-        <div className="border-t border-white/10 bg-luxury-black/95 px-5 py-4">
+        <div className="border-t border-[color:var(--glass-edge)] bg-black/25 px-5 py-4">
           <Button asChild variant="gold" size="md" className="w-full">
             <a href="#contact" onClick={() => focusSection('#contact')}>
               <Phone size={14} /> Reserve a table

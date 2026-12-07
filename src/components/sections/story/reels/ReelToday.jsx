@@ -291,7 +291,7 @@ function MobileReelToday({ chapter, active, index, total }) {
         {/* Live stats - inline row */}
         <motion.div
           {...reveal(0.12)}
-          className="rounded-xl border border-white/10 bg-black/40 p-3 backdrop-blur-md"
+          className="rounded-xl border border-white/10 bg-black/55 p-3"
         >
           <div className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.28em] text-[color:var(--reel-accent)]">
             <span className="relative flex h-2 w-2">

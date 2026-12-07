@@ -19,9 +19,9 @@ import rotiPicImg from './opt/roti-960.webp'
 import fryPicImg from './opt/fry-960.webp'
 import nizamiPicImg from './opt/nizami-1600.webp'
 import premiumPicImg from './opt/premium-1600.webp'
-import kachay640 from './opt/kachay-gosht-640.webp'
-import kachay960 from './opt/kachay-gosht-960.webp'
-import kachay1280 from './opt/kachay-gosht-1280.webp'
+import mutton640 from './opt/mutton-dum-640.webp'
+import mutton960 from './opt/mutton-dum-960.webp'
+import mutton1280 from './opt/mutton-dum-1280.webp'
 import dumHandi640 from './opt/dum-handi-640.webp'
 import dumHandi960 from './opt/dum-handi-960.webp'
 // Genuine owner photographs (RC corrections): an iPhone photo of desserts
@@ -49,10 +49,13 @@ export const fryPic = fryPicImg
 export const nizamiPic = nizamiPicImg
 export const premiumPic = premiumPicImg
 
-// Verified licenses (CC0, Wikimedia Commons). Credited in src/data/credits.js.
-// Illustrations of the dish, not photographs of this kitchen's plates.
-export const muttonBiryaniPic = kachay960
-export const muttonBiryaniSrcSet = `${kachay640} 640w, ${kachay960} 960w, ${kachay1280} 1280w`
+// Verified licenses (Wikimedia Commons). Credited in src/data/credits.js.
+// Not photographs of this kitchen's plates.
+// Mutton dum biryani (final refinement): "Mutton biryani.JPG" by
+// Bhaskaranaidu, CC BY-SA 4.0. Replaces the earlier plate whose tomato
+// garnish read as cherries.
+export const muttonBiryaniPic = mutton960
+export const muttonBiryaniSrcSet = `${mutton640} 640w, ${mutton960} 960w, ${mutton1280} 1280w`
 export const dumHandiPic = dumHandi960
 export const dumHandiSrcSet = `${dumHandi640} 640w, ${dumHandi960} 960w`
 export const dessertsPic = desserts1280

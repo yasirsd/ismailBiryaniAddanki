@@ -425,7 +425,7 @@ function MobileReelTomorrow({ chapter, active, index, total }) {
 
         {/* Boarding pass card */}
         <motion.div
-          className="mx-auto w-full max-w-[260px] rounded-lg border-2 border-dashed border-[color:var(--reel-accent)]/70 bg-[color:var(--reel-accent-soft)] p-4 text-center backdrop-blur-md"
+          className="mx-auto w-full max-w-[260px] rounded-lg border-2 border-dashed border-[color:var(--reel-accent)]/70 bg-[color:var(--reel-accent-soft)] p-4 text-center"
           data-reveal=""
           style={{ rotate: '-2deg', '--rv-delay': '0.2s', '--rv-y': '1.5rem' }}
         >

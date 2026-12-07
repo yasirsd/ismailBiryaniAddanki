@@ -4,10 +4,9 @@ import Autoplay from 'embla-carousel-autoplay'
 import { ArrowLeft, ArrowRight, Quote, Star } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { SectionHeader } from '@/components/ui/SectionHeader'
-import { testimonials } from '@/data/testimonials'
 import { cn } from '@/lib/utils'
 
-export function Testimonials() {
+export function Testimonials({ items: testimonials }) {
   const [plugins] = useState(() => [
     Autoplay({ delay: 6500, stopOnMouseEnter: true, stopOnInteraction: false }),
   ])
@@ -75,7 +74,7 @@ export function Testimonials() {
               type="button"
               onClick={() => emblaApi?.scrollPrev()}
               aria-label="Previous testimonial"
-              className="grid h-12 w-12 place-items-center rounded-full border border-black/10 bg-white/70 backdrop-blur transition-colors hover:bg-white dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10"
+              className="grid h-12 w-12 place-items-center rounded-full border border-black/10 bg-white/70 transition-colors hover:bg-white dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10"
             >
               <ArrowLeft size={16} aria-hidden />
             </button>
@@ -83,7 +82,7 @@ export function Testimonials() {
               type="button"
               onClick={() => emblaApi?.scrollNext()}
               aria-label="Next testimonial"
-              className="grid h-12 w-12 place-items-center rounded-full border border-black/10 bg-white/70 backdrop-blur transition-colors hover:bg-white dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10"
+              className="grid h-12 w-12 place-items-center rounded-full border border-black/10 bg-white/70 transition-colors hover:bg-white dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10"
             >
               <ArrowRight size={16} aria-hidden />
             </button>
@@ -135,7 +134,7 @@ export function Testimonials() {
               type="button"
               onClick={() => emblaApi?.scrollPrev()}
               aria-label="Previous testimonial"
-              className="grid h-11 w-11 place-items-center rounded-full border border-black/10 bg-white/70 backdrop-blur transition-colors active:bg-white dark:border-white/10 dark:bg-white/5"
+              className="grid h-11 w-11 place-items-center rounded-full border border-black/10 bg-white/70 transition-colors active:bg-white dark:border-white/10 dark:bg-white/5"
             >
               <ArrowLeft size={16} aria-hidden />
             </button>
@@ -143,7 +142,7 @@ export function Testimonials() {
               type="button"
               onClick={() => emblaApi?.scrollNext()}
               aria-label="Next testimonial"
-              className="grid h-11 w-11 place-items-center rounded-full border border-black/10 bg-white/70 backdrop-blur transition-colors active:bg-white dark:border-white/10 dark:bg-white/5"
+              className="grid h-11 w-11 place-items-center rounded-full border border-black/10 bg-white/70 transition-colors active:bg-white dark:border-white/10 dark:bg-white/5"
             >
               <ArrowRight size={16} aria-hidden />
             </button>
@@ -176,7 +175,7 @@ function TestimonialCard({ t, active }) {
         opacity: active ? 1 : 0.75,
       }}
       transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-      className="relative flex h-full min-h-[320px] flex-col justify-between overflow-hidden rounded-[2rem] border border-black/5 bg-white/70 p-6 shadow-[0_30px_80px_-30px_rgba(17,17,17,0.15)] backdrop-blur-xl md:min-h-[380px] md:p-8 dark:border-white/10 dark:bg-white/[0.04]"
+      className="relative flex h-full min-h-[320px] flex-col justify-between overflow-hidden rounded-[2rem] border border-black/5 bg-white/70 p-6 shadow-[0_30px_80px_-30px_rgba(17,17,17,0.15)] md:min-h-[380px] md:p-8 dark:border-white/10 dark:bg-white/[0.04]"
     >
       <div>
         <Quote className="text-saffron/70" size={36} />
@@ -195,21 +194,23 @@ function TestimonialCard({ t, active }) {
             {t.role}
           </div>
         </div>
-        <div
-          className="flex gap-0.5 text-saffron"
-          role="img"
-          aria-label={`${t.rating} out of 5 stars`}
-        >
-          {Array.from({ length: t.rating }).map((_, i) => (
-            <Star
-              key={i}
-              size={13}
-              fill="currentColor"
-              strokeWidth={0}
-              aria-hidden
-            />
-          ))}
-        </div>
+        {t.rating ? (
+          <div
+            className="flex gap-0.5 text-saffron"
+            role="img"
+            aria-label={`${t.rating} out of 5 stars`}
+          >
+            {Array.from({ length: t.rating }).map((_, i) => (
+              <Star
+                key={i}
+                size={13}
+                fill="currentColor"
+                strokeWidth={0}
+                aria-hidden
+              />
+            ))}
+          </div>
+        ) : null}
       </div>
     </motion.article>
   )

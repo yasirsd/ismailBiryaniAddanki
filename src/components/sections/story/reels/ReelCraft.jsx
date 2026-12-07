@@ -173,7 +173,7 @@ function IngredientChip({ ing, active, idx }) {
         delay: 0.5 + idx * 0.08,
         ease: [0.16, 1, 0.3, 1],
       }}
-      className="group relative flex min-h-0 flex-col justify-between overflow-hidden rounded-2xl border border-[color:var(--reel-accent)]/20 bg-black/40 backdrop-blur-md transition-colors duration-500 hover:border-[color:var(--reel-accent)]/45 p-4 [@media(min-height:860px)]:p-5"
+      className="group relative flex min-h-0 flex-col justify-between overflow-hidden rounded-2xl border border-[color:var(--reel-accent)]/20 bg-black/40 backdrop-blur-md max-md:backdrop-blur-none transition-colors duration-500 hover:border-[color:var(--reel-accent)]/45 p-4 [@media(min-height:860px)]:p-5"
     >
       <div className="flex items-start justify-between">
         <div className="grid h-11 w-11 place-items-center rounded-xl bg-[color:var(--reel-accent-soft)] text-[color:var(--reel-accent)] transition-transform duration-700 group-hover:-rotate-6">
@@ -328,7 +328,7 @@ function MobileIngredientCard({ ing, order = 0 }) {
     <article
       role="listitem"
       {...reveal(0.08 * order, '1rem')}
-      className="relative overflow-hidden rounded-2xl border border-[color:var(--reel-accent)]/25 bg-black/40 p-3 backdrop-blur-md"
+      className="relative overflow-hidden rounded-2xl border border-[color:var(--reel-accent)]/25 bg-black/40 p-3 backdrop-blur-md max-md:backdrop-blur-none"
     >
       <div className="flex items-center gap-2.5">
         <div className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[color:var(--reel-accent-soft)] text-[color:var(--reel-accent)]">

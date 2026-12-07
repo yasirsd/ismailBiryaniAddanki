@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { motion } from 'framer-motion'
 import { ArrowUpRight, MapPin, MessageCircle, Phone } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { site } from '@/data/site'
@@ -48,7 +49,11 @@ const STATE_COLOR = {
  * important business info (are they open, how to reach them, where they
  * are) is always visible without hiding behind desktop-only chrome.
  */
-export function OpenNowCard({ className, variant = 'full' }) {
+// `fade` (optional motion value) is the hero's scroll fade. It is applied to
+// the card itself, never to an ancestor: an ancestor with an opacity
+// animation becomes the card's backdrop root, and the glass blur then sees
+// nothing of the hero image behind it (measured: blur had no effect).
+export function OpenNowCard({ className, variant = 'full', fade }) {
   const [now, setNow] = useState(() => new Date())
 
   useEffect(() => {
@@ -92,6 +97,7 @@ export function OpenNowCard({ className, variant = 'full' }) {
     return (
       <CompactStatus
         className={className}
+        fade={fade}
         status={status}
         statusLabel={statusLabel}
         todayRange={todayRange}
@@ -103,15 +109,13 @@ export function OpenNowCard({ className, variant = 'full' }) {
   }
 
   return (
-    <aside
+    <motion.aside
       aria-label="Restaurant open status and contact"
-      // Hours, phone and directions are essential. A CSS entrance starts
-      // with the first style pass and cannot stall behind startup work;
-      // the framer version waited 0.9s and finished near 2s.
-      style={{ rotate: '-0.6deg', '--enter-delay': '0.5s' }}
+      // The CSS entrance (enter-rise) runs on the wrapper in Hero, so this
+      // element's opacity belongs to the scroll fade alone.
+      style={{ rotate: '-0.6deg', opacity: fade }}
       className={cn(
-        'enter-rise relative w-full max-w-[420px] overflow-hidden rounded-[28px] border border-white/12 bg-white/[0.045] p-7 backdrop-blur-xl shadow-[0_40px_120px_-40px_rgba(0,0,0,0.9)] md:p-8',
-        'ring-1 ring-inset ring-white/5',
+        'glass-card relative w-full max-w-[420px] overflow-hidden rounded-[28px] p-7 md:p-8',
         className
       )}
     >
@@ -247,7 +251,7 @@ export function OpenNowCard({ className, variant = 'full' }) {
           Chat on WhatsApp
         </a>
       </div>
-    </aside>
+    </motion.aside>
   )
 }
 
@@ -267,6 +271,7 @@ function IconChip({ children }) {
  * ----------------------------------------------------------------- */
 function CompactStatus({
   className,
+  fade,
   status,
   statusLabel,
   todayRange,
@@ -275,12 +280,11 @@ function CompactStatus({
   telLink,
 }) {
   return (
-    <aside
+    <motion.aside
       aria-label="Restaurant open status and contact"
-      style={{ '--enter-delay': '0.45s' }}
+      style={{ opacity: fade }}
       className={cn(
-        'enter-rise relative w-full overflow-hidden rounded-3xl border border-white/12 bg-white/[0.045] p-5 backdrop-blur-xl shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)]',
-        'ring-1 ring-inset ring-white/5',
+        'glass-card relative w-full overflow-hidden rounded-3xl p-5',
         className
       )}
     >
@@ -357,6 +361,6 @@ function CompactStatus({
           </span>
         </a>
       </div>
-    </aside>
+    </motion.aside>
   )
 }

@@ -106,10 +106,12 @@ export const dumStages = [
     body:
       'Set down at the table, like family.',
     // R7: was an Unsplash photograph (see the R7 image audit) of a platter garnished with glace
-    // cherries, which this kitchen does not use. Replaced with a CC0
-    // Commons photograph of Hyderabadi kachay gosht (mutton) dum biryani.
+    // cherries, which this kitchen does not use. Final refinement: now a
+    // CC BY-SA 4.0 Commons photograph of Hyderabad mutton biryani (the
+    // previous replacement's tomato garnish still read as cherries).
     image: muttonBiryaniPic,
     srcSet: muttonBiryaniSrcSet,
-    objectPosition: '50% 52%',
+    // Portrait crops: keep the mutton pieces (right of centre) in frame.
+    objectPosition: '64% 35%',
   },
 ]

@@ -59,7 +59,6 @@ export function ReelAddanki({ chapter, active, index, total, mobile = false }) {
                 <MapPin size={12} className="text-[color:var(--reel-accent)]" />
                 Addanki · AP
               </div>
-              <span className="ai-label absolute bottom-4 right-4 z-20">AI-generated illustration</span>
             </div>
 
             <div className="p-4">
@@ -67,7 +66,7 @@ export function ReelAddanki({ chapter, active, index, total, mobile = false }) {
               initial={{ opacity: 0, y: 30 }}
               animate={active ? { opacity: 1, y: 0 } : { opacity: 0, y: 30 }}
               transition={{ duration: 1, delay: 0.55, ease: [0.16, 1, 0.3, 1] }}
-              className="rounded-2xl border border-white/10 bg-black/55 p-5 backdrop-blur-md"
+              className="rounded-2xl border border-white/10 bg-black/55 p-5 backdrop-blur-md max-md:backdrop-blur-none"
             >
               <div className="flex items-center gap-3">
                 <div className="h-12 w-12 shrink-0 overflow-hidden rounded-full ring-2 ring-[color:var(--reel-accent)]/60 ring-offset-2 ring-offset-black/60">
@@ -85,7 +84,6 @@ export function ReelAddanki({ chapter, active, index, total, mobile = false }) {
                   <div className="text-base font-extrabold leading-tight text-cream">
                     Syed Vaseem Akram
                   </div>
-                  <div className="mt-0.5 text-[10px] text-cream/60">AI-generated portrait</div>
                 </div>
               </div>
               <p className="mt-3 text-[13px] italic leading-relaxed text-cream/75">
@@ -216,13 +214,12 @@ function MobileReelAddanki({ chapter, active, index, total }) {
                 <MapPin size={10} className="text-[color:var(--reel-accent)]" />
                 Addanki · AP
               </div>
-              <span className="ai-label absolute bottom-3 right-3 z-20 text-[9px]">AI-generated illustration</span>
             </div>
 
             <div className="p-3">
             <motion.div
               {...reveal(0.3, '1.25rem')}
-              className="rounded-xl border border-white/12 bg-black/60 p-3 backdrop-blur-md"
+              className="rounded-xl border border-white/12 bg-black/70 p-3"
             >
               <div className="flex items-center gap-2.5">
                 <div className="h-10 w-10 shrink-0 overflow-hidden rounded-full ring-2 ring-[color:var(--reel-accent)]/60">
@@ -240,7 +237,6 @@ function MobileReelAddanki({ chapter, active, index, total }) {
                   <div className="text-sm font-extrabold leading-tight text-cream">
                     Syed Vaseem Akram
                   </div>
-                  <div className="mt-0.5 text-[10px] text-cream/60">AI-generated portrait</div>
                 </div>
               </div>
             </motion.div>

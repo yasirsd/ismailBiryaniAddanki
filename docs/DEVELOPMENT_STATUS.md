@@ -2,6 +2,37 @@
 
 Resume from this file. Final production acceptance is still pending.
 
+## Final premium refinement (Dec 7) — committed and merged into `main` locally, NOT pushed or deployed
+
+- Feature commit on `feat/final-premium-experience` on top of `24eb74c` ("feat: refine premium glass UI and final imagery polish"), merged into local `main` with `--no-ff`. Not pushed, not deployed. Production still serves `55ed226`; `origin/main` is unchanged.
+- Build `index-Cfng1EeX.js` (CSS `index-Q5SOb26R.css`). The intermediate review build `CMeFotdU` is frozen at `Claude Restoration Archive/builds/K-final-CMeFotdU`.
+- **Visible image labels removed (owner direction):**
+  - Removed: the "AI-generated", "Illustration" and "Artwork" badges; the hero AI note; the "artistic interpretation/rendering" caption wording; the footer disclosure line; and the menu note "Photographs illustrate each dish…". No public disclaimer replaces them.
+  - Kept: alt text (screen readers still hear "AI-generated illustration of…" for the AI images), the licence credits (CC BY-SA requires them), and the provenance records (`src/data/gallery.js` `kind`, the R7 corrections report).
+- **Mutton Dum (4 Pcs.) Biryani photo replaced:**
+  - The CC0 "Hyderabadi Kachay Gosht Ki Biryani" plate, whose tomato slices read as cherries, is removed.
+  - New photo: "Mutton biryani.JPG" by Bhaskaranaidu (Wikimedia Commons, CC BY-SA 4.0, described as Hyderabad mutton biryani). Cropped (wall socket removed), slight contrast/colour adjustment, 640/960/1280 WebP. Credited in the footer.
+  - It appears in the menu (phone and desktop) and in the craft stage "The plate" (crop `64% 35%`).
+- **Glass refinement:**
+  - Edge lighting is drawn with box-shadow only: a specular top rim, side hairlines, a warm under-edge, and contact plus ambient shadows.
+  - Hierarchy: strong surfaces (hero card, sheets) vs light surfaces (controls, panels).
+  - Backdrop: more saturation with a moderate blur and a slight brightness drop.
+  - Phone menu chips share the rim language; the selected chip has a soft lift.
+  - Lightbox overlay is now 0.975 opaque.
+  - The phone header stays opaque.
+- **Hero card blur fixed:**
+  - Before: the hero's scroll fade (an opacity animation on the content grid) made the grid the cards' backdrop root, so their blur saw none of the hero image. Measured: blur on and blur off were identical.
+  - Fix: the fade now runs on the text column and on each card itself, and the entrance animation moved to the card wrappers.
+  - After: the cards now frost the image (edge energy behind the card 8.7 → 0.6).
+- Gates: unit 11/11, lint clean, build clean, `git diff --check` clean, `npm audit` 0/0, browser suite 112/112.
+  - Run it with `PREVIEW_URL=http://127.0.0.1:4183/`. The default port 4191 currently serves an old archived build.
+  - Label checks are rewritten to require no visible source labels or disclosure. The image audit now requires the new photograph and its credit, and that the old plate is absent.
+- Performance against `CMeFotdU`, interleaved medians (`Claude Restoration Archive/final/perf2/`):
+  - Phone fast (5 trials): FCP 1412 → 1424 ms, LCP 1748 → 1748 ms, CLS 0, transfer identical, fling p95 16.8 ms on both.
+  - Phone throttled (3 trials): FCP and LCP slightly lower. Scripted-scroll p95 83 → 117 ms; small sample, high variance.
+  - Desktop (3 trials): within variance.
+- **Owner blockers are unchanged:** opening hours (10:45 PM vs 11:00 PM); the claims register; image permissions and the proprietor's consent to the AI portrait; testimonials need a verified source. **Physical-device tests not run.**
+
 ## R7 development checkpoint (Dec 7) — local commit only, NOT pushed or deployed
 
 - Local commit on `feat/final-premium-experience` ("feat: refine premium restaurant experience and release readiness"). Not pushed, not merged, not deployed. Production still serves `55ed226`.

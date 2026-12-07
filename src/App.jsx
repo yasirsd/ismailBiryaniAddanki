@@ -14,7 +14,7 @@ import { BottomNav } from '@/components/layout/BottomNav'
 import { StructuredData } from '@/components/layout/StructuredData'
 import { Hero } from '@/components/sections/Hero'
 import { StoryScroll } from '@/components/sections/StoryScroll'
-import { testimonialsVerified } from '@/data/testimonials'
+import { testimonials, testimonialsVerified } from '@/data/testimonials'
 
 const Marquee = lazy(() =>
   import('@/components/sections/Marquee').then((m) => ({ default: m.Marquee }))
@@ -41,9 +41,15 @@ const Stats = lazy(() =>
 const Gallery = lazy(() =>
   import('@/components/sections/Gallery').then((m) => ({ default: m.Gallery }))
 )
+// Verified entries come from data/testimonials.js. Until there are any,
+// the QA path loads placeholder entries; they are a separate lazy chunk
+// that production visitors never request.
 const Testimonials = lazy(() =>
-  import('@/components/sections/Testimonials').then((m) => ({
-    default: m.Testimonials,
+  Promise.all([
+    import('@/components/sections/Testimonials'),
+    testimonialsVerified ? null : import('@/data/testimonials.qa'),
+  ]).then(([m, qa]) => ({
+    default: () => <m.Testimonials items={qa ? qa.qaTestimonials : testimonials} />,
   }))
 )
 const FAQ = lazy(() =>

@@ -787,8 +787,12 @@ async function main() {
   await open(URL + '?r7gallery=1#gallery')
   for (let i = 0; i < 30; i++) { if (await evalPage(`document.querySelectorAll('#gallery .gallery-tile').length === 8`)) break; await delay(200) }
   await delay(1500)
-  const tiles = await evalPage(`[...document.querySelectorAll('#gallery .gallery-tile')].map((t) => ({ kind: (t.querySelector('.gallery-kind') || {}).textContent, ok: t.querySelector('img').complete && t.querySelector('img').naturalWidth > 0 }))`)
-  check('gallery frames are labelled and load', tiles?.length === 8 && tiles.every((t) => /^(Ismail Biryani|Illustration|AI-generated illustration)$/.test(t.kind) && t.ok), JSON.stringify(tiles))
+  // Final refinement: frames carry a plain caption of their subject and no
+  // image-source badge or source wording in the caption (owner direction).
+  // Alt text stays specific for screen readers.
+  const tiles = await evalPage(`[...document.querySelectorAll('#gallery .gallery-tile')].map((t) => ({ caption: (t.querySelector('figcaption') || {}).textContent?.trim() || '', badge: !!t.querySelector('.gallery-kind, .ai-label'), alt: t.querySelector('img').alt, ok: t.querySelector('img').complete && t.querySelector('img').naturalWidth > 0 }))`)
+  const artistic = (tiles || []).filter((t) => /^AI-generated/.test(t.alt))
+  check('gallery frames are captioned, unbadged and load', tiles?.length === 8 && tiles.every((t) => t.caption.length > 3 && !t.badge && !/^(Illustration|AI-generated|Artwork)/i.test(t.caption) && t.ok) && artistic.length === 2 && tiles.every((t) => !/artistic|illustrat|AI-generated|rendering|interpretation/i.test(t.caption)), JSON.stringify(tiles?.map((t) => ({ c: t.caption, badge: t.badge, ok: t.ok }))))
   await evalPage(`document.querySelectorAll('#gallery .gallery-open')[1].focus()`)
   await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', text: '\r', windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13 })
   await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13 })
@@ -804,16 +808,18 @@ async function main() {
   const lbAfter = await evalPage(`({ open: !!document.querySelector('[role="dialog"][aria-modal="true"]'), focus: document.activeElement?.getAttribute('aria-label') || '', overflow: document.documentElement.style.overflow })`)
   check('gallery lightbox keyboard', lb?.focusInside === true && /2 of 8/.test(lb.label) && /3 of 8/.test(lbNext) && lbAfter?.open === false && /^View larger/.test(lbAfter.focus) && lbAfter.overflow === '', JSON.stringify({ lb, lbNext, lbAfter }))
 
-  // The cherry-garnished platter is gone; Stage 4 shows the mutton biryani.
+  // The cherry-garnished platter is gone; Stage 4 shows the mutton biryani
+  // (final refinement: the Hyderabad mutton biryani photograph, credited;
+  // the earlier kachay gosht plate, whose tomatoes read as cherries, is gone).
   await view(390, 844, true)
   await open(URL + '?r7images=1')
   await mountAll(844)
   const imageAudit = await evalPage(`(() => {
     const html = document.documentElement.outerHTML
     const srcs = [...document.querySelectorAll('img')].map((i) => i.currentSrc || i.src)
-    return { cherry: html.includes('1633945274405'), salad: html.includes('1543353071'), stage4: srcs.some((s) => /kachay-gosht/.test(s)), credits: /Miansari66/.test((document.querySelector('details.footer-credits') || {}).textContent || '') }
+    return { cherry: html.includes('1633945274405'), salad: html.includes('1543353071'), stage4: srcs.some((s) => /mutton-dum-/.test(s)), oldPlate: html.includes('kachay-gosht'), credits: /Bhaskaranaidu/.test((document.querySelector('details.footer-credits') || {}).textContent || '') }
   })()`)
-  check('stage 4 and image audit', imageAudit && !imageAudit.cherry && !imageAudit.salad && imageAudit.stage4 && imageAudit.credits, JSON.stringify(imageAudit))
+  check('stage 4 and image audit', imageAudit && !imageAudit.cherry && !imageAudit.salad && imageAudit.stage4 && !imageAudit.oldPlate && imageAudit.credits, JSON.stringify(imageAudit))
 
   // A jump straight to the page end mounts the lower sections.
   await open(URL + '?r7jump=' + Date.now())
@@ -843,18 +849,35 @@ async function main() {
   const rcPhone = await evalPage(`(() => {
     const contrast = ${CONTRAST}
     const shown = (el) => { for (let e = el; e && e !== document.body; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') return false } return true }
-    const pills = (i) => [...document.querySelectorAll('[data-mobile-reel][data-index="' + i + '"] .ai-label')].filter(shown).map((p) => p.textContent.trim())
-    const heroNote = [...document.querySelectorAll('section[aria-label^="Ismail Biryani"] p')].some((p) => /AI-generated illustrations/.test(p.textContent))
+    // Image-source labels are gone from the visible page (final refinement,
+    // owner direction): no badge element, no visible text naming an image as
+    // AI-generated, an illustration, artwork or an artistic interpretation,
+    // rendering or representation, and no footer disclosure line.
+    const badgeEls = document.querySelectorAll('.ai-label, .gallery-kind').length
+    const badgeText = []
+    const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+    while (tw.nextNode()) { const s = tw.currentNode.textContent.trim(); if ((/^(Illustration|Artwork)$/i.test(s) || /AI-generated|artistic (interpretation|rendering|representation)|for illustrative purposes|photographs illustrate/i.test(s)) && shown(tw.currentNode.parentElement)) badgeText.push(s) }
     const aiImgs = [...document.querySelectorAll('img')].filter((i) => /(branch|founder|proprietor|hotel-ismail)/i.test(i.currentSrc || i.src) && i.alt !== '').map((i) => i.alt)
     const captions = [...document.querySelectorAll('[data-mobile-reel][data-index="4"] .tile-caption')].map((c) => ({ t: c.textContent.trim(), c: contrast(c) }))
+    const ch1Caption = [...document.querySelectorAll('[data-mobile-reel][data-index="0"] .font-serif')].filter(shown).map((e) => e.textContent.trim()).join(' | ')
+    const disclosure = !!document.querySelector('[data-image-disclosure]')
     return {
-      heroNote, ch1: pills(0), ch3: pills(2), aiAltsOk: aiImgs.length > 0 && aiImgs.every((a) => /^AI-generated/.test(a)),
-      galleryAi: [...document.querySelectorAll('#gallery .gallery-kind.is-ai')].map((k) => k.textContent.trim()),
+      badgeEls, badgeText, ch1Caption, disclosure, aiAltsOk: aiImgs.length > 0 && aiImgs.every((a) => /^AI-generated/.test(a)),
       captions,
       testimonials: { section: !!document.querySelector('section[aria-label="Guest testimonials"]'), dots: document.querySelectorAll('button[aria-label^="Go to testimonial"]').length, stars: document.querySelectorAll('[aria-label$="out of 5 stars"]').length },
     }
   })()`)
-  check('AI-generated images are labelled on the phone', rcPhone?.heroNote === true && rcPhone.ch1.includes('AI-generated illustration') && rcPhone.ch3.includes('AI-generated illustration') && rcPhone.aiAltsOk === true && rcPhone.galleryAi.length === 2 && rcPhone.galleryAi.every((t) => t === 'AI-generated illustration'), JSON.stringify(rcPhone && { heroNote: rcPhone.heroNote, ch1: rcPhone.ch1, ch3: rcPhone.ch3, alts: rcPhone.aiAltsOk, gallery: rcPhone.galleryAi }))
+  check('no visible image-source labels or disclosure; captions and alt text kept', rcPhone && rcPhone.badgeEls === 0 && rcPhone.badgeText.length === 0 && /Ongole, 2005/.test(rcPhone.ch1Caption) && !/artistic/i.test(rcPhone.ch1Caption) && rcPhone.aiAltsOk === true && rcPhone.disclosure === false, JSON.stringify(rcPhone && { badgeEls: rcPhone.badgeEls, badgeText: rcPhone.badgeText, ch1: rcPhone.ch1Caption, alts: rcPhone.aiAltsOk, disclosure: rcPhone.disclosure }))
+  // The unverified reviews are not shipped: nothing a visitor downloads
+  // on a full visit contains their names or quotes.
+  const shipped = (await send('Runtime.evaluate', { awaitPromise: true, returnByValue: true, expression: `(async () => {
+    const urls = [...new Set(performance.getEntriesByType('resource').map((e) => e.name).filter((u) => u.split('?')[0].endsWith('.js')))]
+    const hits = []
+    const names = ['Farheen', 'Aditya R.', 'Zoya K.', 'Ravi Teja', 'grandmother']
+    for (const u of urls) { const t = await fetch(u).then((r) => r.text()); if (names.some((n) => t.includes(n))) hits.push(u.split('/').pop()) }
+    return { scripts: urls.length, hits, qaChunk: urls.some((u) => u.includes('qa-fixture')) }
+  })()` })).result?.value
+  check('visitors receive no unverified testimonial data', shipped && shipped.scripts >= 5 && shipped.hits.length === 0 && shipped.qaChunk === false, JSON.stringify(shipped))
   check('chapter 5 tile captions have a readable backing', rcPhone?.captions?.length >= 4 && rcPhone.captions.some((c) => /Veg/.test(c.t)) && rcPhone.captions.every((c) => c.c >= 4.5), JSON.stringify(rcPhone?.captions))
   check('unverified testimonials stay hidden', rcPhone?.testimonials && !rcPhone.testimonials.section && rcPhone.testimonials.dots === 0 && rcPhone.testimonials.stars === 0, JSON.stringify(rcPhone?.testimonials))
 
@@ -897,7 +920,7 @@ async function main() {
     const rail = document.querySelector('[data-rail]'); if (!rail) return null
     const panel = rail.querySelector('.rail-panel'), label = rail.querySelector('button[aria-current="step"] .rail-label')
     if (!label) return { noActive: true }
-    return { between: rail.hasAttribute('data-between'), panelBg: getComputedStyle(panel).backgroundColor, labelOpacity: +getComputedStyle(label).opacity, labelWidth: Math.round(label.getBoundingClientRect().width), y: Math.round(scrollY) }
+    return { between: rail.hasAttribute('data-between'), panelBg: getComputedStyle(panel).backgroundColor, panelImg: getComputedStyle(panel).backgroundImage, labelOpacity: +getComputedStyle(label).opacity, labelWidth: Math.round(label.getBoundingClientRect().width), y: Math.round(scrollY) }
   })()`
   await evalPage(`document.querySelector('button[aria-label^="Chapter 2:"]').click()`)
   await delay(2800)
@@ -913,9 +936,12 @@ async function main() {
   await evalPage(`document.querySelector('button[aria-label^="Chapter 3:"]').focus({ preventScroll: true })`)
   await delay(600)
   const railFocus = await evalPage(RAIL)
-  const transparent = (c) => c === 'transparent' || /rgba\([^)]*,\s*0\)$/.test(c || '')
-  check('chapter rail shows its labels at a chapter', railAt && !railAt.between && railAt.labelOpacity > 0.9 && railAt.labelWidth > 20 && !transparent(railAt.panelBg), JSON.stringify(railAt))
-  check('chapter rail shrinks to dots between chapters', railMid?.between === true && transparent(railMid.panelBg) && railMid.labelOpacity < 0.05 && railMid.labelWidth <= 1 && railHeld?.y === railMid.y, JSON.stringify({ railMid, heldY: railHeld?.y }))
+  // The panel may paint with a colour or (glass surfaces) a gradient image;
+  // it counts as transparent only when both are empty.
+  const clearColor = (c) => c === 'transparent' || /rgba\([^)]*,\s*0\)$/.test(c || '')
+  const transparent = (c, img = 'none') => clearColor(c) && (!img || img === 'none')
+  check('chapter rail shows its labels at a chapter', railAt && !railAt.between && railAt.labelOpacity > 0.9 && railAt.labelWidth > 20 && !transparent(railAt.panelBg, railAt.panelImg), JSON.stringify(railAt))
+  check('chapter rail shrinks to dots between chapters', railMid?.between === true && transparent(railMid.panelBg, railMid.panelImg) && railMid.labelOpacity < 0.05 && railMid.labelWidth <= 1 && railHeld?.y === railMid.y, JSON.stringify({ railMid, heldY: railHeld?.y }))
   check('chapter rail labels return with keyboard focus', railFocus && railFocus.labelOpacity > 0.9 && railFocus.labelWidth > 20 && railFocus.y === railMid?.y, JSON.stringify(railFocus))
 
   // Desktop header: "Request a table" leads to the enquiry form, which
@@ -951,6 +977,61 @@ async function main() {
     return { eyebrows, nums }
   })()`)
   check('menu index text meets 4.5:1', menuIdx?.eyebrows?.length >= 2 && menuIdx.nums.length >= 6 && [...menuIdx.eyebrows, ...menuIdx.nums].every((x) => x.c >= 4.5), JSON.stringify(menuIdx))
+
+  // ---------------------------------------------------------------
+  // Final refinement: phone menu rail scrolls freely (no snap-back) and
+  // a selected chip is brought into view inside the rail only; glass
+  // surfaces follow the shared system without nested or page-wide blur.
+  // ---------------------------------------------------------------
+  await view(390, 844, true)
+  await open(URL + '?finalrail=' + Date.now() + '#menu')
+  for (let i = 0; i < 30; i++) { if (await evalPage(`!!document.querySelector('#menu .menu-dish')`)) break; await delay(200) }
+  await delay(900)
+  const railGeo = await evalPage(`(() => { const r = document.querySelector('#menu .menu-cats-rail'); const q = r.getBoundingClientRect(); return { y: Math.round(q.top + q.height / 2), max: r.scrollWidth - r.clientWidth, snap: getComputedStyle(r).scrollSnapType } })()`)
+  const railSteps = []
+  for (let k = 0; k < 3; k++) {
+    const x0 = 330
+    await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x0, y: railGeo.y }] })
+    for (let i = 1; i <= 8; i++) { await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x0 - i * 11, y: railGeo.y }] }); await delay(16) }
+    await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await delay(700)
+    railSteps.push(await evalPage(`Math.round(document.querySelector('#menu .menu-cats-rail').scrollLeft)`))
+  }
+  const advancing = railSteps.every((v, i) => v > (i ? railSteps[i - 1] : 0) + 40)
+  const railTap = (await send('Runtime.evaluate', { awaitPromise: true, returnByValue: true, expression: `(async () => {
+    const rail = document.querySelector('#menu .menu-cats-rail')
+    rail.scrollLeft = 0
+    await new Promise((r) => setTimeout(r, 200))
+    const y = scrollY
+    const chip = [...rail.querySelectorAll('.menu-cat')].pop()
+    chip.click()
+    await new Promise((r) => setTimeout(r, 1000))
+    const c = chip.getBoundingClientRect(), q = rail.getBoundingClientRect()
+    return { pressed: chip.getAttribute('aria-pressed'), clear: c.left >= q.left + 16 && c.right <= q.right - 16, dy: Math.round(scrollY - y), wide: document.documentElement.scrollWidth - document.documentElement.clientWidth }
+  })()` })).result?.value
+  check('phone menu rail scrolls freely and reveals the selected chip', railGeo.snap === 'none' && advancing && railTap?.pressed === 'true' && railTap.clear && railTap.dy === 0 && railTap.wide <= 1, JSON.stringify({ snap: railGeo.snap, railSteps, max: railGeo.max, railTap }))
+
+  const GLASS = `(() => {
+    const all = [...document.querySelectorAll('body *')]
+    const filtered = all.filter((e) => { const cs = getComputedStyle(e); const f = cs.backdropFilter || cs.webkitBackdropFilter; return f && f !== 'none' && e.getBoundingClientRect().width > 0 })
+    const nested = filtered.filter((e) => filtered.some((o) => o !== e && o.contains(e))).length
+    const big = filtered.filter((e) => { const r = e.getBoundingClientRect(); return r.width * r.height > innerWidth * innerHeight * 0.25 }).length
+    const nav = document.querySelector('header .glass-nav'); const ncs = nav && getComputedStyle(nav)
+    return { filtered: filtered.length, nested, big, navBlur: ncs ? (ncs.backdropFilter || ncs.webkitBackdropFilter || 'none') : 'missing', navOpacity: ncs ? +ncs.opacity : -1, cards: document.querySelectorAll('.glass-card').length, bottomGlass: !!document.querySelector('nav[aria-label="Primary mobile actions"] .glass-control') }
+  })()`
+  await view(390, 844, true)
+  await open(URL + '?finalglass=' + Date.now())
+  await mountAll(844)
+  await evalPage(`scrollTo(0, document.querySelector('[data-mobile-reel][data-index="3"]').getBoundingClientRect().top + scrollY - 80)`)
+  await delay(1500)
+  const glassPhone = await evalPage(GLASS)
+  check('phone glass: no nested or page-sized blur, opaque header', glassPhone && glassPhone.nested === 0 && glassPhone.big === 0 && glassPhone.filtered <= 14 && glassPhone.navBlur === 'none' && glassPhone.navOpacity === 1 && glassPhone.cards >= 1 && glassPhone.bottomGlass, JSON.stringify(glassPhone))
+  await view(1440, 900, false)
+  await open(URL + '?finalglassdesk=' + Date.now())
+  await evalPage('scrollTo(0, 1200)')
+  await delay(1200)
+  const glassDesk = await evalPage(GLASS)
+  check('desktop glass: blurred header, no nested or page-sized blur', glassDesk && glassDesk.nested === 0 && glassDesk.big === 0 && /blur/.test(glassDesk.navBlur) && glassDesk.navOpacity === 1, JSON.stringify(glassDesk))
 
   // REGRESSION_OUT chooses where the result goes. The default folder
   // holds the preserved Phase 6A failure record, so a run elsewhere

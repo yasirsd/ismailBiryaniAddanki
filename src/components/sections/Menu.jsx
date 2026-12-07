@@ -134,13 +134,14 @@ export function Menu() {
 function CategoryNav({ active, onSelect }) {
   const railRef = useRef(null)
   // Keep the selected chip visible inside the rail only. scrollIntoView
-  // would also scroll the page, which is the jump this replaces.
+  // would also scroll the page, which is the jump this replaces. The
+  // rail moves only when the chip is not already clear of the faded
+  // edges, and never further than its own scroll range.
   useEffect(() => {
     const rail = railRef.current
     const chip = rail?.querySelector('[aria-pressed="true"]')
-    if (!rail || !chip || rail.scrollWidth <= rail.clientWidth) return
-    const left = chip.offsetLeft - (rail.clientWidth - chip.offsetWidth) / 2
-    rail.scrollTo({ left: Math.max(0, left), behavior: 'smooth' })
+    if (!rail || !chip) return
+    revealChip(rail, chip)
   }, [active])
 
   return (
@@ -153,6 +154,10 @@ function CategoryNav({ active, onSelect }) {
               key={cat.id}
               type="button"
               onClick={() => onSelect(cat.id)}
+              onFocus={(e) => {
+                // Keyboard: bring a focused chip out from under the edge fade.
+                if (e.currentTarget.matches(':focus-visible')) revealChip(railRef.current, e.currentTarget)
+              }}
               aria-pressed={on}
               aria-label={`Filter to ${cat.name}`}
               className={cn('menu-cat', on && 'is-active')}
@@ -170,6 +175,24 @@ function CategoryNav({ active, onSelect }) {
       </div>
     </nav>
   )
+}
+
+// Scrolls the category rail (only the rail) so a chip sits clear of the
+// faded edges. Does nothing when the chip is already clear, when the rail
+// does not scroll (the desktop index), or when the move would be tiny.
+function revealChip(rail, chip) {
+  if (!rail || !chip || rail.scrollWidth <= rail.clientWidth + 1) return
+  const fade = 40 // matches the rail's edge mask, about 2.5rem
+  const view0 = rail.scrollLeft + fade
+  const view1 = rail.scrollLeft + rail.clientWidth - fade
+  const c0 = chip.getBoundingClientRect().left - rail.getBoundingClientRect().left + rail.scrollLeft
+  const c1 = c0 + chip.offsetWidth
+  if (c0 >= view0 && c1 <= view1) return
+  const max = rail.scrollWidth - rail.clientWidth
+  const left = Math.min(max, Math.max(0, c0 - (rail.clientWidth - chip.offsetWidth) / 2))
+  if (Math.abs(left - rail.scrollLeft) < 2) return
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  rail.scrollTo({ left, behavior: reduce ? 'auto' : 'smooth' })
 }
 
 function DishImage({ dish, lead }) {
@@ -204,7 +227,6 @@ function MenuNote() {
   return (
     <p className="max-w-[40ch] text-sm leading-relaxed text-cream/50">
       A selection from the table menu. The full menu is at the restaurant.
-      Photographs illustrate each dish; not every one was taken in our kitchen.
     </p>
   )
 }

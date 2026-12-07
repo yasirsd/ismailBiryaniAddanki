@@ -119,13 +119,17 @@ export function Hero() {
       {/* Grain */}
       <div className="pointer-events-none absolute inset-0 noise opacity-40" aria-hidden />
 
-      {/* Content grid */}
+      {/* Content grid. The scroll fade is applied to the text column and to
+          each business card separately, not to this grid: an opacity
+          animation here would make the grid the cards' backdrop root and
+          their glass blur would see none of the hero image. */}
       <motion.div
-        style={{ opacity: textOpacity, y: textY }}
+        style={{ y: textY }}
         className="min-h-hero container-luxury relative z-10 grid grid-cols-1 items-center gap-10 pb-16 pt-24 sm:pt-28 md:grid-cols-[minmax(0,1.55fr)_minmax(320px,1fr)] md:gap-14 md:pb-32 md:pt-40 lg:pb-[clamp(5rem,12vh,8rem)] lg:pt-[calc(var(--header-h)+clamp(2rem,6vh,4.5rem))]"
       >
         {/* LEFT - invitation */}
         <div className="max-w-3xl">
+          <motion.div style={{ opacity: textOpacity }}>
           {/* Location chip */}
           <div
             style={{ '--enter-delay': '0.1s' }}
@@ -193,25 +197,22 @@ export function Hero() {
                 sepia
               />
             </div>
-            {/* The storefront behind the hero, the shopfront and the portrait
-                are AI-generated (OpenAI C2PA credentials in the source files). */}
-            <p className="mt-4 text-[10px] tracking-[0.04em] text-cream/60">
-              Branch, shopfront and portrait images are AI-generated illustrations.
-            </p>
           </div>
+
+          </motion.div>
 
           {/* MOBILE - Compact live status card. Slots into the left column on
               phones (right column is hidden below md) so the most critical
               business info - open / closed, hours, Call / WhatsApp /
               Directions - is visible without hunting. */}
-          <div className="mt-8 md:hidden">
-            <OpenNowCard variant="compact" />
+          <div className="enter-rise mt-8 md:hidden" style={{ '--enter-delay': '0.45s' }}>
+            <OpenNowCard variant="compact" fade={textOpacity} />
           </div>
         </div>
 
         {/* RIGHT - Full OpenNowCard on desktop only */}
-        <div className="hidden justify-self-end md:block">
-          <OpenNowCard />
+        <div className="enter-rise hidden justify-self-end md:block" style={{ '--enter-delay': '0.5s' }}>
+          <OpenNowCard fade={textOpacity} />
         </div>
       </motion.div>
 

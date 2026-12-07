@@ -182,9 +182,7 @@ function PhotoCredits() {
         <span aria-hidden className="text-cream/40 transition-transform duration-300 group-open:rotate-45">+</span>
       </summary>
       <p className="mt-3 max-w-2xl leading-relaxed">
-        Photographs of the restaurant are our own. Dish photographs marked as
-        illustrations were not taken in our kitchen. These are used under the
-        licenses below:
+        Third-party photographs are used under the licenses below:
       </p>
       <ul className="mt-4 grid gap-3 md:grid-cols-2">
         {photoCredits.map((c) => (

@@ -41,7 +41,7 @@ export const galleryImages = [
     srcSet: branchSrcSet,
     objectPosition: '50% 22%',
     alt: 'AI-generated illustration of the Ismail Biryani branch in Addanki at night',
-    caption: 'Our Addanki branch, as an illustration',
+    caption: 'Our Addanki branch',
   },
   {
     id: 'handi',
@@ -61,7 +61,7 @@ export const galleryImages = [
     srcSet: founderSrcSet,
     objectPosition: '55% 50%',
     alt: 'AI-generated illustration of an early Hotel Ismail shopfront, signed Hyderabadi Special Dum Biryani',
-    caption: 'An artistic interpretation of our beginnings in Ongole, 2005',
+    caption: 'Our beginnings in Ongole, 2005',
   },
   {
     id: 'fry',

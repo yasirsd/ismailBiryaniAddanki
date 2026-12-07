@@ -56,6 +56,9 @@ export default defineConfig({
           // Keep the cinema chunks from importing the entry back.
           // That cycle left the desktop story on its text fallback.
           if (norm.includes('/desktopScroll')) return 'desktop-scroll'
+          // QA placeholder testimonials: their own chunk, requested only
+          // under ?qa=testimonials on a loopback host, never by visitors.
+          if (norm.includes('/src/data/testimonials.qa')) return 'qa-fixture'
           if (
             norm.includes('/src/lib/') ||
             norm.includes('/src/providers/') ||

@@ -8,6 +8,8 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { site } from '../../src/data/site.js'
 import { testimonials, testimonialsVerified } from '../../src/data/testimonials.js'
+import { unverifiedTestimonials } from '../../docs/owner-review/unverified-testimonials.js'
+import { qaTestimonials } from '../../src/data/testimonials.qa.js'
 
 const read = (p) => readFileSync(p, 'utf8')
 
@@ -26,7 +28,17 @@ test('opening hours have one source and the JSON-LD agrees', () => {
 
 test('unverified testimonials are hidden but preserved', () => {
   assert.equal(testimonialsVerified, false)
-  assert.equal(testimonials.length, 5)
+  // Nothing unverified is shipped: the bundled list is empty, the five
+  // originals are preserved outside src/, and the QA fixture carries no
+  // names, quotes or ratings from them.
+  assert.equal(testimonials.length, 0)
+  assert.equal(unverifiedTestimonials.length, 5)
+  for (const t of unverifiedTestimonials) assert.ok(t.name && t.quote && t.rating === 5)
+  assert.equal(qaTestimonials.length, 5)
+  for (const q of qaTestimonials) {
+    assert.equal(q.rating, null)
+    assert.ok(!unverifiedTestimonials.some((t) => t.name === q.name || t.quote === q.quote))
+  }
   const app = read('src/App.jsx')
   assert.match(app, /showTestimonials \? \(/)
   assert.match(app, /testimonialsVerified \|\|/)
