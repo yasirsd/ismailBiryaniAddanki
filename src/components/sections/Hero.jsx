@@ -119,13 +119,17 @@ export function Hero() {
       {/* Grain */}
       <div className="pointer-events-none absolute inset-0 noise opacity-40" aria-hidden />
 
-      {/* Content grid */}
+      {/* Content grid. The scroll fade is applied to the text column and to
+          each business card separately, not to this grid: an opacity
+          animation here would make the grid the cards' backdrop root and
+          their glass blur would see none of the hero image. */}
       <motion.div
-        style={{ opacity: textOpacity, y: textY }}
-        className="min-h-hero container-luxury relative z-10 grid grid-cols-1 items-center gap-10 pb-16 pt-24 sm:pt-28 md:grid-cols-[minmax(0,1.55fr)_minmax(320px,1fr)] md:gap-14 md:pb-32 md:pt-40"
+        style={{ y: textY }}
+        className="min-h-hero container-luxury relative z-10 grid grid-cols-1 items-center gap-10 pb-16 pt-24 sm:pt-28 md:grid-cols-[minmax(0,1.55fr)_minmax(320px,1fr)] md:gap-14 md:pb-32 md:pt-40 lg:pb-[clamp(5rem,12vh,8rem)] lg:pt-[calc(var(--header-h)+clamp(2rem,6vh,4.5rem))]"
       >
         {/* LEFT - invitation */}
         <div className="max-w-3xl">
+          <motion.div style={{ opacity: textOpacity }}>
           {/* Location chip */}
           <div
             style={{ '--enter-delay': '0.1s' }}
@@ -141,9 +145,8 @@ export function Hero() {
 
           {/* Kinetic headline */}
           <h1
-            className="text-cream text-balance"
+            className="hero-title text-cream text-balance"
             style={{
-              fontSize: 'clamp(2.75rem, 7.4vw, 6.75rem)',
               lineHeight: 0.98,
               letterSpacing: '-0.04em',
               fontWeight: 800,
@@ -165,8 +168,9 @@ export function Hero() {
           {/* Sub-line */}
           <p
             style={{ '--enter-delay': '0.6s' }}
-            className="hero-legible enter-rise mt-8 max-w-xl text-lg italic leading-relaxed text-cream/80 md:text-xl"
+            className="hero-legible enter-rise mt-8 flex max-w-xl items-center gap-4 font-serif text-[1.35rem] italic leading-snug text-cream/85 md:text-[1.6rem]"
           >
+            <span aria-hidden className="h-px w-10 shrink-0 bg-linear-to-r from-saffron to-gold/30" />
             Twenty years of Hyderabadi dum, one plate at a time.
           </p>
 
@@ -183,28 +187,32 @@ export function Hero() {
                 avatar={proprietorPic}
                 name="Syed Vaseem Akram"
                 role="Proprietor · Addanki"
+                alt="AI-generated portrait of Syed Vaseem Akram"
               />
               <FamilyBadge
                 avatar={founderAvatar}
                 name="Syed Ismail Basha"
                 role="Founder · Ongole, 2005"
+                alt="AI-generated illustration of the early Hotel Ismail shopfront"
                 sepia
               />
             </div>
           </div>
 
+          </motion.div>
+
           {/* MOBILE - Compact live status card. Slots into the left column on
               phones (right column is hidden below md) so the most critical
               business info - open / closed, hours, Call / WhatsApp /
               Directions - is visible without hunting. */}
-          <div className="mt-8 md:hidden">
-            <OpenNowCard variant="compact" />
+          <div className="enter-rise mt-8 md:hidden" style={{ '--enter-delay': '0.45s' }}>
+            <OpenNowCard variant="compact" fade={textOpacity} />
           </div>
         </div>
 
         {/* RIGHT - Full OpenNowCard on desktop only */}
-        <div className="hidden justify-self-end md:block">
-          <OpenNowCard />
+        <div className="enter-rise hidden justify-self-end md:block" style={{ '--enter-delay': '0.5s' }}>
+          <OpenNowCard fade={textOpacity} />
         </div>
       </motion.div>
 
@@ -212,7 +220,7 @@ export function Hero() {
           this space so the cue would just add noise) */}
       <motion.div
         style={{ opacity: textOpacity }}
-        className="pointer-events-none absolute bottom-8 left-1/2 z-10 hidden -translate-x-1/2 flex-col items-center gap-3 text-[10px] uppercase tracking-[0.32em] text-cream/50 md:flex"
+        className="hero-scroll-cue pointer-events-none absolute bottom-8 left-1/2 z-10 hidden -translate-x-1/2 flex-col items-center gap-3 text-[10px] uppercase tracking-[0.32em] text-cream/50 md:flex"
         aria-hidden
       >
         <span>Scroll</span>
@@ -250,13 +258,13 @@ function KineticWord({ text, delay = 0, accent = false }) {
   )
 }
 
-function FamilyBadge({ avatar, name, role, sepia = false }) {
+function FamilyBadge({ avatar, name, role, alt, sepia = false }) {
   return (
     <div className="flex items-center gap-3">
       <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full ring-1 ring-saffron/40 ring-offset-2 ring-offset-luxury-black">
         <img
           src={avatar}
-          alt={name}
+          alt={alt ?? name}
           loading="lazy"
           decoding="async"
           className="h-full w-full object-cover"

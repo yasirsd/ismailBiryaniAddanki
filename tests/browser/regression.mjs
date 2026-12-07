@@ -623,7 +623,9 @@ async function main() {
   )
 
   await view(390, 844, true)
-  await open(URL + '?motion=' + Date.now() + '#contact', true)
+  // RC corrections: testimonials are hidden from customers until the owner
+  // verifies them; the carousel is still exercised through its QA flag.
+  await open(URL + '?qa=testimonials&motion=' + Date.now() + '#contact', true)
   let dotReady = false
   for (let i = 0; i < 30; i++) {
     dotReady = await evalPage(`!!document.querySelector('button[aria-label="Go to testimonial 1"]')`)
@@ -664,6 +666,372 @@ async function main() {
   await delay(400)
   const blank = await evalPage(`(() => { const status = document.querySelector('#contact [role="status"]'); const href = status ? (status.querySelector('a') || {}).href || '' : ''; let text = ''; try { text = decodeURIComponent(href) } catch { text = href } return { honest: /was not sent/.test(status ? status.textContent : ''), text } })()`)
   check('whitespace-only enquiry stays a greeting', blank?.honest === true && !/Name:/.test(blank.text || '') && !/Note:/.test(blank.text || ''), blank?.text)
+
+  // ---------------------------------------------------------------
+  // R7: final premium experience. Chapter 1 alignment, sticky notes,
+  // desktop proportions, the menu, the gallery, image availability,
+  // the Stage 4 photograph and the jump to the page end.
+  // ---------------------------------------------------------------
+  // Story notes ([data-artifact]) must not cover a photograph or text
+  // outside the notes by more than 2% of that element.
+  const NOTES = (scope) => `(() => {
+    const root = ${scope}; if (!root) return ['missing scope']
+    const vw = innerWidth, vh = innerHeight
+    const vis = (el) => { for (let e = el; e && e !== document.body; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.35) return false } return true }
+    const on = (r) => r.width > 2 && r.height > 2 && r.right > 0 && r.left < vw && r.bottom > 0 && r.top < vh
+    const inter = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top))
+    const notes = [...root.querySelectorAll('[data-artifact]')].filter(vis).map((n) => { let c = n; while (c.children.length === 1) c = c.children[0]; return c.getBoundingClientRect() }).filter(on)
+    const targets = [...root.querySelectorAll('img')].filter((i) => !i.closest('[data-artifact]') && vis(i)).map((i) => ({ r: i.getBoundingClientRect(), what: 'img ' + i.alt.slice(0, 24) }))
+    const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+    while (tw.nextNode()) {
+      const t = tw.currentNode; if (!t.textContent.trim()) continue
+      const el = t.parentElement; if (!el || el.closest('[data-artifact]') || el.closest('svg') || !vis(el)) continue
+      const rg = document.createRange(); rg.selectNodeContents(t)
+      for (const r of rg.getClientRects()) targets.push({ r, what: 'text ' + t.textContent.trim().slice(0, 24) })
+    }
+    const hits = []
+    for (const n of notes) for (const x of targets) { if (!on(x.r)) continue; const a = inter(n, x.r), area = x.r.width * x.r.height; if (a > 30 && a / area > 0.02) hits.push(x.what) }
+    return hits
+  })()`
+  const mountAll = async (h) => {
+    for (let y = 0; y < (await evalPage('document.documentElement.scrollHeight')); y += Math.round(h * 0.8)) { await evalPage(`scrollTo(0, ${y})`); await delay(250) }
+  }
+
+  for (const [w, h] of [[390, 844], [360, 800], [430, 932]]) {
+    await view(w, h, true)
+    await open(URL + '?r7notes=' + w)
+    await evalPage(`document.documentElement.style.scrollBehavior = 'auto'`)
+    const noteHits = []
+    let ch1 = null
+    for (let i = 0; i < 6; i++) {
+      const y = await evalPage(`Math.round(document.querySelector('[data-mobile-reel][data-index="${i}"]').getBoundingClientRect().top + scrollY - document.querySelector('header').getBoundingClientRect().height)`)
+      for (let s = Math.max(0, y - h); s < y; s += 160) { await evalPage(`scrollTo(0, ${s})`); await delay(40) }
+      await evalPage(`scrollTo(0, ${y})`)
+      await delay(2000)
+      const hits = await evalPage(NOTES(`document.querySelector('[data-mobile-reel][data-index="${i}"]')`))
+      if (hits?.length) noteHits.push(`ch${i + 1}: ${hits.join(', ')}`)
+      if (i === 0) ch1 = await evalPage(`(() => { const p = document.querySelector('[data-mobile-reel][data-index="0"] .reel-polaroid'); if (!p) return null; const r = p.getBoundingClientRect(); return { off: +((r.left + r.width / 2) - document.documentElement.clientWidth / 2).toFixed(1), left: Math.round(r.left), right: Math.round(document.documentElement.clientWidth - r.right) } })()`)
+    }
+    check(`chapter 1 photograph centred ${w}x${h}`, ch1 && Math.abs(ch1.off) <= 1, JSON.stringify(ch1))
+    check(`story notes clear of photos and text ${w}x${h}`, noteHits.length === 0, noteHits.join(' | '))
+  }
+
+  for (const [w, h] of [[1440, 900], [1100, 700]]) {
+    await view(w, h, false)
+    await open(URL + '?r7desk=' + w)
+    for (let i = 0; i < 20; i++) { if ((await evalPage(`document.querySelectorAll('.pin-spacer').length`)) >= 1) break; await delay(200) }
+    const noteHits = []
+    for (let i = 1; i <= 6; i++) {
+      await evalPage(`[...document.querySelectorAll('button[aria-label^="Chapter ${i}:"]')].find((x) => x.offsetParent)?.click()`)
+      await delay(2800)
+      const hits = await evalPage(NOTES(`document.querySelector('#story')`))
+      if (hits?.length) noteHits.push(`ch${i}: ${hits.join(', ')}`)
+    }
+    check(`desktop story notes clear ${w}x${h}`, noteHits.length === 0, noteHits.join(' | '))
+  }
+
+  // Desktop proportions follow the viewport; phones keep their sizes.
+  const PROPS = `(() => {
+    const px = (el, p) => el ? Math.round(parseFloat(getComputedStyle(el)[p])) : -1
+    const h2 = [...document.querySelectorAll('section h2')].filter((e) => e.offsetParent).map((e) => px(e, 'fontSize'))
+    return { header: Math.round(document.querySelector('header').getBoundingClientRect().height), h1: px(document.querySelector('h1'), 'fontSize'), h2: Math.max(...h2), pad: px(document.querySelector('#gallery'), 'paddingTop'), wide: document.documentElement.scrollWidth - document.documentElement.clientWidth }
+  })()`
+  for (const [w, h, limits] of [[1366, 768, { h1: 84, h2: 60, pad: 90, header: 112 }], [1440, 900, { h1: 90, h2: 64, pad: 104, header: 112 }], [1920, 1080, { h1: 100, h2: 66, pad: 122, header: 120 }]]) {
+    await view(w, h, false)
+    await open(URL + '?r7props=' + w)
+    await mountAll(h)
+    await evalPage('scrollTo(0, 0)'); await delay(400)
+    const pr = await evalPage(PROPS)
+    check(`desktop proportions ${w}x${h}`, pr && pr.h1 <= limits.h1 && pr.h2 <= limits.h2 && pr.pad <= limits.pad && pr.header <= limits.header && pr.wide <= 1, JSON.stringify(pr))
+  }
+  await view(390, 844, true)
+  await open(URL + '?r7phoneprops=1')
+  await mountAll(844)
+  await evalPage('scrollTo(0, 0)'); await delay(400)
+  const phoneProps = await evalPage(PROPS)
+  check('phone proportions unchanged', phoneProps && phoneProps.h1 === 44 && phoneProps.h2 === 36 && phoneProps.pad === 56, JSON.stringify(phoneProps))
+
+  // Menu: every category, its count, pressed state, images, no page jump,
+  // no overflow on the narrowest phone.
+  for (const [w, h, mobile] of [[320, 568, true], [390, 844, true], [1440, 900, false]]) {
+    await view(w, h, mobile)
+    await open(URL + '?r7menu=' + w + '#menu')
+    for (let i = 0; i < 30; i++) { if (await evalPage(`!!document.querySelector('#menu .menu-dish')`)) break; await delay(200) }
+    await delay(800)
+    const labels = await evalPage(`[...document.querySelectorAll('#menu button[aria-label^="Filter to"]')].map((b) => b.getAttribute('aria-label'))`)
+    const problems = []
+    for (const label of labels || []) {
+      const before = await evalPage('scrollY')
+      await evalPage(`[...document.querySelectorAll('#menu button')].find((b) => b.getAttribute('aria-label') === ${JSON.stringify(label)}).click()`)
+      await delay(700)
+      let state = null
+      for (let i = 0; i < 20; i++) {
+        state = await evalPage(`(() => {
+          const btn = [...document.querySelectorAll('#menu button')].find((b) => b.getAttribute('aria-label') === ${JSON.stringify(label)})
+          const pressed = [...document.querySelectorAll('#menu button[aria-pressed="true"]')]
+          const imgs = [...document.querySelectorAll('#menu .menu-dish img')]
+          return { pressed: btn.getAttribute('aria-pressed') === 'true' && pressed.length === 1, count: +btn.querySelector('.menu-cat-count').textContent, dishes: document.querySelectorAll('#menu h3').length, loaded: imgs.every((im) => im.complete && im.naturalWidth > 0), wide: document.documentElement.scrollWidth - document.documentElement.clientWidth, y: scrollY }
+        })()`)
+        if (state.loaded) break
+        await delay(300)
+      }
+      if (!state.pressed || state.count !== state.dishes || state.dishes < 1 || !state.loaded || state.wide > 1 || Math.abs(state.y - before) > 4) problems.push(`${label}: ${JSON.stringify(state)}`)
+    }
+    check(`menu categories ${w}x${h}`, Array.isArray(labels) && labels.length === 7 && problems.length === 0, problems.join(' | ') || String(labels?.length))
+  }
+
+  // Gallery: eight frames, each labelled, all loaded; the lightbox opens
+  // from the keyboard, steps with the arrows, closes with Escape and
+  // returns focus to the frame.
+  await view(1440, 900, false)
+  await open(URL + '?r7gallery=1#gallery')
+  for (let i = 0; i < 30; i++) { if (await evalPage(`document.querySelectorAll('#gallery .gallery-tile').length === 8`)) break; await delay(200) }
+  await delay(1500)
+  // Final refinement: frames carry a plain caption of their subject and no
+  // image-source badge or source wording in the caption (owner direction).
+  // Alt text stays specific for screen readers.
+  const tiles = await evalPage(`[...document.querySelectorAll('#gallery .gallery-tile')].map((t) => ({ caption: (t.querySelector('figcaption') || {}).textContent?.trim() || '', badge: !!t.querySelector('.gallery-kind, .ai-label'), alt: t.querySelector('img').alt, ok: t.querySelector('img').complete && t.querySelector('img').naturalWidth > 0 }))`)
+  const artistic = (tiles || []).filter((t) => /^AI-generated/.test(t.alt))
+  check('gallery frames are captioned, unbadged and load', tiles?.length === 8 && tiles.every((t) => t.caption.length > 3 && !t.badge && !/^(Illustration|AI-generated|Artwork)/i.test(t.caption) && t.ok) && artistic.length === 2 && tiles.every((t) => !/artistic|illustrat|AI-generated|rendering|interpretation/i.test(t.caption)), JSON.stringify(tiles?.map((t) => ({ c: t.caption, badge: t.badge, ok: t.ok }))))
+  await evalPage(`document.querySelectorAll('#gallery .gallery-open')[1].focus()`)
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', text: '\r', windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13 })
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13 })
+  await delay(600)
+  const lb = await evalPage(`(() => { const d = document.querySelector('[role="dialog"][aria-modal="true"]'); return d ? { label: d.getAttribute('aria-label'), focusInside: d.contains(document.activeElement) } : null })()`)
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39, nativeVirtualKeyCode: 39 })
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39, nativeVirtualKeyCode: 39 })
+  await delay(300)
+  const lbNext = await evalPage(`(document.querySelector('[role="dialog"]') || {}).getAttribute?.('aria-label') || ''`)
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27 })
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27 })
+  await delay(400)
+  const lbAfter = await evalPage(`({ open: !!document.querySelector('[role="dialog"][aria-modal="true"]'), focus: document.activeElement?.getAttribute('aria-label') || '', overflow: document.documentElement.style.overflow })`)
+  check('gallery lightbox keyboard', lb?.focusInside === true && /2 of 8/.test(lb.label) && /3 of 8/.test(lbNext) && lbAfter?.open === false && /^View larger/.test(lbAfter.focus) && lbAfter.overflow === '', JSON.stringify({ lb, lbNext, lbAfter }))
+
+  // The cherry-garnished platter is gone; Stage 4 shows the mutton biryani
+  // (final refinement: the Hyderabad mutton biryani photograph, credited;
+  // the earlier kachay gosht plate, whose tomatoes read as cherries, is gone).
+  await view(390, 844, true)
+  await open(URL + '?r7images=1')
+  await mountAll(844)
+  const imageAudit = await evalPage(`(() => {
+    const html = document.documentElement.outerHTML
+    const srcs = [...document.querySelectorAll('img')].map((i) => i.currentSrc || i.src)
+    return { cherry: html.includes('1633945274405'), salad: html.includes('1543353071'), stage4: srcs.some((s) => /mutton-dum-/.test(s)), oldPlate: html.includes('kachay-gosht'), credits: /Bhaskaranaidu/.test((document.querySelector('details.footer-credits') || {}).textContent || '') }
+  })()`)
+  check('stage 4 and image audit', imageAudit && !imageAudit.cherry && !imageAudit.salad && imageAudit.stage4 && !imageAudit.oldPlate && imageAudit.credits, JSON.stringify(imageAudit))
+
+  // A jump straight to the page end mounts the lower sections.
+  await open(URL + '?r7jump=' + Date.now())
+  await evalPage(`document.documentElement.style.scrollBehavior = 'auto'; scrollTo(0, document.documentElement.scrollHeight)`)
+  await delay(2200)
+  await evalPage(`scrollTo(0, document.documentElement.scrollHeight)`)
+  await delay(1200)
+  const jumped = await evalPage(`({ menu: !!document.querySelector('#menu'), gallery: !!document.querySelector('#gallery'), contact: !!document.querySelector('#contact') })`)
+  check('jump to the page end mounts every section', jumped?.menu && jumped.gallery && jumped.contact, JSON.stringify(jumped))
+
+  // ---------------------------------------------------------------
+  // RC corrections: AI labelling, testimonials hidden, phone map labels,
+  // Chapter 5 caption backing, the desktop chapter rail between
+  // chapters and the desktop enquiry link.
+  // ---------------------------------------------------------------
+  // Contrast of a text colour on a translucent backing, judged on a white
+  // page behind the backing: the worst case for a dark backing.
+  const CONTRAST = `(() => {
+    const rgba = (c) => { const m = c.match(/rgba?\\(([^)]+)\\)/); const v = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return [v[0], v[1], v[2], v.length > 3 ? v[3] : 1] }
+    const lum = ([r, g, b]) => { const f = (x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4 }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b) }
+    const over = (fg, bg) => [0, 1, 2].map((i) => fg[i] * fg[3] + bg[i] * (1 - fg[3]))
+    return (el) => { const cs = getComputedStyle(el); const back = over(rgba(cs.backgroundColor), [255, 255, 255]); const ink = over(rgba(cs.color), back); const a = lum(ink), b = lum(back); return +((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)).toFixed(2) }
+  })()`
+  await view(390, 844, true)
+  await open(URL + '?rcphone=' + Date.now())
+  await mountAll(844)
+  const rcPhone = await evalPage(`(() => {
+    const contrast = ${CONTRAST}
+    const shown = (el) => { for (let e = el; e && e !== document.body; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') return false } return true }
+    // Image-source labels are gone from the visible page (final refinement,
+    // owner direction): no badge element, no visible text naming an image as
+    // AI-generated, an illustration, artwork or an artistic interpretation,
+    // rendering or representation, and no footer disclosure line.
+    const badgeEls = document.querySelectorAll('.ai-label, .gallery-kind').length
+    const badgeText = []
+    const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+    while (tw.nextNode()) { const s = tw.currentNode.textContent.trim(); if ((/^(Illustration|Artwork)$/i.test(s) || /AI-generated|artistic (interpretation|rendering|representation)|for illustrative purposes|photographs illustrate/i.test(s)) && shown(tw.currentNode.parentElement)) badgeText.push(s) }
+    const aiImgs = [...document.querySelectorAll('img')].filter((i) => /(branch|founder|proprietor|hotel-ismail)/i.test(i.currentSrc || i.src) && i.alt !== '').map((i) => i.alt)
+    const captions = [...document.querySelectorAll('[data-mobile-reel][data-index="4"] .tile-caption')].map((c) => ({ t: c.textContent.trim(), c: contrast(c) }))
+    const ch1Caption = [...document.querySelectorAll('[data-mobile-reel][data-index="0"] .font-serif')].filter(shown).map((e) => e.textContent.trim()).join(' | ')
+    const disclosure = !!document.querySelector('[data-image-disclosure]')
+    return {
+      badgeEls, badgeText, ch1Caption, disclosure, aiAltsOk: aiImgs.length > 0 && aiImgs.every((a) => /^AI-generated/.test(a)),
+      captions,
+      testimonials: { section: !!document.querySelector('section[aria-label="Guest testimonials"]'), dots: document.querySelectorAll('button[aria-label^="Go to testimonial"]').length, stars: document.querySelectorAll('[aria-label$="out of 5 stars"]').length },
+    }
+  })()`)
+  check('no visible image-source labels or disclosure; captions and alt text kept', rcPhone && rcPhone.badgeEls === 0 && rcPhone.badgeText.length === 0 && /Ongole, 2005/.test(rcPhone.ch1Caption) && !/artistic/i.test(rcPhone.ch1Caption) && rcPhone.aiAltsOk === true && rcPhone.disclosure === false, JSON.stringify(rcPhone && { badgeEls: rcPhone.badgeEls, badgeText: rcPhone.badgeText, ch1: rcPhone.ch1Caption, alts: rcPhone.aiAltsOk, disclosure: rcPhone.disclosure }))
+  // The unverified reviews are not shipped: nothing a visitor downloads
+  // on a full visit contains their names or quotes.
+  const shipped = (await send('Runtime.evaluate', { awaitPromise: true, returnByValue: true, expression: `(async () => {
+    const urls = [...new Set(performance.getEntriesByType('resource').map((e) => e.name).filter((u) => u.split('?')[0].endsWith('.js')))]
+    const hits = []
+    const names = ['Farheen', 'Aditya R.', 'Zoya K.', 'Ravi Teja', 'grandmother']
+    for (const u of urls) { const t = await fetch(u).then((r) => r.text()); if (names.some((n) => t.includes(n))) hits.push(u.split('/').pop()) }
+    return { scripts: urls.length, hits, qaChunk: urls.some((u) => u.includes('qa-fixture')) }
+  })()` })).result?.value
+  check('visitors receive no unverified testimonial data', shipped && shipped.scripts >= 5 && shipped.hits.length === 0 && shipped.qaChunk === false, JSON.stringify(shipped))
+  check('chapter 5 tile captions have a readable backing', rcPhone?.captions?.length >= 4 && rcPhone.captions.some((c) => /Veg/.test(c.t)) && rcPhone.captions.every((c) => c.c >= 4.5), JSON.stringify(rcPhone?.captions))
+  check('unverified testimonials stay hidden', rcPhone?.testimonials && !rcPhone.testimonials.section && rcPhone.testimonials.dots === 0 && rcPhone.testimonials.stars === 0, JSON.stringify(rcPhone?.testimonials))
+
+  // Phone map labels: readable size, no overlaps, inside the map, and a
+  // text alternative on the map itself.
+  for (const [w, h] of [[320, 568], [390, 844]]) {
+    await view(w, h, true)
+    await open(URL + '?rcmaps=' + w)
+    await evalPage(`document.documentElement.style.scrollBehavior = 'auto'`)
+    const mapProblems = []
+    for (const idx of [1, 5]) {
+      await evalPage(`(() => { const r = document.querySelector('[data-mobile-reel][data-index="${idx}"]'); scrollTo(0, r.getBoundingClientRect().top + scrollY - 70) })()`)
+      await delay(2400)
+      const m = await evalPage(`(() => {
+        const reel = document.querySelector('[data-mobile-reel][data-index="${idx}"]')
+        const labels = [...reel.querySelectorAll('[data-map-label]')]
+        if (!labels.length) return { n: 0 }
+        const box = labels[0].parentElement.getBoundingClientRect()
+        const rs = labels.map((l) => ({ t: l.textContent, px: parseFloat(getComputedStyle(l).fontSize), r: l.getBoundingClientRect() }))
+        const hit = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
+        const overlaps = []
+        for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) if (hit(rs[i].r, rs[j].r)) overlaps.push(rs[i].t + '/' + rs[j].t)
+        const outside = rs.filter((x) => x.r.left < box.left - 0.5 || x.r.right > box.right + 0.5 || x.r.top < box.top - 0.5 || x.r.bottom > box.bottom + 0.5).map((x) => x.t)
+        return { n: rs.length, minPx: Math.min(...rs.map((x) => x.px)), overlaps, outside, svgText: reel.querySelectorAll('svg text').length, alt: labels[0].closest('[role="img"]')?.getAttribute('aria-label') || '' }
+      })()`)
+      if (!m || m.n < 3 || m.minPx < 10 || m.overlaps.length || m.outside.length || m.svgText || !/Addanki/.test(m.alt)) mapProblems.push(`ch${idx + 1}: ${JSON.stringify(m)}`)
+    }
+    check(`phone map labels readable ${w}x${h}`, mapProblems.length === 0, mapProblems.join(' | '))
+  }
+
+  // Desktop chapter rail: between chapters it shrinks to its dots (no
+  // glass panel, no labels over the story); at a chapter, on hover or with
+  // keyboard focus it shows its labels again. No snapping: the page stays
+  // where the wheel left it.
+  await view(1440, 900, false)
+  await open(URL + '?rcrail=' + Date.now())
+  for (let i = 0; i < 20; i++) { if ((await evalPage(`document.querySelectorAll('.pin-spacer').length`)) >= 1) break; await delay(200) }
+  await mountAll(900)
+  const RAIL = `(() => {
+    const rail = document.querySelector('[data-rail]'); if (!rail) return null
+    const panel = rail.querySelector('.rail-panel'), label = rail.querySelector('button[aria-current="step"] .rail-label')
+    if (!label) return { noActive: true }
+    return { between: rail.hasAttribute('data-between'), panelBg: getComputedStyle(panel).backgroundColor, panelImg: getComputedStyle(panel).backgroundImage, labelOpacity: +getComputedStyle(label).opacity, labelWidth: Math.round(label.getBoundingClientRect().width), y: Math.round(scrollY) }
+  })()`
+  await evalPage(`document.querySelector('button[aria-label^="Chapter 2:"]').click()`)
+  await delay(2800)
+  const railAt = await evalPage(RAIL)
+  for (let i = 0; i < 3; i++) {
+    await send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 500, y: 450, deltaX: 0, deltaY: 120 })
+    await delay(120)
+  }
+  await delay(1800)
+  const railMid = await evalPage(RAIL)
+  await delay(1200)
+  const railHeld = await evalPage(RAIL)
+  await evalPage(`document.querySelector('button[aria-label^="Chapter 3:"]').focus({ preventScroll: true })`)
+  await delay(600)
+  const railFocus = await evalPage(RAIL)
+  // The panel may paint with a colour or (glass surfaces) a gradient image;
+  // it counts as transparent only when both are empty.
+  const clearColor = (c) => c === 'transparent' || /rgba\([^)]*,\s*0\)$/.test(c || '')
+  const transparent = (c, img = 'none') => clearColor(c) && (!img || img === 'none')
+  check('chapter rail shows its labels at a chapter', railAt && !railAt.between && railAt.labelOpacity > 0.9 && railAt.labelWidth > 20 && !transparent(railAt.panelBg, railAt.panelImg), JSON.stringify(railAt))
+  check('chapter rail shrinks to dots between chapters', railMid?.between === true && transparent(railMid.panelBg, railMid.panelImg) && railMid.labelOpacity < 0.05 && railMid.labelWidth <= 1 && railHeld?.y === railMid.y, JSON.stringify({ railMid, heldY: railHeld?.y }))
+  check('chapter rail labels return with keyboard focus', railFocus && railFocus.labelOpacity > 0.9 && railFocus.labelWidth > 20 && railFocus.y === railMid?.y, JSON.stringify(railFocus))
+
+  // Desktop header: "Request a table" leads to the enquiry form, which
+  // says it is a request and not a booking; call, WhatsApp and directions
+  // stay available.
+  await view(1440, 900, false)
+  await open(URL + '?rcenquiry=' + Date.now())
+  await delay(600)
+  const reqLink = await evalPage(`(() => { const a = [...document.querySelectorAll('header a')].find((x) => x.offsetParent && /Request a table/.test(x.textContent)); return a ? { href: a.getAttribute('href') } : null })()`)
+  await evalPage(`[...document.querySelectorAll('header a')].find((x) => x.offsetParent && /Request a table/.test(x.textContent))?.click()`)
+  let enquiry = null
+  for (let i = 0; i < 20; i++) {
+    await delay(300)
+    enquiry = await evalPage(`(() => { const c = document.querySelector('#contact'); if (!c) return null; const r = c.getBoundingClientRect(); return { focus: document.activeElement?.id || '', top: Math.round(r.top), form: !!c.querySelector('form'), note: /not a confirmed booking/.test(c.textContent), tel: c.querySelectorAll('a[href^="tel:"]').length, wa: c.querySelectorAll('a[href*="wa.me"]').length, maps: c.querySelectorAll('a[href*="maps.app.goo.gl"]').length } })()`)
+    if (enquiry?.form && Math.abs(enquiry.top) < 140) break
+  }
+  check('desktop header leads to the enquiry form', reqLink?.href === '#contact' && enquiry?.form && enquiry.note && enquiry.focus === 'contact' && Math.abs(enquiry.top) < 140 && enquiry.tel > 0 && enquiry.wa > 0 && enquiry.maps > 0, JSON.stringify({ reqLink, enquiry }))
+
+  // Menu index text (category number, dish count, desktop chip numbers)
+  // reads at 4.5:1 or better on the menu's own background.
+  await view(1440, 900, false)
+  await open(URL + '?rcmenuidx=' + Date.now() + '#menu')
+  for (let i = 0; i < 30; i++) { if (await evalPage(`!!document.querySelector('#menu .menu-dish')`)) break; await delay(200) }
+  await delay(900)
+  const menuIdx = await evalPage(`(() => {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 1; const cx = cv.getContext('2d', { willReadFrequently: true })
+    const rgba = (c) => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = '#000'; cx.fillStyle = c; cx.fillRect(0, 0, 1, 1); const d = cx.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255] }
+    const lum = ([r, g, b]) => { const f = (x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4 }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b) }
+    const bg = rgba(getComputedStyle(document.querySelector('#menu')).backgroundColor)
+    const ratio = (el) => { let a = 1; for (let e = el; e && e !== document.body; e = e.parentElement) a *= +getComputedStyle(e).opacity; const c = rgba(getComputedStyle(el).color); const k = c[3] * a; const ink = [0, 1, 2].map((i) => c[i] * k + bg[i] * (1 - k)); const x = lum(ink), y = lum(bg); return +((Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)).toFixed(2) }
+    const eyebrows = [...document.querySelectorAll('#menu header .eyebrow')].map((e) => ({ t: e.textContent.trim().slice(0, 16), c: ratio(e) }))
+    const nums = [...document.querySelectorAll('#menu .menu-cat:not(.is-active) .menu-cat-num')].map((e) => ({ t: e.textContent.trim(), c: ratio(e) }))
+    return { eyebrows, nums }
+  })()`)
+  check('menu index text meets 4.5:1', menuIdx?.eyebrows?.length >= 2 && menuIdx.nums.length >= 6 && [...menuIdx.eyebrows, ...menuIdx.nums].every((x) => x.c >= 4.5), JSON.stringify(menuIdx))
+
+  // ---------------------------------------------------------------
+  // Final refinement: phone menu rail scrolls freely (no snap-back) and
+  // a selected chip is brought into view inside the rail only; glass
+  // surfaces follow the shared system without nested or page-wide blur.
+  // ---------------------------------------------------------------
+  await view(390, 844, true)
+  await open(URL + '?finalrail=' + Date.now() + '#menu')
+  for (let i = 0; i < 30; i++) { if (await evalPage(`!!document.querySelector('#menu .menu-dish')`)) break; await delay(200) }
+  await delay(900)
+  const railGeo = await evalPage(`(() => { const r = document.querySelector('#menu .menu-cats-rail'); const q = r.getBoundingClientRect(); return { y: Math.round(q.top + q.height / 2), max: r.scrollWidth - r.clientWidth, snap: getComputedStyle(r).scrollSnapType } })()`)
+  const railSteps = []
+  for (let k = 0; k < 3; k++) {
+    const x0 = 330
+    await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x0, y: railGeo.y }] })
+    for (let i = 1; i <= 8; i++) { await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x0 - i * 11, y: railGeo.y }] }); await delay(16) }
+    await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await delay(700)
+    railSteps.push(await evalPage(`Math.round(document.querySelector('#menu .menu-cats-rail').scrollLeft)`))
+  }
+  const advancing = railSteps.every((v, i) => v > (i ? railSteps[i - 1] : 0) + 40)
+  const railTap = (await send('Runtime.evaluate', { awaitPromise: true, returnByValue: true, expression: `(async () => {
+    const rail = document.querySelector('#menu .menu-cats-rail')
+    rail.scrollLeft = 0
+    await new Promise((r) => setTimeout(r, 200))
+    const y = scrollY
+    const chip = [...rail.querySelectorAll('.menu-cat')].pop()
+    chip.click()
+    await new Promise((r) => setTimeout(r, 1000))
+    const c = chip.getBoundingClientRect(), q = rail.getBoundingClientRect()
+    return { pressed: chip.getAttribute('aria-pressed'), clear: c.left >= q.left + 16 && c.right <= q.right - 16, dy: Math.round(scrollY - y), wide: document.documentElement.scrollWidth - document.documentElement.clientWidth }
+  })()` })).result?.value
+  check('phone menu rail scrolls freely and reveals the selected chip', railGeo.snap === 'none' && advancing && railTap?.pressed === 'true' && railTap.clear && railTap.dy === 0 && railTap.wide <= 1, JSON.stringify({ snap: railGeo.snap, railSteps, max: railGeo.max, railTap }))
+
+  const GLASS = `(() => {
+    const all = [...document.querySelectorAll('body *')]
+    const filtered = all.filter((e) => { const cs = getComputedStyle(e); const f = cs.backdropFilter || cs.webkitBackdropFilter; return f && f !== 'none' && e.getBoundingClientRect().width > 0 })
+    const nested = filtered.filter((e) => filtered.some((o) => o !== e && o.contains(e))).length
+    const big = filtered.filter((e) => { const r = e.getBoundingClientRect(); return r.width * r.height > innerWidth * innerHeight * 0.25 }).length
+    const nav = document.querySelector('header .glass-nav'); const ncs = nav && getComputedStyle(nav)
+    return { filtered: filtered.length, nested, big, navBlur: ncs ? (ncs.backdropFilter || ncs.webkitBackdropFilter || 'none') : 'missing', navOpacity: ncs ? +ncs.opacity : -1, cards: document.querySelectorAll('.glass-card').length, bottomGlass: !!document.querySelector('nav[aria-label="Primary mobile actions"] .glass-control') }
+  })()`
+  await view(390, 844, true)
+  await open(URL + '?finalglass=' + Date.now())
+  await mountAll(844)
+  await evalPage(`scrollTo(0, document.querySelector('[data-mobile-reel][data-index="3"]').getBoundingClientRect().top + scrollY - 80)`)
+  await delay(1500)
+  const glassPhone = await evalPage(GLASS)
+  check('phone glass: no nested or page-sized blur, opaque header', glassPhone && glassPhone.nested === 0 && glassPhone.big === 0 && glassPhone.filtered <= 14 && glassPhone.navBlur === 'none' && glassPhone.navOpacity === 1 && glassPhone.cards >= 1 && glassPhone.bottomGlass, JSON.stringify(glassPhone))
+  await view(1440, 900, false)
+  await open(URL + '?finalglassdesk=' + Date.now())
+  await evalPage('scrollTo(0, 1200)')
+  await delay(1200)
+  const glassDesk = await evalPage(GLASS)
+  check('desktop glass: blurred header, no nested or page-sized blur', glassDesk && glassDesk.nested === 0 && glassDesk.big === 0 && /blur/.test(glassDesk.navBlur) && glassDesk.navOpacity === 1, JSON.stringify(glassDesk))
 
   // REGRESSION_OUT chooses where the result goes. The default folder
   // holds the preserved Phase 6A failure record, so a run elsewhere

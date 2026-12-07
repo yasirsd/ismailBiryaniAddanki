@@ -1,8 +1,11 @@
-import { fryPic, lassiPic, nizamiPic, rotiPic } from '@/assets/images'
+import { fryPic, lassiPic, muttonBiryaniPic, muttonBiryaniSrcSet, nizamiPic, rotiPic } from '@/assets/images'
 
 const img = (id) =>
   `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=1600&q=80`
 
+// `tagline` is presentation copy. The category names follow the printed
+// table menu. No prices, ratings or availability are stored: the owner has
+// not confirmed them for the website.
 export const menuCategories = [
   { id: 'bread', name: 'Indian Bread', tagline: 'From the tandoor' },
   { id: 'biryani', name: "Ismail's Biryani Specials", tagline: 'The house specials' },
@@ -35,7 +38,6 @@ export const menuItems = [
     name: 'Chicken Dum (2 Pcs.) Biryani',
     description:
       'Chicken and long-grain basmati, slow-cooked the dum way with saffron and mint.',
-    tag: 'Signature',
     image: nizamiPic,
     objectPosition: '38% 58%',
   },
@@ -44,7 +46,6 @@ export const menuItems = [
     category: 'biryani',
     name: 'Chicken Fry (3 Pcs.) Biryani',
     description: 'Dum biryani served with fried chicken pieces.',
-    tag: "Chef's pick",
     image: fryPic,
     objectPosition: '62% 55%',
   },
@@ -53,9 +54,10 @@ export const menuItems = [
     category: 'biryani',
     name: 'Mutton Dum (4 Pcs.) Biryani',
     description: 'Slow-cooked mutton dum biryani, finished with saffron rice.',
-    tag: 'House favorite',
-    image: img('1633945274405-b6c8069047b0'),
-    objectPosition: '50% 46%',
+    // R7: replaces an Unsplash photograph with glace cherries on the rice (see the R7 image audit).
+    image: muttonBiryaniPic,
+    srcSet: muttonBiryaniSrcSet,
+    objectPosition: '50% 55%',
   },
   {
     id: 'paneer-butter-masala',

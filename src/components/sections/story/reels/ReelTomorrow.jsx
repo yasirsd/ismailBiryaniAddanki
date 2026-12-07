@@ -10,6 +10,7 @@ import { Artifact } from '../Artifact'
  */
 
 const ADDANKI = { x: 63.5, y: 46 }
+const MOBILE_DEST_SIDE = { dubai: 'left', london: 'top', toronto: 'top', singapore: 'left', sydney: 'left' }
 const destinations = [
   { id: 'dubai', name: 'Dubai', x: 54, y: 44, delay: 1.0 },
   { id: 'london', name: 'London', x: 42, y: 30, delay: 1.25 },
@@ -45,13 +46,18 @@ export function ReelTomorrow({ chapter, active, index, total, mobile = false }) 
 
   return (
     <ReelShell tone={chapter.tone} index={index} total={total}>
-      {/* Faded kinetic "NEXT" behind everything */}
-      <div className="pointer-events-none absolute inset-0 z-0 flex items-center justify-center opacity-85">
+      {/* Kinetic "NEXT" behind the map. R7: it was centred at 18vw, so the
+          copy card sat on its first two letters and the boarding pass on
+          the last. It now fills the open space right of the copy card. */}
+      <div
+        className="pointer-events-none absolute inset-0 z-0 flex items-center justify-end opacity-85"
+        style={{ paddingRight: 'calc(var(--reel-safe-right) + 2rem)' }}
+      >
         <KineticYear
           label="NEXT"
           active={active}
           outlineIndices={[0, 2]}
-          fontSize="clamp(6rem, 18vw, 15rem)"
+          fontSize="clamp(4.5rem, 10vw, 12rem)"
           color="var(--reel-ink)"
           className="justify-center"
         />
@@ -287,17 +293,9 @@ export function ReelTomorrow({ chapter, active, index, total, mobile = false }) 
 function MobileReelTomorrow({ chapter, active, index, total }) {
   return (
     <ReelShell tone={chapter.tone} index={index} total={total} flow>
-      {/* Faded "NEXT" wordmark behind everything */}
-      <div className="pointer-events-none absolute inset-0 z-0 flex items-center justify-center opacity-[0.22]">
-        <KineticYear
-          label="NEXT"
-          active={active} cssReveal
-          outlineIndices={[0, 2]}
-          fontSize="clamp(4.5rem, 26vw, 8rem)"
-          color="var(--reel-ink)"
-          className="justify-center"
-        />
-      </div>
+      {/* R7: the faded "NEXT" wordmark is desktop only. On a phone the
+          boarding pass sat on top of it and read as covered text; the
+          title already ends with "next". */}
 
       <div className={reelFlowClass} style={reelFlowStyle('0.85rem')}>
         {/* Compact world map, top */}
@@ -306,7 +304,7 @@ function MobileReelTomorrow({ chapter, active, index, total }) {
             See MapSvg in ReelGrowth for the measurement. */}
         <div
           role="img"
-          aria-label="World map with destinations from Addanki"
+          aria-label="World map with arcs from Addanki to Dubai, London, Toronto, Singapore and Sydney"
           data-reveal="draw"
           style={{ '--rv-delay': '0.15s' }}
           data-lead-map
@@ -382,17 +380,6 @@ function MobileReelTomorrow({ chapter, active, index, total }) {
               key={`pin-${d.id}`}
             >
               <circle cx={d.x} cy={d.y} r="1.1" fill="var(--reel-ink)" opacity="0.85" />
-              <text
-                x={d.x + 1.8}
-                y={d.y + 0.7}
-                fontSize="2"
-                fontWeight="700"
-                fill="var(--reel-ink)"
-                opacity="0.75"
-                letterSpacing="0.04"
-              >
-                {d.name}
-              </text>
             </motion.g>
           ))}
 
@@ -410,23 +397,35 @@ function MobileReelTomorrow({ chapter, active, index, total }) {
               style={{ transformOrigin: `${ADDANKI.x}px ${ADDANKI.y}px` }}
             />
             <circle cx={ADDANKI.x} cy={ADDANKI.y} r="1.6" fill="var(--reel-accent)" />
-            <text
-              x={ADDANKI.x + 2.4}
-              y={ADDANKI.y - 1.2}
-              fontSize="2.2"
-              fontWeight="800"
-              fill="var(--reel-accent)"
-              letterSpacing="0.05"
-            >
-              ADDANKI
-            </text>
           </motion.g>
         </svg>
+        {/* Phone labels (RC corrections): fixed 10px HTML instead of SVG
+            text that rendered at 5.6px; sides chosen so none collide or
+            leave the map at 320-430px. */}
+        <div className="absolute inset-0" aria-hidden>
+          {destinations.map((d) => (
+            <span
+              key={d.id}
+              data-map-label=""
+              className={`map-label map-label-${MOBILE_DEST_SIDE[d.id]}`}
+              style={{ left: `${d.x}%`, top: `${(d.y / 80) * 100}%` }}
+            >
+              {d.name}
+            </span>
+          ))}
+          <span
+            data-map-label=""
+            className="map-label map-label-topright map-label-accent"
+            style={{ left: `${ADDANKI.x}%`, top: `${(ADDANKI.y / 80) * 100}%` }}
+          >
+            Addanki
+          </span>
+        </div>
         </div>
 
         {/* Boarding pass card */}
         <motion.div
-          className="mx-auto w-full max-w-[260px] rounded-lg border-2 border-dashed border-[color:var(--reel-accent)]/70 bg-[color:var(--reel-accent-soft)] p-4 text-center backdrop-blur-md"
+          className="mx-auto w-full max-w-[260px] rounded-lg border-2 border-dashed border-[color:var(--reel-accent)]/70 bg-[color:var(--reel-accent-soft)] p-4 text-center"
           data-reveal=""
           style={{ rotate: '-2deg', '--rv-delay': '0.2s', '--rv-y': '1.5rem' }}
         >

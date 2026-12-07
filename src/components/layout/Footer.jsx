@@ -1,3 +1,4 @@
+import { photoCredits } from '@/data/credits'
 import { Mail, MapPin, Phone } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { Logo } from './Logo'
@@ -146,6 +147,8 @@ export function Footer() {
           </div>
         </div>
 
+        <PhotoCredits />
+
         <div
           aria-hidden
           className="pointer-events-none mt-16 w-full select-none pb-24 md:pb-0"
@@ -163,5 +166,39 @@ export function Footer() {
         </div>
       </div>
     </footer>
+  )
+}
+
+/**
+ * Photo credits (R7). Licensed third-party photographs used to illustrate
+ * dishes, with author, source, license and changes, as CC BY-SA 4.0
+ * requires. A native disclosure keeps the footer quiet until it is opened.
+ */
+function PhotoCredits() {
+  return (
+    <details className="footer-credits group mt-10 border-t border-white/10 pt-6 text-sm text-cream/55">
+      <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 font-semibold text-cream/75 transition-colors hover:text-saffron [&::-webkit-details-marker]:hidden">
+        Photo credits
+        <span aria-hidden className="text-cream/40 transition-transform duration-300 group-open:rotate-45">+</span>
+      </summary>
+      <p className="mt-3 max-w-2xl leading-relaxed">
+        Third-party photographs are used under the licenses below:
+      </p>
+      <ul className="mt-4 grid gap-3 md:grid-cols-2">
+        {photoCredits.map((c) => (
+          <li key={c.source} className="leading-relaxed">
+            <span className="text-cream/80">{c.subject}:</span>{' '}
+            <a href={c.source} target="_blank" rel="noreferrer" className="underline decoration-white/20 underline-offset-2 hover:text-saffron">
+              {c.title}
+            </a>{' '}
+            by {c.author},{' '}
+            <a href={c.licenseUrl} target="_blank" rel="noreferrer license" className="underline decoration-white/20 underline-offset-2 hover:text-saffron">
+              {c.license}
+            </a>
+            . {c.changes}.
+          </li>
+        ))}
+      </ul>
+    </details>
   )
 }

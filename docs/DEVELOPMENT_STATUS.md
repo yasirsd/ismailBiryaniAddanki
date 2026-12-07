@@ -2,7 +2,126 @@
 
 Resume from this file. Final production acceptance is still pending.
 
+## Final premium refinement (Dec 7) — committed and merged into `main` locally, NOT pushed or deployed
+
+- Feature commit on `feat/final-premium-experience` on top of `24eb74c` ("feat: refine premium glass UI and final imagery polish"), merged into local `main` with `--no-ff`. Not pushed, not deployed. Production still serves `55ed226`; `origin/main` is unchanged.
+- Build `index-Cfng1EeX.js` (CSS `index-Q5SOb26R.css`). The intermediate review build `CMeFotdU` is frozen at `Claude Restoration Archive/builds/K-final-CMeFotdU`.
+- **Visible image labels removed (owner direction):**
+  - Removed: the "AI-generated", "Illustration" and "Artwork" badges; the hero AI note; the "artistic interpretation/rendering" caption wording; the footer disclosure line; and the menu note "Photographs illustrate each dish…". No public disclaimer replaces them.
+  - Kept: alt text (screen readers still hear "AI-generated illustration of…" for the AI images), the licence credits (CC BY-SA requires them), and the provenance records (`src/data/gallery.js` `kind`, the R7 corrections report).
+- **Mutton Dum (4 Pcs.) Biryani photo replaced:**
+  - The CC0 "Hyderabadi Kachay Gosht Ki Biryani" plate, whose tomato slices read as cherries, is removed.
+  - New photo: "Mutton biryani.JPG" by Bhaskaranaidu (Wikimedia Commons, CC BY-SA 4.0, described as Hyderabad mutton biryani). Cropped (wall socket removed), slight contrast/colour adjustment, 640/960/1280 WebP. Credited in the footer.
+  - It appears in the menu (phone and desktop) and in the craft stage "The plate" (crop `64% 35%`).
+- **Glass refinement:**
+  - Edge lighting is drawn with box-shadow only: a specular top rim, side hairlines, a warm under-edge, and contact plus ambient shadows.
+  - Hierarchy: strong surfaces (hero card, sheets) vs light surfaces (controls, panels).
+  - Backdrop: more saturation with a moderate blur and a slight brightness drop.
+  - Phone menu chips share the rim language; the selected chip has a soft lift.
+  - Lightbox overlay is now 0.975 opaque.
+  - The phone header stays opaque.
+- **Hero card blur fixed:**
+  - Before: the hero's scroll fade (an opacity animation on the content grid) made the grid the cards' backdrop root, so their blur saw none of the hero image. Measured: blur on and blur off were identical.
+  - Fix: the fade now runs on the text column and on each card itself, and the entrance animation moved to the card wrappers.
+  - After: the cards now frost the image (edge energy behind the card 8.7 → 0.6).
+- Gates: unit 11/11, lint clean, build clean, `git diff --check` clean, `npm audit` 0/0, browser suite 112/112.
+  - Run it with `PREVIEW_URL=http://127.0.0.1:4183/`. The default port 4191 currently serves an old archived build.
+  - Label checks are rewritten to require no visible source labels or disclosure. The image audit now requires the new photograph and its credit, and that the old plate is absent.
+- Performance against `CMeFotdU`, interleaved medians (`Claude Restoration Archive/final/perf2/`):
+  - Phone fast (5 trials): FCP 1412 → 1424 ms, LCP 1748 → 1748 ms, CLS 0, transfer identical, fling p95 16.8 ms on both.
+  - Phone throttled (3 trials): FCP and LCP slightly lower. Scripted-scroll p95 83 → 117 ms; small sample, high variance.
+  - Desktop (3 trials): within variance.
+- **Owner blockers are unchanged:** opening hours (10:45 PM vs 11:00 PM); the claims register; image permissions and the proprietor's consent to the AI portrait; testimonials need a verified source. **Physical-device tests not run.**
+
+## R7 development checkpoint (Dec 7) — local commit only, NOT pushed or deployed
+
+- Local commit on `feat/final-premium-experience` ("feat: refine premium restaurant experience and release readiness"). Not pushed, not merged, not deployed. Production still serves `55ed226`.
+- Final build `index-CSPidLbi.js`, frozen at `Claude Restoration Archive/builds/J-final-CSPidLbi`.
+- Final corrections in this checkpoint:
+  - Desserts gallery caption: worst patch 4.07:1 to 5.09:1 (gallery tile shade from black/75 to black/85).
+  - Menu index text: "01 · tagline" and "N dishes" from cream/45 and cream/40 to cream/65 (4.28 and 3.68 to 7.58 and 7.76 on phones); desktop chip numbers from opacity 0.55 to 0.8 (6.37:1).
+  - `?qa=testimonials` is now honoured only on loopback hosts (localhost, 127.0.0.1, ::1). Verified hidden on the LAN host; the production domain can no longer show unverified testimonials.
+  - Desktop rail residual intersections (6 slow, 3 reverse of 60 rests) reviewed: dots or the active dash graze a glyph while text is moving; every word stays readable except one rest where the dash partly covers the "Chimakurti" map label (also named in the eyebrow and card). Documented, not changed.
+- Gates on the final tree: unit 11/11, lint clean, build clean, `git diff --check` clean, browser suite 108/108 (107 earlier plus a menu index contrast check).
+- **Release blockers (owner):** opening hours (10:45 PM vs 11:00 PM); claims in the owner-verification register; written image permissions and the proprietor's consent to the AI portrait; testimonials stay hidden until sourced. **Physical-device tests not run.**
+- Registers: `Claude Restoration Archive/r7/corrections-report.md`.
+
+## R7 targeted release corrections (Dec 7) — NOT committed
+
+- Report and registers: `Claude Restoration Archive/r7/corrections-report.md`. Build `index-Cb85F-sd.js`, frozen at `Claude Restoration Archive/builds/I-rc-Cb85F-sd`.
+- AI-generated founder, branch and proprietor images are labelled everywhere (alt, pills, gallery kind, hero note). Two owner photographs (takeaway counter, desserts) replace two stock gallery frames; permission is not on file.
+- Desktop chapter rail collapses to dots between chapters (28 blocked rests of 60 to 6, photos 7 to 0). Phone maps use 10 px HTML labels. Chapter 5 captions have a backing. Testimonials are hidden (`testimonialsVerified = false`). Hours come from `site.js` (JSON-LD guarded by a test). Desktop "Request a table" leads to the enquiry form. Hero CLS 0.0042 to 0.
+- Gates: unit 11/11, lint, build, diff check, browser 107/107.
+- **Release blockers:** opening hours (10:45 PM vs 11:00 PM), owner claim verification, image permissions, physical-device tests.
+
+## R7 release-candidate verification (Dec 7) — NOT committed
+
+- Full report: `Claude Restoration Archive/r7/rc-verification.md`.
+- **One code change in this review:** the Chapter 1 photo crop, from `object-position` 42% to 55% (`ReelFounding.jsx`, ×2). R7's 42% cut the end of "Ismail" and "BIRYANI"; the asset itself holds the whole sign. The build is now `index-CFIdppvK.js`.
+- **Desktop chapter rail:** it can rest over incoming chapter copy when the wheel stops between chapters (the story scrubs without snapping):
+  - 28 of 60 slow rests in R7, 30 of 60 in production;
+  - chapter-aligned rests are clean at 4 sizes.
+
+  A fix (collapse the rail to dots between chapters) is proposed, not applied.
+- **Provenance:** the founder (2005), branch and proprietor source PNGs carry OpenAI C2PA credentials (`trainedAlgorithmicMedia`), so they are AI-generated. The R7 gallery labels two of them "Ismail Biryani". An owner decision is needed before deploying.
+- **Owner content issues:**
+  - the testimonials and 5★ ratings have no source;
+  - the printed menu says the restaurant closes at 10:45 PM, the site says 11:00 PM;
+  - several statistics are unverified (see the register).
+- **Desktop CLS of 0.0042:** caused by the R7 serif hero sub-line rewrapping when Cormorant italic loads. Below threshold; optional fix.
+- **Not done:** physical-device tests (the checklist is in the report).
+
+## R7 final premium experience (Dec 7) — implemented on the branch, NOT committed
+
+- Branch `feat/final-premium-experience` from `55ed226`. Nothing committed, pushed, merged or deployed; production still serves `55ed226`.
+- Final build `index-BMKmsssp.js`, frozen at `Claude Restoration Archive/builds/G-r7-BMKmsssp`.
+- Owner review pack: `Final Premium Testing/Review.html`, with 15 comparison images (LEFT production, RIGHT R7) and 3 MP4s. The folder is excluded through `.git/info/exclude`.
+- Registers: `Claude Restoration Archive/r7/registers.md` (defects D1–D10, image audit, photography brief).
+- Changes:
+  - Menu redesign: editorial index on desktop, swipe rail on phones, dish counts, a biryani feature plate, adaptive layouts for one and three dishes, a loading placeholder. Unverified tags removed; no prices.
+  - Cherry photo (Unsplash 1633…) removed from Stage 4, the menu and the gallery. CC0 kachay gosht biryani in its place.
+  - Gallery: curated 8 frames, each labelled restaurant or illustration, with an accessible lightbox. The false "Every image is real" line is removed.
+  - Desktop sizing: height-aware clamps from 1024px, container 1360px, logo at most 4.5rem. Phones measured unchanged.
+  - Story notes moved off photos and text (phone and desktop).
+  - Chapter 1 crop centred on the sign; geometry measured centred, with a test.
+  - BelowFold: a jump to the page end now mounts the lower sections (was broken on phones in production).
+  - Footer photo credits for the CC BY-SA and CC0 photographs.
+  - Hero proportions and sub-line typography.
+- Gates on `BMKmsssp`:
+  - `npm test` 8/8 (3 original plus 5 image-audit tests), lint clean, build clean, `git diff --check` clean.
+  - `npm audit` and `npm audit --omit=dev`: 0 vulnerabilities each.
+  - Browser suite 98/98: the 79 original assertions unchanged, plus 19 R7 assertions. Run with `REGRESSION_OUT=Claude Restoration Archive/r7/tests/...`.
+- Stress, 46 runs: 0 errors, 0 waiting on screen. The same 3 desktop slow/direct-jump scenarios exceed 2 s as in R5 (`r7/stress-summary.txt`).
+- Performance against production, interleaved, 5 trials each (`r7/perf-summary.txt`): parity within noise. Desktop CLS rose from 0 to 0.0042 (new, small, not traced).
+- Open:
+  - No photographs of the restaurant's own food exist (brief in the registers).
+  - Unsplash and local stock photos have unverified provenance; they are labelled as illustrations.
+  - No physical-device test.
+  - Prices are pending owner confirmation.
+  - Commit and deploy need separate authorisation.
+- Line endings: some edits had written CRLF; all changed files were renormalised to LF to match `HEAD`.
+
 ## Integration for online mobile testing (Dec 6, owner instruction)
+
+### Result: deployed for testing (Dec 6, 16:20 UTC)
+- Restoration commit `e96afc36580bad225fe52f42d3063f39f30272f4` (25 files) on `fix/cinematic-experience-restoration`.
+- Merge commit `55ed2262ab83da2c58e21a5e19d6da9335b9035b` (`--no-ff`) on `main`. Pushed `ecf8a23..55ed226` without force. `origin/main` = `55ed226`. The restoration branch itself is not pushed.
+- Gates on the merged revision (`r5/merged-gates.log`):
+  - oxlint clean, unit 3/3, `npm audit --omit=dev` 0 vulnerabilities, `git diff --check` clean;
+  - the build is byte-identical to the verified `index-twX6wQL9.js`;
+  - browser suite 79/79.
+- Vercel: GitHub status "Deployment has completed" for `55ed226`, Production environment. https://ismail-biryani-addanki.vercel.app/ serves entry `assets/index-DlUDaM99.js` and CSS `assets/index-COT7x_jE.css`.
+  - The filenames differ from the local build. Vercel's Linux build rounds a few CSS colour values differently in the last digit (for example lab 19.4146 vs 19.4147). That changes the CSS hash, so the entry hash changes, and with it the 3 lazy chunks that import the entry.
+  - Every other JS chunk is byte-identical, and the entry JS differs only in chunk filenames.
+  - Copies are in `r5/prod-55ed226/`.
+- Production smoke test (`r5/prod-55ed226/`):
+  - The browser suite against the live URL: **79/79**. The contact form only builds a wa.me link and sends nothing; no WhatsApp message or call was made.
+  - Stress smoke, 10 runs: 0 errors, 0 waiting on screen. The worst phone run was 592 ms; desktop direct6 was 1552 ms (inherited case).
+  - 35 images, none broken; no console errors; no error screen.
+  - The touch tablet gets the vertical story, and desktop with a mouse gets the pinned cinema.
+- Rollback target: commit `ecf8a23`, the previous Vercel production deployment (entry `index-D2nFWU-1.js`, CSS `index-Mw_QInAF.css`). Roll back by promoting that deployment in Vercel or reverting merge `55ed226`; neither has been done.
+- Still open (unchanged by this deployment): physical-device acceptance, business-information approval, photograph permissions, custom domain (`ismailbiryani.com` untouched). Final production acceptance is pending.
+- This status update is made after the merge and is not committed.
 
 - The owner accepted R5 and the adaptive animation behaviour: slow scrolling plays full entrances, fast flicks show settled content, and revealed content stays visible.
 - The owner instructed:

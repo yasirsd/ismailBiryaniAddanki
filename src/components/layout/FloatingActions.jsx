@@ -42,7 +42,7 @@ export function FloatingActions() {
         transition={{ duration: 0.4 }}
         aria-label="Back to top"
         aria-hidden={!showTop}
-        className="grid h-12 w-12 place-items-center rounded-full border border-black/10 bg-white/80 text-luxury-black shadow-lg backdrop-blur-md transition-colors hover:bg-white dark:border-white/10 dark:bg-white/10 dark:text-cream dark:hover:bg-white/15"
+        className="glass-control glass-press grid h-12 w-12 place-items-center rounded-full text-cream"
       >
         <ArrowUp size={16} aria-hidden />
       </motion.button>

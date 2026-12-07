@@ -177,7 +177,7 @@ export function ReelToday({ chapter, active, index, total, mobile = false }) {
                 }}
               />
               <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between bg-linear-to-t from-black/80 via-black/10 to-transparent p-3 text-[10px] font-semibold uppercase tracking-[0.24em] text-cream">
-                <span className="truncate">{t.label}</span>
+                <span className="tile-caption truncate">{t.label}</span>
                 <span className="ml-2 shrink-0 text-[color:var(--reel-accent)]">
                   {String(i + 1).padStart(2, '0')}
                 </span>
@@ -260,7 +260,7 @@ function MobileReelToday({ chapter, active, index, total }) {
                 }}
               />
               <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between bg-linear-to-t from-black/80 via-black/10 to-transparent p-2 text-[9px] font-semibold uppercase tracking-[0.24em] text-cream">
-                <span className="truncate">{t.label}</span>
+                <span className="tile-caption truncate">{t.label}</span>
               </div>
             </motion.figure>
           ))}
@@ -284,14 +284,14 @@ function MobileReelToday({ chapter, active, index, total }) {
             }}
           />
           <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-black/80 via-black/10 to-transparent p-2 text-[9px] font-semibold uppercase tracking-[0.24em] text-cream">
-            {extraTile.label}
+            <span className="tile-caption">{extraTile.label}</span>
           </div>
         </motion.figure>
 
         {/* Live stats - inline row */}
         <motion.div
           {...reveal(0.12)}
-          className="rounded-xl border border-white/10 bg-black/40 p-3 backdrop-blur-md"
+          className="rounded-xl border border-white/10 bg-black/55 p-3"
         >
           <div className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.28em] text-[color:var(--reel-accent)]">
             <span className="relative flex h-2 w-2">

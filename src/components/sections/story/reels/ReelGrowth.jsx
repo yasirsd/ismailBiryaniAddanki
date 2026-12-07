@@ -63,11 +63,12 @@ export function ReelGrowth({ chapter, active, index, total, mobile = false }) {
           />
         </div>
 
-        {/* Right - map */}
-        <div className="relative hidden flex-1 items-center justify-center md:flex">
+        {/* Right - map, then the stat card and the ticket in flow below it
+            (R7: both used to float over the map and over the year). */}
+        <div className="relative hidden min-w-0 flex-1 flex-col items-center justify-center gap-4 md:flex">
           <motion.svg
             viewBox="0 0 100 100"
-            className="h-[62vh] max-h-[560px] w-full max-w-[560px]"
+            className="h-[min(46vh,480px)] w-full max-w-[480px]"
             initial={{ opacity: 0, scale: 0.94 }}
             animate={
               active ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.94 }
@@ -176,40 +177,40 @@ export function ReelGrowth({ chapter, active, index, total, mobile = false }) {
               </motion.g>
             ))}
           </motion.svg>
+          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-3">
+            <Artifact
+              active={active}
+              delay={1.6}
+              rotate={-2}
+              float={false}
+              className="relative"
+              from={{ x: 0, y: 20, opacity: 0 }}
+            >
+              <div className="w-48 rounded-2xl border border-[color:var(--reel-accent)]/30 bg-black/50 px-4 py-3.5 text-[color:var(--reel-ink)] backdrop-blur-md">
+                <div className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[color:var(--reel-accent)]">
+                  2005 → 2020
+                </div>
+                <div className="mt-1.5 text-2xl font-extrabold tracking-tight">
+                  8 branches
+                </div>
+                <div className="mt-0.5 text-[13px] leading-snug text-[color:var(--reel-ink-muted)]">
+                  Ongole • Chimakurti • Addanki
+                </div>
+              </div>
+            </Artifact>
+            <Artifact
+              active={active}
+              delay={2.0}
+              rotate={2}
+              className="relative"
+              from={{ x: 0, y: 20, opacity: 0 }}
+            >
+              <TicketStub className="w-56">The queue keeps growing.</TicketStub>
+            </Artifact>
+          </div>
         </div>
       </div>
 
-      {/* Stat callout - sits inside the safe zone */}
-      <Artifact
-        active={active}
-        delay={1.6}
-        rotate={-2}
-        className="top-1/2 z-30 hidden -translate-y-1/2 md:block"
-        style={{ right: 'var(--reel-safe-right)' }}
-        from={{ x: 40, y: 0, opacity: 0 }}
-      >
-        <div className="w-52 rounded-2xl border border-[color:var(--reel-accent)]/30 bg-black/50 p-5 text-[color:var(--reel-ink)] backdrop-blur-md">
-          <div className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[color:var(--reel-accent)]">
-            2005 → 2020
-          </div>
-          <div className="mt-3 text-3xl font-extrabold tracking-tight">
-            8 branches
-          </div>
-          <div className="mt-1 text-sm text-[color:var(--reel-ink-muted)]">
-            Ongole • Chimakurti • Addanki
-          </div>
-        </div>
-      </Artifact>
-
-      <Artifact
-        active={active}
-        delay={2.0}
-        rotate={2}
-        className="bottom-20 left-10 z-30 hidden md:block"
-        from={{ x: -40, y: 20, opacity: 0 }}
-      >
-        <TicketStub>The queue keeps growing.</TicketStub>
-      </Artifact>
     </ReelShell>
   )
 }
@@ -260,7 +261,7 @@ function MobileReelGrowth({ chapter, active, index, total }) {
             active={active}
             delay={0.9}
             rotate={-4}
-            className="bottom-0 -left-1 z-30 origin-bottom-left scale-[0.5] min-[400px]:scale-[0.58]"
+            className="top-0 -left-1 z-30 origin-top-left scale-[0.46] min-[400px]:scale-[0.54]"
             from={{ x: -20, y: 20, opacity: 0 }}
           >
             <TicketStub>The queue keeps growing.</TicketStub>
@@ -304,7 +305,7 @@ function MobileReelGrowth({ chapter, active, index, total }) {
         {/* 8-branches inline pill */}
         <motion.div
           {...reveal(0.3)}
-          className="mx-auto flex max-w-full flex-col items-center gap-1 rounded-2xl border border-[color:var(--reel-accent)]/40 bg-black/40 px-4 py-2 text-center backdrop-blur-md"
+          className="mx-auto flex max-w-full flex-col items-center gap-1 rounded-2xl border border-[color:var(--reel-accent)]/40 bg-black/55 px-4 py-2 text-center"
         >
           <span className="flex items-center gap-2">
             <span className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[color:var(--reel-accent)]">
@@ -331,10 +332,17 @@ function MobileReelGrowth({ chapter, active, index, total }) {
 // pulse repaint only the overlay. In one SVG they repainted the dense
 // dot pattern every frame, which measured as the largest scroll cost in
 // the phone story (December 2026 restoration).
+// Phone labels (RC corrections): SVG text scaled with the map and rendered
+// at 5.6px. The labels are now HTML at a fixed 10px, pinned to the same
+// coordinates; each sits on the side of its pin with room at 320-430px.
+const MOBILE_LABEL_SIDE = { ongole: 'right', chimakurti: 'right', addanki: 'top' }
+
 function MapSvg({ active }) {
   return (
     <div
       data-reveal="draw"
+      role="img"
+      aria-label="Map of the Ongole, Chimakurti and Addanki kitchens"
       style={{ '--rv-delay': '0.35s' }}
       className="reel-lead relative mx-auto aspect-square h-[min(26svh,220px)] max-w-full"
     >
@@ -392,19 +400,21 @@ function MapSvg({ active }) {
               r={c.star ? 1.5 : c.main ? 1.3 : 1.1}
               fill={c.star || c.main ? 'var(--reel-accent)' : 'var(--reel-ink)'}
             />
-            <text
-              x={c.x + 2.6}
-              y={c.y + 0.8}
-              fontSize="2.6"
-              fontWeight="700"
-              fill="var(--reel-ink)"
-              letterSpacing="0.05"
-            >
-              {c.name}
-            </text>
           </g>
         ))}
       </svg>
+      <div className="absolute inset-0" aria-hidden>
+        {cities.map((c) => (
+          <span
+            key={c.id}
+            data-map-label=""
+            className={`map-label map-label-${MOBILE_LABEL_SIDE[c.id]}`}
+            style={{ left: `${c.x}%`, top: `${c.y}%` }}
+          >
+            {c.name}
+          </span>
+        ))}
+      </div>
     </div>
   )
 }

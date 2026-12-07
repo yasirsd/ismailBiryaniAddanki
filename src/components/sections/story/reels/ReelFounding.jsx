@@ -70,55 +70,56 @@ export function ReelFounding({ chapter, active, index, total, mobile = false }) 
         >
           {/* Width leaves the copy column (36rem + gutters) clear. At 34vw the
               polaroid ran under the heading below about 1280px wide. */}
-          <div className="w-[clamp(15rem,min(34vw,calc(100vw-var(--reel-safe-right)-39rem)),440px)] rounded-md bg-[#f6ecd3] p-3 pb-12 shadow-[0_40px_100px_-30px_rgba(0,0,0,0.9)]">
+          <div className="relative w-[clamp(15rem,min(34vw,calc(100vw-var(--reel-safe-right)-39rem)),440px)] rounded-md bg-[#f6ecd3] p-3 pb-12 shadow-[0_40px_100px_-30px_rgba(0,0,0,0.9)]">
             <div className="relative aspect-4/5 overflow-hidden bg-black/50">
               <img
                 src={IMAGE}
                 srcSet={IMAGE_SRCSET}
                 sizes="(max-width: 768px) 92vw, 440px"
-                alt="Syed Ismail Basha in the founding kitchen, Ongole, 2005"
+                alt="AI-generated illustration of the early Hotel Ismail shopfront in Ongole"
                 loading="lazy"
                 className="h-full w-full object-cover"
-                style={{ filter: 'var(--reel-img-filter)' }}
+                style={{ filter: 'var(--reel-img-filter)', objectPosition: '55% 50%' }}
               />
               <div className="absolute inset-0 bg-linear-to-t from-black/50 via-transparent to-transparent" />
             </div>
-            <div className="mt-3 text-center font-serif text-sm text-[#2b1c07]">
-              Syed Ismail Basha · Ongole, 2005
+            <div className="mt-3 text-center font-serif text-sm leading-snug text-[#2b1c07]">
+              Our beginnings in Ongole, 2005.
             </div>
+
+            {/* R7: both objects are pinned to the frame's left edge, outside
+                the photograph's 12px mat, so neither covers the picture nor
+                its caption (they used to sit on the photo's lower corner and
+                on the chapter label). */}
+            <Artifact
+              active={active}
+              delay={0.5}
+              rotate={-6}
+              className="top-10 right-[calc(100%-0.5rem)] z-30 origin-top-right scale-[0.8] min-[1400px]:scale-100"
+              from={{ x: -30, y: -10, opacity: 0 }}
+            >
+              <StampBadge>
+                Since
+                <br />
+                2005
+              </StampBadge>
+            </Artifact>
+            <Artifact
+              active={active}
+              delay={0.7}
+              rotate={-4}
+              className="-bottom-6 right-[calc(100%-0.5rem)] z-30 origin-bottom-right scale-[0.8] min-[1400px]:scale-100"
+              from={{ x: -30, y: 20, opacity: 0 }}
+            >
+              <RecipeCard>
+                Rice, saffron, patience.
+                <br />
+                <em className="opacity-70">Never rush the dum.</em>
+              </RecipeCard>
+            </Artifact>
           </div>
         </motion.div>
       </div>
-
-      {/* Artifacts (desktop only - mobile stays clean) */}
-      <Artifact
-        active={active}
-        delay={0.5}
-        rotate={-3}
-        className="left-6 top-28 z-30 hidden md:block md:left-10"
-        from={{ x: -30, y: -10, opacity: 0 }}
-      >
-        <StampBadge>
-          Since
-          <br />
-          2005
-        </StampBadge>
-      </Artifact>
-
-      <Artifact
-        active={active}
-        delay={0.7}
-        rotate={-4}
-        className="bottom-24 z-30 hidden md:block"
-        style={{ right: 'var(--reel-safe-right)' }}
-        from={{ x: 30, y: 20, opacity: 0 }}
-      >
-        <RecipeCard>
-          Rice, saffron, patience.
-          <br />
-          <em className="opacity-70">Never rush the dum.</em>
-        </RecipeCard>
-      </Artifact>
 
       {/* Faint archival scan-lines */}
       <div
@@ -313,25 +314,28 @@ function MobileReelFounding({ chapter, active, index, total }) {
                 src={IMAGE}
                 srcSet={IMAGE_SRCSET}
                 sizes="240px"
-                alt="Syed Ismail Basha in the founding kitchen, Ongole, 2005"
+                alt="AI-generated illustration of the early Hotel Ismail shopfront in Ongole"
                 loading="lazy"
                 className="h-full w-full object-cover"
-                style={{ filter: 'var(--reel-img-filter)' }}
+                style={{ filter: 'var(--reel-img-filter)', objectPosition: '55% 50%' }}
               />
               <div className="absolute inset-0 bg-linear-to-t from-black/40 via-transparent to-transparent" />
             </div>
             <div className="mt-2 text-center font-serif text-[11px] text-[#2b1c07]">
-              Ongole · 2005
+              Ongole, 2005
             </div>
           </div>
 
-          {/* Recipe card rides the photograph, clear of the paragraph. */}
+          {/* Recipe card (R7): pinned to the frame's left edge, beside the
+              photograph rather than on it, and clear of the paragraph.
+              Its right edge stops 2px inside the frame, before the photo's
+              10px mat, so it never covers the picture or the caption. */}
           <Artifact
             latch
             active={active}
             delay={0.8}
             rotate={-3}
-            className="bottom-9 left-1 z-30 origin-bottom-left scale-[0.46] min-[400px]:scale-[0.54] [@media(max-height:720px)]:bottom-auto [@media(max-height:720px)]:top-1 [@media(max-height:720px)]:left-1 [@media(max-height:720px)]:origin-top-left [@media(max-height:720px)]:scale-[0.34]"
+            className="bottom-9 right-[calc(100%-2px)] z-30 origin-bottom-right scale-[0.4] min-[375px]:scale-[0.46] min-[400px]:scale-[0.54] [@media(max-height:720px)]:bottom-auto [@media(max-height:720px)]:top-1 [@media(max-height:720px)]:origin-top-right [@media(max-height:720px)]:scale-[0.34]"
             from={{ x: -20, y: 20, opacity: 0 }}
           >
             <RecipeCard>

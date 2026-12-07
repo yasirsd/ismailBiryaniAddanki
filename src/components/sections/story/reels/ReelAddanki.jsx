@@ -3,7 +3,6 @@ import { MapPin } from 'lucide-react'
 import { reelFlowClass, reelFlowStyle, reveal } from '../reelFlow'
 import { ReelShell, ReelCopy } from '../ReelShell'
 import { KineticYear } from '../KineticYear'
-import { Artifact } from '../Artifact'
 import { branchPic, branchSrcSet, diningPic, diningSrcSet, proprietorPic } from '@/assets/images'
 
 const BRANCH_RATIO = '1672 / 941'
@@ -50,7 +49,7 @@ export function ReelAddanki({ chapter, active, index, total, mobile = false }) {
                 src={IMG_MAIN}
                 srcSet={branchSrcSet}
                 sizes="(max-width: 768px) 100vw, 46vw"
-                alt="Ismail Biryani - the Addanki branch"
+                alt="AI-generated illustration of the Ismail Biryani branch in Addanki"
                 loading="lazy"
                 draggable={false}
                 className="absolute inset-0 h-full w-full object-contain"
@@ -67,13 +66,13 @@ export function ReelAddanki({ chapter, active, index, total, mobile = false }) {
               initial={{ opacity: 0, y: 30 }}
               animate={active ? { opacity: 1, y: 0 } : { opacity: 0, y: 30 }}
               transition={{ duration: 1, delay: 0.55, ease: [0.16, 1, 0.3, 1] }}
-              className="rounded-2xl border border-white/10 bg-black/55 p-5 backdrop-blur-md"
+              className="rounded-2xl border border-white/10 bg-black/55 p-5 backdrop-blur-md max-md:backdrop-blur-none"
             >
               <div className="flex items-center gap-3">
                 <div className="h-12 w-12 shrink-0 overflow-hidden rounded-full ring-2 ring-[color:var(--reel-accent)]/60 ring-offset-2 ring-offset-black/60">
                   <img
                     src={proprietorPic}
-                    alt="Syed Vaseem Akram, proprietor"
+                    alt="AI-generated portrait of Syed Vaseem Akram, proprietor"
                     loading="lazy"
                     className="h-full w-full object-cover"
                   />
@@ -90,6 +89,11 @@ export function ReelAddanki({ chapter, active, index, total, mobile = false }) {
               <p className="mt-3 text-[13px] italic leading-relaxed text-cream/75">
                 "The recipe travels. The intention travels. The family travels."
               </p>
+              {/* R7: this line used to float at the foot of the reel, on
+                  top of the chapter counter. */}
+              <div className="mt-3 border-t border-white/10 pt-3 text-[10px] font-semibold uppercase tracking-[0.3em] text-[color:var(--reel-ink-muted)]">
+                Ismail Biryani · Addanki · A proprietor firm · Est 2024
+              </div>
             </motion.div>
             </div>
           </div>
@@ -170,20 +174,6 @@ export function ReelAddanki({ chapter, active, index, total, mobile = false }) {
         </div>
       </div>
 
-      {/* Faint sub-title strip at very bottom of the reel (fills lower dead space) */}
-      <Artifact
-        active={active}
-        delay={0.9}
-        rotate={0}
-        float={false}
-        className="left-1/2 z-20 hidden -translate-x-1/2 md:block"
-        style={{ bottom: 'calc(var(--reel-safe-bottom) - 1.2rem)' }}
-        from={{ y: 20, opacity: 0 }}
-      >
-        <div className="whitespace-nowrap text-[10px] font-semibold uppercase tracking-[0.5em] text-[color:var(--reel-ink-muted)]">
-          Ismail Biryani · Addanki · A proprietor firm · Est 2024
-        </div>
-      </Artifact>
     </ReelShell>
   )
 }
@@ -214,7 +204,7 @@ function MobileReelAddanki({ chapter, active, index, total }) {
                 src={IMG_MAIN}
                 srcSet={branchSrcSet}
                 sizes="100vw"
-                alt="Ismail Biryani - the Addanki branch"
+                alt="AI-generated illustration of the Ismail Biryani branch in Addanki"
                 loading="lazy"
                 draggable={false}
                 className="absolute inset-0 h-full w-full object-contain"
@@ -229,13 +219,13 @@ function MobileReelAddanki({ chapter, active, index, total }) {
             <div className="p-3">
             <motion.div
               {...reveal(0.3, '1.25rem')}
-              className="rounded-xl border border-white/12 bg-black/60 p-3 backdrop-blur-md"
+              className="rounded-xl border border-white/12 bg-black/70 p-3"
             >
               <div className="flex items-center gap-2.5">
                 <div className="h-10 w-10 shrink-0 overflow-hidden rounded-full ring-2 ring-[color:var(--reel-accent)]/60">
                   <img
                     src={proprietorPic}
-                    alt="Syed Vaseem Akram, proprietor"
+                    alt="AI-generated portrait of Syed Vaseem Akram, proprietor"
                     loading="lazy"
                     className="h-full w-full object-cover"
                   />

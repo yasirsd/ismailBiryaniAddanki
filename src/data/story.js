@@ -1,4 +1,4 @@
-import { fryPic, premiumPic } from '@/assets/images'
+import { fryPic, muttonBiryaniPic, muttonBiryaniSrcSet, premiumPic } from '@/assets/images'
 
 export const storyChapters = [
   {
@@ -105,8 +105,13 @@ export const dumStages = [
     title: 'The plate',
     body:
       'Set down at the table, like family.',
-    image:
-      'https://images.unsplash.com/photo-1633945274405-b6c8069047b0?auto=format&fit=crop&w=1800&q=80',
-    objectPosition: '50% 46%',
+    // R7: was an Unsplash photograph (see the R7 image audit) of a platter garnished with glace
+    // cherries, which this kitchen does not use. Final refinement: now a
+    // CC BY-SA 4.0 Commons photograph of Hyderabad mutton biryani (the
+    // previous replacement's tomato garnish still read as cherries).
+    image: muttonBiryaniPic,
+    srcSet: muttonBiryaniSrcSet,
+    // Portrait crops: keep the mutton pieces (right of centre) in frame.
+    objectPosition: '64% 35%',
   },
 ]

@@ -19,6 +19,17 @@ import rotiPicImg from './opt/roti-960.webp'
 import fryPicImg from './opt/fry-960.webp'
 import nizamiPicImg from './opt/nizami-1600.webp'
 import premiumPicImg from './opt/premium-1600.webp'
+import mutton640 from './opt/mutton-dum-640.webp'
+import mutton960 from './opt/mutton-dum-960.webp'
+import mutton1280 from './opt/mutton-dum-1280.webp'
+import dumHandi640 from './opt/dum-handi-640.webp'
+import dumHandi960 from './opt/dum-handi-960.webp'
+// Genuine owner photographs (RC corrections): an iPhone photo of desserts
+// being portioned (IMG_6868, 19 Apr 2026) and the Addanki takeaway counter.
+import desserts640 from './opt/desserts-640.webp'
+import desserts1280 from './opt/desserts-1280.webp'
+import takeaway640 from './opt/takeaway-640.webp'
+import takeaway900 from './opt/takeaway-900.webp'
 
 export const brandLogo = brandLogoImg
 export const founderPic = founderLargeImg
@@ -37,3 +48,17 @@ export const rotiPic = rotiPicImg
 export const fryPic = fryPicImg
 export const nizamiPic = nizamiPicImg
 export const premiumPic = premiumPicImg
+
+// Verified licenses (Wikimedia Commons). Credited in src/data/credits.js.
+// Not photographs of this kitchen's plates.
+// Mutton dum biryani (final refinement): "Mutton biryani.JPG" by
+// Bhaskaranaidu, CC BY-SA 4.0. Replaces the earlier plate whose tomato
+// garnish read as cherries.
+export const muttonBiryaniPic = mutton960
+export const muttonBiryaniSrcSet = `${mutton640} 640w, ${mutton960} 960w, ${mutton1280} 1280w`
+export const dumHandiPic = dumHandi960
+export const dumHandiSrcSet = `${dumHandi640} 640w, ${dumHandi960} 960w`
+export const dessertsPic = desserts1280
+export const dessertsSrcSet = `${desserts640} 640w, ${desserts1280} 1280w`
+export const takeawayPic = takeaway900
+export const takeawaySrcSet = `${takeaway640} 640w, ${takeaway900} 899w`

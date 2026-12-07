@@ -1,230 +1,232 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowUpRight } from 'lucide-react'
-import { SectionHeader } from '@/components/ui/SectionHeader'
-import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { menuCategories, menuItems } from '@/data/menu'
 import { remoteImage } from '@/lib/remoteImage'
 import { cn } from '@/lib/utils'
 
+/**
+ * The menu (R7 redesign).
+ *
+ * One editorial composition instead of a chip row over a sparse card grid:
+ * - Desktop: a sticky category index (number, name, dish count) beside the
+ *   dishes of the selected category. The biryani specials open with one
+ *   wide feature plate. Every photograph is 4:3.
+ * - Phone and tablet: a swipeable category rail that keeps the selected
+ *   category in view inside the rail (the page never jumps), and compact
+ *   dish rows so a whole category fits in about one screen.
+ * Category buttons keep `aria-pressed` and the `Filter to <name>` label.
+ * Data is the verified table-menu list: no prices, ratings or labels.
+ */
+const counts = Object.fromEntries(
+  menuCategories.map((c) => [c.id, menuItems.filter((m) => m.category === c.id).length])
+)
+const EASE = [0.16, 1, 0.3, 1]
+
 export function Menu() {
-  const [activeCategory, setActiveCategory] = useState(menuCategories[0].id)
-
-  const filtered = useMemo(
-    () => menuItems.filter((item) => item.category === activeCategory),
-    [activeCategory]
-  )
-
-  const activeMeta = menuCategories.find((c) => c.id === activeCategory)
+  const [active, setActive] = useState(menuCategories[0].id)
+  const dishes = useMemo(() => menuItems.filter((m) => m.category === active), [active])
+  const meta = menuCategories.find((c) => c.id === active)
+  const index = menuCategories.findIndex((c) => c.id === active)
 
   return (
     <section
       id="menu"
       aria-label="The menu - Ismail Biryani signature offerings"
-      className="section-py relative overflow-hidden bg-cream dark:bg-luxury-black"
+      className="menu-section section-py relative overflow-hidden bg-luxury-black text-cream"
     >
-      <div className="pointer-events-none absolute inset-0 opacity-40">
-        <div className="absolute -left-40 top-1/3 h-[500px] w-[500px] rounded-full bg-saffron/10 blur-[160px]" />
-        <div className="absolute right-0 top-10 h-[400px] w-[400px] rounded-full bg-deep-red/10 blur-[120px]" />
+      <div aria-hidden className="pointer-events-none absolute inset-0">
+        <div className="absolute -left-48 top-24 h-[28rem] w-[28rem] rounded-full bg-saffron/[0.07] blur-[140px]" />
+        <div className="absolute -right-32 bottom-0 h-[24rem] w-[24rem] rounded-full bg-deep-red/[0.09] blur-[140px]" />
       </div>
 
       <div className="container-luxury relative">
-        <div className="flex flex-col gap-10 md:flex-row md:items-end md:justify-between">
-          <SectionHeader
-            eyebrow="The Menu"
-            title={
-              <>
-                Crafted plates.{' '}
-                <span className="gradient-text-fire">Signature stories.</span>
-              </>
-            }
-            subtitle="Biryani, curries, bread and rice from the Addanki table menu. Explore the categories."
-          />
-
-          <div className="hidden text-right md:block">
-            <div className="eyebrow text-luxury-black/50 dark:text-cream/50">
-              Now viewing
+        <div className="menu-layout">
+          {/* Introduction and category index */}
+          <div className="menu-aside">
+            <div className="eyebrow inline-flex items-center gap-3 text-saffron/90">
+              <span className="h-px w-8 bg-current opacity-50" />
+              The Menu
             </div>
-            <AnimatePresence mode="wait">
+            <h2 className="display-3 mt-5 max-w-[16ch] text-balance">
+              From the Addanki <span className="gradient-text-fire">table.</span>
+            </h2>
+            <p className="mt-5 max-w-[42ch] text-[0.97rem] leading-relaxed text-cream/65">
+              Biryani, curries, breads and rice, as they appear on our table
+              menu. Choose a chapter of the menu.
+            </p>
+
+            <CategoryNav active={active} onSelect={setActive} />
+
+            <div className="menu-aside-foot mt-10 hidden lg:block">
+              <MenuNote />
+              <Button asChild variant="primary" size="md" className="mt-6">
+                <a href="#contact">
+                  Reserve a table
+                  <ArrowUpRight size={16} />
+                </a>
+              </Button>
+            </div>
+          </div>
+
+          {/* Selected category */}
+          <div className="menu-stage" aria-live="polite">
+            <AnimatePresence mode="wait" initial={false}>
               <motion.div
-                key={activeCategory}
-                initial={{ opacity: 0, y: 8 }}
+                key={active}
+                initial={{ opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.3 }}
-                className="mt-2 text-xl font-semibold tracking-tight text-luxury-black dark:text-cream"
+                transition={{ duration: 0.38, ease: EASE }}
               >
-                {activeMeta?.name}
+                <header className="flex items-end justify-between gap-6 border-b border-white/10 pb-5">
+                  <div>
+                    <div className="eyebrow text-cream/65">
+                      {String(index + 1).padStart(2, '0')} · {meta?.tagline}
+                    </div>
+                    <p className="menu-cat-title mt-2 font-serif italic text-cream">
+                      {meta?.name}
+                    </p>
+                  </div>
+                  <div className="eyebrow shrink-0 text-cream/65">
+                    {dishes.length} {dishes.length === 1 ? 'dish' : 'dishes'}
+                  </div>
+                </header>
+
+                <ul
+                  className={cn('menu-dishes mt-6', active === 'biryani' && 'is-featured')}
+                  data-count={dishes.length}
+                >
+                  {dishes.map((dish, i) => (
+                    <li key={dish.id} className={cn('menu-dish', i === 0 && active === 'biryani' && 'is-lead')}>
+                      <DishImage dish={dish} lead={(i === 0 && active === 'biryani') || dishes.length === 1} />
+                      <div className="menu-dish-copy">
+                        <h3 className="text-[1.05rem] font-semibold leading-snug tracking-tight text-cream md:text-lg">
+                          {dish.name}
+                        </h3>
+                        <p className="mt-1.5 text-[0.9rem] leading-relaxed text-cream/60">
+                          {dish.description}
+                        </p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
               </motion.div>
             </AnimatePresence>
-            <div className="text-sm text-neutral-500 dark:text-neutral-400">
-              {activeMeta?.tagline}
+
+            <div className="mt-10 lg:hidden">
+              <MenuNote />
+              <Button asChild variant="primary" size="md" className="mt-6">
+                <a href="#contact">
+                  Reserve a table
+                  <ArrowUpRight size={16} />
+                </a>
+              </Button>
             </div>
           </div>
-        </div>
-
-        {/* Category chips - horizontal scroll on mobile with edge fade
-            masks so the user gets a visual cue that there's more to
-            swipe. `mask-image` fades both edges to transparent so chips
-            visually dissolve into the section background. */}
-        <div
-          className="relative -mx-4 mt-12 md:mt-16"
-          style={{
-            WebkitMaskImage:
-              'linear-gradient(to right, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%)',
-            maskImage:
-              'linear-gradient(to right, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%)',
-          }}
-        >
-          <div className="no-scrollbar overflow-x-auto px-4">
-            <div className="flex min-w-max gap-2">
-              {menuCategories.map((cat) => {
-                const isActive = cat.id === activeCategory
-                return (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => setActiveCategory(cat.id)}
-                    className={cn(
-                      'relative shrink-0 rounded-full border px-5 py-2.5 text-sm font-semibold transition-all duration-500',
-                      isActive
-                        ? 'border-luxury-black bg-luxury-black text-cream dark:border-cream dark:bg-cream dark:text-luxury-black'
-                        : 'border-black/10 bg-white/70 text-luxury-black hover:bg-white dark:border-white/10 dark:bg-white/5 dark:text-cream dark:hover:bg-white/10'
-                    )}
-                    aria-pressed={isActive}
-                    aria-label={`Filter to ${cat.name}`}
-                  >
-                    <span className="relative z-10">{cat.name}</span>
-                    {isActive ? (
-                      <motion.span
-                        layoutId="menu-active"
-                        className="absolute inset-0 rounded-full"
-                        transition={{
-                          type: 'spring',
-                          stiffness: 320,
-                          damping: 30,
-                        }}
-                      />
-                    ) : null}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-        </div>
-
-        {/* Cards grid */}
-        <div className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          <AnimatePresence mode="popLayout">
-            {filtered.map((item, i) => (
-              <MenuCard key={item.id} item={item} index={i} />
-            ))}
-          </AnimatePresence>
-        </div>
-
-        <div className="mt-16 flex flex-col items-center gap-4">
-          <p className="max-w-lg text-center text-neutral-500 dark:text-neutral-400">
-            A selection from the table menu. Full menu at the restaurant.
-          </p>
-          <Button asChild variant="primary" size="lg">
-            <a href="#contact">
-              Reserve a table
-              <ArrowUpRight size={18} />
-            </a>
-          </Button>
         </div>
       </div>
     </section>
   )
 }
 
-function MenuCard({ item, index }) {
-  const [tilt, setTilt] = useState({ x: 0, y: 0 })
-
-  function handleMove(e) {
-    // Skip the 3D tilt on touch devices - pointer events fire once at
-    // tap and the card would be stuck rotated. `pointerType` is the
-    // authoritative check.
-    if (e.pointerType !== 'mouse') return
-    const rect = e.currentTarget.getBoundingClientRect()
-    const px = (e.clientX - rect.left) / rect.width - 0.5
-    const py = (e.clientY - rect.top) / rect.height - 0.5
-    setTilt({ x: py * -8, y: px * 8 })
-  }
-
-  function reset() {
-    setTilt({ x: 0, y: 0 })
-  }
+function CategoryNav({ active, onSelect }) {
+  const railRef = useRef(null)
+  // Keep the selected chip visible inside the rail only. scrollIntoView
+  // would also scroll the page, which is the jump this replaces. The
+  // rail moves only when the chip is not already clear of the faded
+  // edges, and never further than its own scroll range.
+  useEffect(() => {
+    const rail = railRef.current
+    const chip = rail?.querySelector('[aria-pressed="true"]')
+    if (!rail || !chip) return
+    revealChip(rail, chip)
+  }, [active])
 
   return (
-    <motion.article
-      layout
-      initial={{ opacity: 0, y: 30 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -20 }}
-      transition={{
-        duration: 0.6,
-        delay: index * 0.06,
-        ease: [0.16, 1, 0.3, 1],
-      }}
-      onPointerMove={handleMove}
-      onPointerLeave={reset}
-      style={{
-        transform: `perspective(1000px) rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`,
-        transformStyle: 'preserve-3d',
-      }}
-      className="group relative overflow-hidden rounded-[2rem] border border-black/5 bg-white/70 shadow-[0_30px_80px_-30px_rgba(17,17,17,0.15)] backdrop-blur-xl transition-shadow duration-500 hover:shadow-[0_40px_100px_-30px_rgba(155,17,30,0.25)] dark:border-white/10 dark:bg-white/[0.04] dark:shadow-[0_30px_80px_-30px_rgba(0,0,0,0.7)]"
-    >
-      <div className="relative aspect-4/3 overflow-hidden">
-        <motion.img
-          {...remoteImage(item.image, {
-            widths: [480, 800, 1200],
-            sizes: '(min-width: 1024px) 30vw, (min-width: 640px) 46vw, 92vw',
-          })}
-          alt={
-            typeof item.image === 'string' &&
-            (item.image.includes('images.unsplash.com') ||
-              item.image.includes('upload.wikimedia.org'))
-              ? `Photograph illustrating ${item.name}`
-              : item.name
-          }
-          width={800}
-          height={600}
-          loading="lazy"
-          className="h-full w-full object-cover"
-          style={
-            item.objectPosition
-              ? { objectPosition: item.objectPosition }
-              : undefined
-          }
-          initial={{ scale: 1.05 }}
-          whileHover={{ scale: 1.12 }}
-          transition={{ duration: 1.4, ease: [0.16, 1, 0.3, 1] }}
-        />
-        {/* Bottom gradient - softened on mobile, revealed on hover
-            for desktop. */}
-        <div className="absolute inset-0 bg-linear-to-t from-black/40 via-transparent to-transparent transition-opacity duration-500 md:opacity-0 md:group-hover:opacity-100" />
-        {item.tag ? (
-          <div className="absolute left-4 top-4">
-            <Badge tone="gold">{item.tag}</Badge>
-          </div>
-        ) : null}
-        {/* Arrow chip - always visible on mobile (touch has no hover),
-            reveals on hover on desktop. */}
-        <div className="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full bg-black/40 text-white backdrop-blur-md transition-all duration-500 md:opacity-0 md:group-hover:opacity-100">
-          <ArrowUpRight size={16} />
-        </div>
+    <nav aria-label="Menu categories" className="menu-cats mt-8 lg:mt-10">
+      <div ref={railRef} className="menu-cats-rail no-scrollbar">
+        {menuCategories.map((cat, i) => {
+          const on = cat.id === active
+          return (
+            <button
+              key={cat.id}
+              type="button"
+              onClick={() => onSelect(cat.id)}
+              onFocus={(e) => {
+                // Keyboard: bring a focused chip out from under the edge fade.
+                if (e.currentTarget.matches(':focus-visible')) revealChip(railRef.current, e.currentTarget)
+              }}
+              aria-pressed={on}
+              aria-label={`Filter to ${cat.name}`}
+              className={cn('menu-cat', on && 'is-active')}
+            >
+              <span className="menu-cat-num" aria-hidden>
+                {String(i + 1).padStart(2, '0')}
+              </span>
+              <span className="menu-cat-name">{cat.name}</span>
+              <span className="menu-cat-count" aria-hidden>
+                {counts[cat.id]}
+              </span>
+            </button>
+          )
+        })}
       </div>
+    </nav>
+  )
+}
 
-      <div className="flex flex-col gap-3 p-6">
-        <h3 className="text-xl font-bold tracking-tight text-luxury-black dark:text-cream">
-          {item.name}
-        </h3>
-        <p className="text-[15px] leading-relaxed text-neutral-600 dark:text-neutral-300">
-          {item.description}
-        </p>
-      </div>
-    </motion.article>
+// Scrolls the category rail (only the rail) so a chip sits clear of the
+// faded edges. Does nothing when the chip is already clear, when the rail
+// does not scroll (the desktop index), or when the move would be tiny.
+function revealChip(rail, chip) {
+  if (!rail || !chip || rail.scrollWidth <= rail.clientWidth + 1) return
+  const fade = 40 // matches the rail's edge mask, about 2.5rem
+  const view0 = rail.scrollLeft + fade
+  const view1 = rail.scrollLeft + rail.clientWidth - fade
+  const c0 = chip.getBoundingClientRect().left - rail.getBoundingClientRect().left + rail.scrollLeft
+  const c1 = c0 + chip.offsetWidth
+  if (c0 >= view0 && c1 <= view1) return
+  const max = rail.scrollWidth - rail.clientWidth
+  const left = Math.min(max, Math.max(0, c0 - (rail.clientWidth - chip.offsetWidth) / 2))
+  if (Math.abs(left - rail.scrollLeft) < 2) return
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  rail.scrollTo({ left, behavior: reduce ? 'auto' : 'smooth' })
+}
+
+function DishImage({ dish, lead }) {
+  const [loaded, setLoaded] = useState(false)
+  const third =
+    typeof dish.image === 'string' &&
+    (dish.image.includes('images.unsplash.com') || dish.image.includes('upload.wikimedia.org'))
+  return (
+    <div className={cn('menu-dish-media', loaded && 'is-loaded')}>
+      <img
+        {...remoteImage(dish.image, {
+          srcSet: dish.srcSet,
+          widths: [480, 800, 1200],
+          sizes: lead
+            ? '(min-width: 1024px) 60vw, 92vw'
+            : '(min-width: 1024px) 30vw, (min-width: 640px) 30vw, 128px',
+        })}
+        alt={third || dish.srcSet ? `Photograph illustrating ${dish.name}` : dish.name}
+        width={800}
+        height={600}
+        loading="lazy"
+        decoding="async"
+        onLoad={() => setLoaded(true)}
+        onError={() => setLoaded(true)}
+        style={dish.objectPosition ? { objectPosition: dish.objectPosition } : undefined}
+      />
+    </div>
+  )
+}
+
+function MenuNote() {
+  return (
+    <p className="max-w-[40ch] text-sm leading-relaxed text-cream/50">
+      A selection from the table menu. The full menu is at the restaurant.
+    </p>
   )
 }

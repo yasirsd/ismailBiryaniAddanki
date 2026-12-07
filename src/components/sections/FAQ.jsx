@@ -44,7 +44,7 @@ export function FAQ() {
               >
                 <Accordion.Item
                   value={item.id}
-                  className="group overflow-hidden rounded-3xl border border-black/5 bg-white/70 backdrop-blur transition-colors duration-500 hover:border-luxury-black/15 data-[state=open]:border-luxury-black/20 dark:border-white/10 dark:bg-white/[0.04] dark:hover:border-white/25 dark:data-[state=open]:border-white/30"
+                  className="group overflow-hidden rounded-3xl border border-black/5 bg-white/70 transition-colors duration-500 hover:border-luxury-black/15 data-[state=open]:border-luxury-black/20 dark:border-white/10 dark:bg-white/[0.04] dark:hover:border-white/25 dark:data-[state=open]:border-white/30"
                 >
                   <Accordion.Header>
                     <Accordion.Trigger className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition-colors md:gap-6 md:px-6 md:py-6 [&[data-state=open]_[data-plus]]:hidden [&[data-state=closed]_[data-minus]]:hidden">

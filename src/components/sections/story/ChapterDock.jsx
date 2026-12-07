@@ -24,6 +24,7 @@ export function ChapterDock({
   progress = 0,
   variant = 'desktop',
   visible = true,
+  between = false,
 }) {
   if (variant === 'mobile-fixed') {
     return (
@@ -40,8 +41,16 @@ export function ChapterDock({
   return (
     <>
       {/* Desktop dock - vertical stack, hugs the right edge tightly */}
-      <div className="pointer-events-none absolute right-2 top-24 bottom-20 z-40 hidden items-center md:flex lg:right-3">
-        <div className="pointer-events-auto flex flex-col gap-0.5 rounded-3xl border border-white/10 bg-black/40 px-2 py-4 backdrop-blur-xl">
+      {/* Between chapters the rail is reduced to its dots (no panel, no
+          labels) so the incoming chapter reads through it. Hover and
+          keyboard focus restore the full rail at once; nothing scrolls,
+          snaps or takes focus. Styles: [data-rail] in index.css. */}
+      <div
+        data-rail=""
+        data-between={between ? '' : undefined}
+        className="pointer-events-none absolute right-2 top-24 bottom-20 z-40 hidden items-center md:flex lg:right-3"
+      >
+        <div className="rail-panel glass-control pointer-events-auto flex flex-col gap-0.5 rounded-3xl px-2 py-4">
           {chapters.map((c, i) => {
             const active = i === activeIndex
             const label = c.kicker ?? c.title
@@ -51,7 +60,7 @@ export function ChapterDock({
                 type="button"
                 onClick={() => onJump(i)}
                 className={cn(
-                  'group flex items-center gap-3 rounded-full py-2 pl-2 pr-3 text-left transition-colors',
+                  'rail-btn group flex items-center rounded-full py-2 pl-2 pr-3 text-left transition-colors',
                   active
                     ? 'text-cream'
                     : 'text-cream/60 hover:text-cream/85'
@@ -69,7 +78,7 @@ export function ChapterDock({
                 />
                 <span
                   className={cn(
-                    'block overflow-hidden truncate text-[10px] font-semibold uppercase tracking-[0.22em] transition-all duration-500',
+                    'rail-label ml-3 block overflow-hidden truncate text-[10px] font-semibold uppercase tracking-[0.22em] transition-all duration-500',
                     active
                       ? 'max-w-[136px] opacity-100'
                       : 'max-w-0 opacity-0 group-hover:max-w-[136px] group-hover:opacity-80'
@@ -90,7 +99,7 @@ export function ChapterDock({
           horizontal cinema on `md` tablets. On phones (< md) the story
           uses `variant="mobile-fixed"` and this pill isn't rendered. */}
       <div className="pointer-events-none absolute inset-x-0 top-24 z-40 flex justify-center md:hidden">
-        <div className="pointer-events-auto flex items-center gap-3 rounded-full border border-white/10 bg-black/50 px-4 py-2 backdrop-blur-xl">
+        <div className="glass-control pointer-events-auto flex items-center gap-3 rounded-full px-4 py-2">
           <span className="text-[10px] font-semibold uppercase tracking-[0.24em] text-cream/70 tabular-nums">
             {String(activeIndex + 1).padStart(2, '0')} /{' '}
             {String(chapters.length).padStart(2, '0')}
@@ -240,7 +249,7 @@ function MobileFixedDock({ chapters, activeIndex, onJump, progress, visible }) {
           pill must not keep catching taps meant for the chapter below. */}
       <div
         className={cn(
-          'flex h-[var(--story-dock-size,2.75rem)] max-w-[calc(100%-1rem)] items-center gap-1 rounded-full border border-white/15 bg-[rgba(10,7,4,0.78)] px-1.5 shadow-[0_10px_30px_-12px_rgba(0,0,0,0.8)]',
+          'glass-control flex h-[var(--story-dock-size,2.75rem)] max-w-[calc(100%-1rem)] items-center gap-1 rounded-full px-1.5',
           shown ? 'pointer-events-auto' : 'pointer-events-none'
         )}
       >

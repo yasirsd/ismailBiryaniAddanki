@@ -150,7 +150,7 @@ export function BottomNav() {
             bottom: 'calc(0.75rem + var(--safe-bottom, 0px))',
           }}
         >
-          <ul className="pointer-events-auto grid w-full max-w-md grid-cols-4 items-center gap-1 rounded-3xl border border-white/12 bg-luxury-black/85 p-1.5 backdrop-blur-xl shadow-[0_18px_50px_-12px_rgba(0,0,0,0.9)]">
+          <ul className="glass-control pointer-events-auto grid w-full max-w-md grid-cols-4 items-center gap-1 rounded-3xl p-1.5">
             {items.map((it) => {
               const isActive = it.match && activeId === it.match
               return (
@@ -180,15 +180,15 @@ function BottomNavItem({ item, isActive, reducedMotion }) {
   // active section > default subdued
   const toneClass = (() => {
     if (accent === 'primary') {
-      return 'bg-linear-to-r from-saffron via-gold to-saffron text-luxury-black shadow-[0_10px_30px_-10px_rgba(212,175,55,0.6)]'
+      return 'bg-linear-to-r from-saffron via-gold to-saffron text-luxury-black shadow-[inset_0_1px_0_rgb(255_255_255/0.35),0_10px_30px_-10px_rgba(212,175,55,0.6)]'
     }
     if (accent === 'wa') {
-      return 'text-[#25D366] active:bg-white/10'
+      return 'text-[#25D366] active:bg-white/[0.06]'
     }
     if (isActive) {
-      return 'bg-white/8 text-cream'
+      return 'bg-[rgb(229_154_46/0.1)] text-cream'
     }
-    return 'text-cream/60 active:bg-white/5 active:text-cream'
+    return 'text-cream/70 active:bg-white/[0.06] active:text-cream'
   })()
 
   return (

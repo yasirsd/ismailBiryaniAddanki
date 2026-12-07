@@ -1,67 +1,114 @@
-import { diningPic, fryPic, lassiPic, nizamiPic, premiumPic } from '@/assets/images'
+import {
+  branchPic,
+  branchSrcSet,
+  diningPic,
+  diningSrcSet,
+  dumHandiPic,
+  dumHandiSrcSet,
+  dessertsPic,
+  dessertsSrcSet,
+  founderAvatar,
+  founderSrcSet,
+  fryPic,
+  nizamiPic,
+  takeawayPic,
+  takeawaySrcSet,
+} from '@/assets/images'
 
+/**
+ * The gallery (R7). Eight curated frames.
+ *
+ * `kind` says what each photograph is, and the page shows it:
+ * - 'restaurant': an owner-supplied camera photograph of Ismail Biryani
+ *   (the dining room, the takeaway counter, desserts being portioned).
+ * - 'ai': an AI-generated image (the source files carry OpenAI C2PA
+ *   credentials): the branch exterior and the early shopfront. Shown as
+ *   illustrations, never as documentary photographs.
+ * - 'illustration': a photograph of the dish that was not taken in this
+ *   kitchen. CC0 and CC BY-SA files are credited in data/credits.js; the
+ *   rest are stand-ins of unidentified origin and are labelled the same way.
+ *
+ * Removed in R7: a Western salad captioned as chef plating, a platter
+ * garnished with cherries captioned as mutton biryani, and two Unsplash
+ * frames that repeated the menu.
+ */
 export const galleryImages = [
   {
-    id: 'g1',
+    id: 'branch',
+    area: 'a',
+    kind: 'ai',
+    src: branchPic,
+    srcSet: branchSrcSet,
+    objectPosition: '50% 22%',
+    alt: 'AI-generated illustration of the Ismail Biryani branch in Addanki at night',
+    caption: 'Our Addanki branch',
+  },
+  {
+    id: 'handi',
+    area: 'b',
+    kind: 'illustration',
+    src: dumHandiPic,
+    srcSet: dumHandiSrcSet,
+    objectPosition: '50% 50%',
+    alt: 'Photograph illustrating a dum biryani pot as it is opened',
+    caption: 'Dum biryani, as the seal is opened',
+  },
+  {
+    id: 'heritage',
+    area: 'c',
+    kind: 'ai',
+    src: founderAvatar,
+    srcSet: founderSrcSet,
+    objectPosition: '55% 50%',
+    alt: 'AI-generated illustration of an early Hotel Ismail shopfront, signed Hyderabadi Special Dum Biryani',
+    caption: 'Our beginnings in Ongole, 2005',
+  },
+  {
+    id: 'fry',
+    area: 'd',
+    kind: 'illustration',
     src: fryPic,
     objectPosition: '55% 48%',
-    alt: 'Chicken Fry (3 Pcs.) Biryani',
-    tall: true,
-    caption: 'Chicken Fry (3 Pcs.) Biryani',
+    alt: 'Photograph illustrating a chicken fry biryani',
+    caption: 'Chicken Fry Biryani',
   },
   {
-    id: 'g2',
+    id: 'nizami',
+    area: 'e',
+    kind: 'illustration',
     src: nizamiPic,
-    objectPosition: '36% 58%',
-    zoom: 1.72,
-    alt: 'Chicken Dum (2 Pcs.) Biryani',
-    caption: 'Chicken Dum (2 Pcs.) Biryani',
+    objectPosition: '40% 55%',
+    alt: 'Photograph illustrating a chicken dum biryani',
+    caption: 'Chicken Dum Biryani',
   },
   {
-    id: 'g3',
-    src: 'https://images.unsplash.com/photo-1596040033229-a9821ebd058d?auto=format&fit=crop&w=2000&q=85',
-    alt: 'Photograph of whole spices',
-    caption: 'Photograph of whole spices.',
+    id: 'takeaway',
+    area: 'f',
+    kind: 'restaurant',
+    src: takeawayPic,
+    srcSet: takeawaySrcSet,
+    objectPosition: '50% 40%',
+    alt: 'The Ismail Biryani takeaway counter in Addanki, with a staff member at the counter',
+    caption: 'Our takeaway counter, Addanki',
   },
   {
-    id: 'g4',
-    src: 'https://images.unsplash.com/photo-1633945274405-b6c8069047b0?auto=format&fit=crop&w=2000&q=85',
-    objectPosition: '50% 46%',
-    alt: 'Photograph of a mutton biryani',
-    tall: true,
-    caption: 'Photograph of a mutton biryani.',
-  },
-  {
-    id: 'g5',
-    src: 'https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?auto=format&fit=crop&w=2000&q=85',
-    alt: 'Photograph of butter chicken',
-    caption: 'Photograph of butter chicken.',
-  },
-  {
-    id: 'g6',
+    id: 'dining',
+    area: 'g',
+    kind: 'restaurant',
     src: diningPic,
-    alt: 'The dining room at Ismail Biryani, Addanki',
-    caption: 'Guests, not customers.',
+    srcSet: diningSrcSet,
+    objectPosition: '50% 60%',
+    alt: 'The dining room at Ismail Biryani, Addanki, under the I love Ismail Biryani sign',
+    caption: 'The dining room, Addanki',
   },
   {
-    id: 'g7',
-    src: 'https://images.unsplash.com/photo-1543353071-873f17a7a088?auto=format&fit=crop&w=2000&q=85',
-    alt: 'Photograph of a chef plating a dish',
-    tall: true,
-    caption: 'Photograph of a chef plating a dish.',
-  },
-  {
-    id: 'g8',
-    src: lassiPic,
-    objectPosition: '50% 68%',
-    alt: 'Lassi (Sweet / Salt)',
-    caption: 'Lassi (Sweet / Salt)',
-  },
-  {
-    id: 'g9',
-    src: premiumPic,
-    objectPosition: '50% 62%',
-    alt: 'Veg. Biryani',
-    caption: 'Veg. Biryani',
+    id: 'desserts',
+    area: 'h',
+    kind: 'restaurant',
+    src: dessertsPic,
+    srcSet: dessertsSrcSet,
+    objectPosition: '60% 55%',
+    alt: 'Desserts being portioned into cups at Ismail Biryani',
+    caption: 'Desserts, portioned by hand',
   },
 ]

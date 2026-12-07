@@ -80,7 +80,7 @@ export function Contact() {
           <a
             href={telLink}
             aria-label={`Call ${site.branch.phoneDisplay}`}
-            className="flex flex-col items-center justify-center gap-1 rounded-2xl border border-white/10 bg-white/[0.04] py-4 text-cream backdrop-blur-md transition-colors active:bg-white/10"
+            className="glass-panel glass-press flex flex-col items-center justify-center gap-1 rounded-2xl py-4 text-cream"
           >
             <Phone size={18} className="text-saffron" />
             <span className="text-[11px] font-semibold uppercase tracking-[0.16em]">
@@ -92,7 +92,7 @@ export function Contact() {
             target="_blank"
             rel="noreferrer"
             aria-label="WhatsApp Ismail Biryani"
-            className="flex flex-col items-center justify-center gap-1 rounded-2xl border border-white/10 bg-white/[0.04] py-4 text-cream backdrop-blur-md transition-colors active:bg-white/10"
+            className="glass-panel glass-press flex flex-col items-center justify-center gap-1 rounded-2xl py-4 text-cream"
           >
             <MessageCircle size={18} className="text-[#25D366]" />
             <span className="text-[11px] font-semibold uppercase tracking-[0.16em]">
@@ -104,7 +104,7 @@ export function Contact() {
             target="_blank"
             rel="noreferrer"
             aria-label="Open in Google Maps"
-            className="flex flex-col items-center justify-center gap-1 rounded-2xl border border-white/10 bg-white/[0.04] py-4 text-cream backdrop-blur-md transition-colors active:bg-white/10"
+            className="glass-panel glass-press flex flex-col items-center justify-center gap-1 rounded-2xl py-4 text-cream"
           >
             <MapPin size={18} className="text-saffron" />
             <span className="text-[11px] font-semibold uppercase tracking-[0.16em]">
@@ -121,7 +121,7 @@ export function Contact() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: '-80px' }}
               transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
-              className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-white/[0.03] p-6 backdrop-blur-md md:p-8"
+              className="glass-panel relative overflow-hidden rounded-[2rem] p-6 md:p-8"
             >
               <div className="flex flex-col gap-6">
                 <div>
@@ -250,15 +250,17 @@ export function Contact() {
                   exit={{ opacity: 0, y: -12 }}
                   transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
                   onSubmit={onSubmit}
-                  className="relative flex flex-col overflow-hidden rounded-[2rem] border border-white/10 bg-white/[0.03] p-6 backdrop-blur-md md:p-8"
+                  className="glass-panel relative flex flex-col overflow-hidden rounded-[2rem] p-6 md:p-8"
                 >
                   <div className="eyebrow text-saffron">Send an enquiry</div>
                   <h3 className="mt-3 text-2xl font-extrabold tracking-tight md:text-3xl">
                     Reserve, cater or just say hi.
                   </h3>
                   <p className="mt-3 text-cream/70">
-                    This page cannot deliver a booking by itself. Call, or
-                    continue on WhatsApp so the restaurant receives the note.
+                    This is a request, not a confirmed booking. Your table is
+                    confirmed only when the restaurant replies. This page
+                    cannot send it by itself: call, or continue on WhatsApp
+                    so the restaurant receives your note.
                   </p>
                   {whatsappHref ? (
                     <div
