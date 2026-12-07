@@ -26,7 +26,7 @@ export function Artifact({
   // chapter.
   if (latch) {
     return (
-      <div className={cn('pointer-events-none absolute', className)} style={style}>
+      <div data-artifact="" className={cn('pointer-events-none absolute', className)} style={style}>
         <div
           data-reveal=""
           style={{
@@ -57,6 +57,7 @@ export function Artifact({
       }}
       className={cn('pointer-events-none absolute', className)}
       style={style}
+      data-artifact=""
     >
       <motion.div
         animate={

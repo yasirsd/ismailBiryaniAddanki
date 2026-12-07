@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
+  CalendarDays,
   MapPin,
   Menu,
   MessageCircle,
@@ -10,6 +11,18 @@ import {
 import { Logo } from './Logo'
 import { Button } from '@/components/ui/Button'
 import { site } from '@/data/site'
+
+// Move focus to a section after an in-page link. The lower sections mount
+// on the hash change, so the target may appear a moment after the click.
+function focusSectionById(id, tries = 30) {
+  const node = id ? document.getElementById(id) : null
+  if (!node) {
+    if (id && tries > 0) window.setTimeout(() => focusSectionById(id, tries - 1), 100)
+    return
+  }
+  if (!node.hasAttribute('tabindex')) node.setAttribute('tabindex', '-1')
+  window.requestAnimationFrame(() => node.focus({ preventScroll: true }))
+}
 
 const links = [
   { label: 'Story', href: '#story' },
@@ -122,9 +135,17 @@ export function Navbar() {
                 asChild
                 className="hidden cinema:inline-flex"
               >
-                <a href={`tel:${site.branch.phone.replace(/\s/g, '')}`}>
-                  <Phone size={14} />
-                  Reserve a table
+                {/* Desktop only (RC corrections): this was a tel: link,
+                    which most desktop computers cannot dial. It now opens
+                    the enquiry form, which says a table is confirmed only
+                    when the restaurant replies. Call, WhatsApp and
+                    Directions stay in the hero card and the visit section. */}
+                <a
+                  href="#contact"
+                  onClick={() => focusSectionById('contact')}
+                >
+                  <CalendarDays size={14} />
+                  Request a table
                 </a>
               </Button>
               <button
@@ -179,11 +200,7 @@ function MobileDrawer({ id, links, onClose, onDismiss }) {
   const telLink = `tel:${site.branch.phone.replace(/\s/g, '')}`
   const focusSection = (href) => {
     onClose()
-    const id = href.startsWith('#') ? href.slice(1) : ''
-    const node = id ? document.getElementById(id) : null
-    if (!node) return
-    if (!node.hasAttribute('tabindex')) node.setAttribute('tabindex', '-1')
-    window.requestAnimationFrame(() => node.focus({ preventScroll: true }))
+    focusSectionById(href.startsWith('#') ? href.slice(1) : '')
   }
 
   const dialogRef = useRef(null)

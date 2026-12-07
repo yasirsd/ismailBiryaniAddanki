@@ -3,7 +3,6 @@ import { MapPin } from 'lucide-react'
 import { reelFlowClass, reelFlowStyle, reveal } from '../reelFlow'
 import { ReelShell, ReelCopy } from '../ReelShell'
 import { KineticYear } from '../KineticYear'
-import { Artifact } from '../Artifact'
 import { branchPic, branchSrcSet, diningPic, diningSrcSet, proprietorPic } from '@/assets/images'
 
 const BRANCH_RATIO = '1672 / 941'
@@ -50,7 +49,7 @@ export function ReelAddanki({ chapter, active, index, total, mobile = false }) {
                 src={IMG_MAIN}
                 srcSet={branchSrcSet}
                 sizes="(max-width: 768px) 100vw, 46vw"
-                alt="Ismail Biryani - the Addanki branch"
+                alt="AI-generated illustration of the Ismail Biryani branch in Addanki"
                 loading="lazy"
                 draggable={false}
                 className="absolute inset-0 h-full w-full object-contain"
@@ -60,6 +59,7 @@ export function ReelAddanki({ chapter, active, index, total, mobile = false }) {
                 <MapPin size={12} className="text-[color:var(--reel-accent)]" />
                 Addanki · AP
               </div>
+              <span className="ai-label absolute bottom-4 right-4 z-20">AI-generated illustration</span>
             </div>
 
             <div className="p-4">
@@ -73,7 +73,7 @@ export function ReelAddanki({ chapter, active, index, total, mobile = false }) {
                 <div className="h-12 w-12 shrink-0 overflow-hidden rounded-full ring-2 ring-[color:var(--reel-accent)]/60 ring-offset-2 ring-offset-black/60">
                   <img
                     src={proprietorPic}
-                    alt="Syed Vaseem Akram, proprietor"
+                    alt="AI-generated portrait of Syed Vaseem Akram, proprietor"
                     loading="lazy"
                     className="h-full w-full object-cover"
                   />
@@ -85,11 +85,17 @@ export function ReelAddanki({ chapter, active, index, total, mobile = false }) {
                   <div className="text-base font-extrabold leading-tight text-cream">
                     Syed Vaseem Akram
                   </div>
+                  <div className="mt-0.5 text-[10px] text-cream/60">AI-generated portrait</div>
                 </div>
               </div>
               <p className="mt-3 text-[13px] italic leading-relaxed text-cream/75">
                 "The recipe travels. The intention travels. The family travels."
               </p>
+              {/* R7: this line used to float at the foot of the reel, on
+                  top of the chapter counter. */}
+              <div className="mt-3 border-t border-white/10 pt-3 text-[10px] font-semibold uppercase tracking-[0.3em] text-[color:var(--reel-ink-muted)]">
+                Ismail Biryani · Addanki · A proprietor firm · Est 2024
+              </div>
             </motion.div>
             </div>
           </div>
@@ -170,20 +176,6 @@ export function ReelAddanki({ chapter, active, index, total, mobile = false }) {
         </div>
       </div>
 
-      {/* Faint sub-title strip at very bottom of the reel (fills lower dead space) */}
-      <Artifact
-        active={active}
-        delay={0.9}
-        rotate={0}
-        float={false}
-        className="left-1/2 z-20 hidden -translate-x-1/2 md:block"
-        style={{ bottom: 'calc(var(--reel-safe-bottom) - 1.2rem)' }}
-        from={{ y: 20, opacity: 0 }}
-      >
-        <div className="whitespace-nowrap text-[10px] font-semibold uppercase tracking-[0.5em] text-[color:var(--reel-ink-muted)]">
-          Ismail Biryani · Addanki · A proprietor firm · Est 2024
-        </div>
-      </Artifact>
     </ReelShell>
   )
 }
@@ -214,7 +206,7 @@ function MobileReelAddanki({ chapter, active, index, total }) {
                 src={IMG_MAIN}
                 srcSet={branchSrcSet}
                 sizes="100vw"
-                alt="Ismail Biryani - the Addanki branch"
+                alt="AI-generated illustration of the Ismail Biryani branch in Addanki"
                 loading="lazy"
                 draggable={false}
                 className="absolute inset-0 h-full w-full object-contain"
@@ -224,6 +216,7 @@ function MobileReelAddanki({ chapter, active, index, total }) {
                 <MapPin size={10} className="text-[color:var(--reel-accent)]" />
                 Addanki · AP
               </div>
+              <span className="ai-label absolute bottom-3 right-3 z-20 text-[9px]">AI-generated illustration</span>
             </div>
 
             <div className="p-3">
@@ -235,7 +228,7 @@ function MobileReelAddanki({ chapter, active, index, total }) {
                 <div className="h-10 w-10 shrink-0 overflow-hidden rounded-full ring-2 ring-[color:var(--reel-accent)]/60">
                   <img
                     src={proprietorPic}
-                    alt="Syed Vaseem Akram, proprietor"
+                    alt="AI-generated portrait of Syed Vaseem Akram, proprietor"
                     loading="lazy"
                     className="h-full w-full object-cover"
                   />
@@ -247,6 +240,7 @@ function MobileReelAddanki({ chapter, active, index, total }) {
                   <div className="text-sm font-extrabold leading-tight text-cream">
                     Syed Vaseem Akram
                   </div>
+                  <div className="mt-0.5 text-[10px] text-cream/60">AI-generated portrait</div>
                 </div>
               </div>
             </motion.div>

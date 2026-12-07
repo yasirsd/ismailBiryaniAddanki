@@ -17,6 +17,10 @@ export function StoryDesktop({ restoreTo = null, onActive, renderReel }) {
   const trackRef = useRef(null)
   const scrollTriggerRef = useRef(null)
   const [activeIndex, setActiveIndex] = useState(0)
+  // True while the track rests between two chapters. The rail then drops
+  // its panel and labels so it cannot sit on the incoming chapter's copy
+  // (RC corrections: 28 of 60 slow-wheel rests had text under the rail).
+  const [between, setBetween] = useState(false)
   const [reducedMotion, setReducedMotion] = useState(false)
   const progress = TOTAL <= 1 ? 0 : activeIndex / (TOTAL - 1)
 
@@ -83,6 +87,10 @@ export function StoryDesktop({ restoreTo = null, onActive, renderReel }) {
             const raw = self.progress * (TOTAL - 1)
             const next = Math.min(TOTAL - 1, Math.round(raw))
             setActiveIndex((prev) => (prev === next ? prev : next))
+            // More than 12px off a chapter: the reel's reserved rail column
+            // (1.5rem of air) no longer lines up with the rail.
+            const off = Math.abs(raw - Math.round(raw)) * window.innerWidth > 12
+            setBetween((prev) => (prev === off ? prev : off))
           },
         },
       })
@@ -228,6 +236,7 @@ export function StoryDesktop({ restoreTo = null, onActive, renderReel }) {
           activeIndex={activeIndex}
           onJump={jumpTo}
           progress={progress}
+          between={between}
         />
 
         <div

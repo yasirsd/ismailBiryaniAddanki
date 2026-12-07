@@ -14,6 +14,7 @@ import { BottomNav } from '@/components/layout/BottomNav'
 import { StructuredData } from '@/components/layout/StructuredData'
 import { Hero } from '@/components/sections/Hero'
 import { StoryScroll } from '@/components/sections/StoryScroll'
+import { testimonialsVerified } from '@/data/testimonials'
 
 const Marquee = lazy(() =>
   import('@/components/sections/Marquee').then((m) => ({ default: m.Marquee }))
@@ -102,7 +103,11 @@ function BelowFold({ children }) {
         (entries) => {
           if (entries.some((entry) => entry.isIntersecting)) setShow(true)
         },
-        { rootMargin: '800px 0px' }
+        // R7: the huge top margin also counts a placeholder the reader has
+        // already passed (a jump to the page end, End key, a fling), which
+        // the symmetric 800px margin never saw, so those sections stayed
+        // unmounted until the reader scrolled back up.
+        { rootMargin: '100000px 0px 800px 0px' }
       )
       observer.observe(el)
       return () => {
@@ -209,6 +214,17 @@ function BelowFold({ children }) {
   )
 }
 
+// Unverified testimonials stay hidden (see data/testimonials.js). The
+// ?qa=testimonials override exists for the local browser suite only: it is
+// honoured on a loopback host (localhost, 127.0.0.1, ::1) and ignored on any
+// other host, so the production site and LAN previews never show them.
+const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]', '::1'])
+const showTestimonials =
+  testimonialsVerified ||
+  (typeof window !== 'undefined' &&
+    LOOPBACK.has(window.location.hostname) &&
+    new URLSearchParams(window.location.search).get('qa') === 'testimonials')
+
 export default function App() {
   return (
     <ThemeProvider>
@@ -267,9 +283,11 @@ export default function App() {
           <OptionalSection>
             <Gallery />
           </OptionalSection>
-          <OptionalSection>
-            <Testimonials />
-          </OptionalSection>
+          {showTestimonials ? (
+            <OptionalSection>
+              <Testimonials />
+            </OptionalSection>
+          ) : null}
           <OptionalSection>
             <FAQ />
           </OptionalSection>

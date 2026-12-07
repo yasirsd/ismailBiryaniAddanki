@@ -166,6 +166,7 @@ function DumStageCard({ stage, index, total }) {
       <div className="relative aspect-4/5">
         <img
           {...remoteImage(stage.image, {
+            srcSet: stage.srcSet,
             widths: [480, 800, 1200],
             sizes: '88vw',
           })}

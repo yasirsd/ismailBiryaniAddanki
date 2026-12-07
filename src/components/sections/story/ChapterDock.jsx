@@ -24,6 +24,7 @@ export function ChapterDock({
   progress = 0,
   variant = 'desktop',
   visible = true,
+  between = false,
 }) {
   if (variant === 'mobile-fixed') {
     return (
@@ -40,8 +41,16 @@ export function ChapterDock({
   return (
     <>
       {/* Desktop dock - vertical stack, hugs the right edge tightly */}
-      <div className="pointer-events-none absolute right-2 top-24 bottom-20 z-40 hidden items-center md:flex lg:right-3">
-        <div className="pointer-events-auto flex flex-col gap-0.5 rounded-3xl border border-white/10 bg-black/40 px-2 py-4 backdrop-blur-xl">
+      {/* Between chapters the rail is reduced to its dots (no panel, no
+          labels) so the incoming chapter reads through it. Hover and
+          keyboard focus restore the full rail at once; nothing scrolls,
+          snaps or takes focus. Styles: [data-rail] in index.css. */}
+      <div
+        data-rail=""
+        data-between={between ? '' : undefined}
+        className="pointer-events-none absolute right-2 top-24 bottom-20 z-40 hidden items-center md:flex lg:right-3"
+      >
+        <div className="rail-panel pointer-events-auto flex flex-col gap-0.5 rounded-3xl border border-white/10 bg-black/40 px-2 py-4 backdrop-blur-xl">
           {chapters.map((c, i) => {
             const active = i === activeIndex
             const label = c.kicker ?? c.title
@@ -51,7 +60,7 @@ export function ChapterDock({
                 type="button"
                 onClick={() => onJump(i)}
                 className={cn(
-                  'group flex items-center gap-3 rounded-full py-2 pl-2 pr-3 text-left transition-colors',
+                  'rail-btn group flex items-center rounded-full py-2 pl-2 pr-3 text-left transition-colors',
                   active
                     ? 'text-cream'
                     : 'text-cream/60 hover:text-cream/85'
@@ -69,7 +78,7 @@ export function ChapterDock({
                 />
                 <span
                   className={cn(
-                    'block overflow-hidden truncate text-[10px] font-semibold uppercase tracking-[0.22em] transition-all duration-500',
+                    'rail-label ml-3 block overflow-hidden truncate text-[10px] font-semibold uppercase tracking-[0.22em] transition-all duration-500',
                     active
                       ? 'max-w-[136px] opacity-100'
                       : 'max-w-0 opacity-0 group-hover:max-w-[136px] group-hover:opacity-80'

@@ -158,6 +158,7 @@ export function DumRevealDesktop() {
               <div className="relative aspect-4/5 w-full overflow-hidden rounded-[2.5rem] border border-white/10 bg-black/50">
                 <img
                   {...remoteImage(stage.image, {
+            srcSet: stage.srcSet,
                     widths: [640, 960, 1400],
                     sizes: '(min-width: 768px) 42vw, 92vw',
                   })}
@@ -210,6 +211,7 @@ export function DumRevealDesktop() {
                 >
                   <img
                     {...remoteImage(stage.image, {
+            srcSet: stage.srcSet,
                     widths: [640, 960, 1400],
                     sizes: '(min-width: 768px) 42vw, 92vw',
                   })}

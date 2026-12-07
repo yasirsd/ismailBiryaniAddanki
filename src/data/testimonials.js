@@ -1,3 +1,11 @@
+// RC corrections: these five quotes, names and 5-star ratings have no
+// source in the repository. They are kept here, unchanged, for restoration,
+// but are not shown to customers until the owner confirms they are real
+// reviews used with permission. Set to true only after that confirmation.
+// (`?qa=testimonials` renders the section for the regression suite, and
+// only on a loopback host: see App.jsx. Nothing on the site links to it.)
+export const testimonialsVerified = false
+
 export const testimonials = [
   {
     id: 't1',

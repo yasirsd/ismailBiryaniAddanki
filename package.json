@@ -9,7 +9,7 @@
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "node --test tests/unit/remoteImage.test.js",
+    "test": "node --test tests/unit/remoteImage.test.js tests/unit/imageAudit.test.js tests/unit/business.test.js",
     "test:browser": "node tests/browser/regression.mjs"
   },
   "dependencies": {

@@ -4,8 +4,12 @@ import { cn } from '@/lib/utils'
 import { site } from '@/data/site'
 
 const IST = 'Asia/Kolkata'
-const OPENS = '11:00 AM'
-const CLOSES = '11:00 PM'
+// Hours come from site.branch (single source; see data/site.js).
+const OPENS = site.branch.opensLabel
+const CLOSES = site.branch.closesLabel
+const toHour = (hhmm) => { const [h, m] = hhmm.split(':').map(Number); return h + m / 60 }
+const OPEN_AT = toHour(site.branch.opens)
+const CLOSE_AT = toHour(site.branch.closes)
 
 function istHour(now) {
   const parts = new Intl.DateTimeFormat('en-US', {
@@ -21,8 +25,8 @@ function istHour(now) {
 
 function computeStatus(now) {
   const hour = istHour(now)
-  if (hour >= 11 && hour < 23) return { state: 'open', closeAt: CLOSES }
-  if (hour < 11) return { state: 'preopen', openAt: OPENS }
+  if (hour >= OPEN_AT && hour < CLOSE_AT) return { state: 'open', closeAt: CLOSES }
+  if (hour < OPEN_AT) return { state: 'preopen', openAt: OPENS }
   return { state: 'closed', tomorrowOpen: OPENS }
 }
 

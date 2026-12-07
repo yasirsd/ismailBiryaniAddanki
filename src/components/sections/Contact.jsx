@@ -257,8 +257,10 @@ export function Contact() {
                     Reserve, cater or just say hi.
                   </h3>
                   <p className="mt-3 text-cream/70">
-                    This page cannot deliver a booking by itself. Call, or
-                    continue on WhatsApp so the restaurant receives the note.
+                    This is a request, not a confirmed booking. Your table is
+                    confirmed only when the restaurant replies. This page
+                    cannot send it by itself: call, or continue on WhatsApp
+                    so the restaurant receives your note.
                   </p>
                   {whatsappHref ? (
                     <div

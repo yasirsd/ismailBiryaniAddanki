@@ -1,3 +1,15 @@
+// Opening hours: the single source for the hero status card, the visit
+// section and (checked by a unit test) the JSON-LD in index.html.
+// RELEASE BLOCKER: the printed table menu says the restaurant closes at
+// 10.45 p.m.; the site says 11:00 PM. Owner to confirm, then change these
+// two values and "closes" in index.html.
+const OPENS = '11:00'
+const CLOSES = '23:00'
+const clock = (hhmm) => {
+  const [h, m] = hhmm.split(':').map(Number)
+  return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`
+}
+
 const address =
   'D.No. 6-130/A, Kakani Palem, Near Bhavani Center, Addanki, Andhra Pradesh, India'
 
@@ -18,7 +30,11 @@ export const site = {
     phoneDisplay: '+91 9010 111 454',
     whatsapp: '+919010111454',
     email: 'ismailbiryaniaddanki@gmail.com',
-    hours: [{ day: 'Everyday', time: '11:00 AM - 11:00 PM' }],
+    opens: OPENS,
+    closes: CLOSES,
+    hours: [{ day: 'Everyday', time: `${clock(OPENS)} - ${clock(CLOSES)}` }],
+    opensLabel: clock(OPENS),
+    closesLabel: clock(CLOSES),
     mapLink: 'https://maps.app.goo.gl/BzYFt11WB5eTqSCDA?g_st=iw',
     // Embed for the resolved listing ISMAIL BIRYANI ADDANKI, not an address search.
     mapEmbed:
