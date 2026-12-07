@@ -2,10 +2,26 @@
 
 Resume from this file. Final production acceptance is still pending.
 
+## Final acceptance and release preparation (Dec 7) — FROZEN for physical and creative acceptance; NOT committed, pushed or deployed
+
+- State: local `main` = merge `a29026c` (feature `67627bd`) plus the uncommitted acceptance change set below. `origin/main` and production remain `55ed226`. **No further development** until the owner's physical-device and creative acceptance.
+- Final build `index-CBnvu9-w.js` / `index-C_xTI3Th.css`, frozen at `Claude Restoration Archive/builds/N-accept-CBnvu9-w`. Intermediate `M-accept-DBscceC9` is kept as well.
+- Changed files:
+  - `tests/browser/regression.mjs`: the suite starts its own preview on a free OS port (no fixed 4191), and before any assertion it checks that the served page's `index-*.js/css` match `dist/index.html`; otherwise it stops with "Wrong build". Verified: pointed at the old 4191 server it exits 1 with that message. New check for gallery provenance; Chapter 1 caption must say "recreated".
+  - `src/index.css`: `@source not` for `docs`, `README.md`, `tests` and the evidence folders. Only `.container` left the CSS (generated from the word "container" in docs prose; the site never uses it). A docs-only edit with Tailwind class names now leaves the CSS hash unchanged (verified, then reverted).
+  - Quiet image provenance, no badges: Chapter 1 captions "Our beginnings in Ongole, 2005 · recreated" / "Ongole, 2005 · recreated" (`ReelFounding.jsx`); gallery captions get "· recreated" (AI) or "· representative" (stand-in dish photos) from `kind` (`Gallery.jsx`, `gallery.js`); menu note "photographs are representative" (`Menu.jsx`); credits intro explains both terms (`Footer.jsx`). Alt text and licence credits unchanged.
+  - This file.
+- Gates on the final tree: unit 11/11, lint 0, build clean, `git diff --check` 0, `npm audit` 0 and `--omit=dev` 0, browser 113/113 (112 + gallery provenance) against `CBnvu9-w` on its own port. Logs: `Claude Restoration Archive/final/gates-acceptance.log`, `browser-acceptance-final.log`.
+- Evidence: `Final Premium Testing/Review.html` → "Final acceptance" (register, 15 production-vs-final comparisons in `final-acceptance/`, 3 recordings re-made on the final build). Earlier evidence kept.
+- LAN preview: http://192.168.29.100:4308/ serves `CBnvu9-w` (verified with curl from this machine; a phone may still be blocked by the Windows firewall).
+- Still open (owner): opening hours (10:45 PM vs 11:00 PM); claims register; written permission for owner photographs; proprietor's consent to the AI portrait (shown as the hero avatar without a visible note) and whether the sepia founder avatar needs one; three gallery dish photos of unidentified origin; testimonials hidden until sourced; **physical-device tests not run**.
+- Release procedure (on owner approval only): commit the acceptance set on `main`; re-run gates; `git push origin main` (fast-forward `55ed226..`); confirm the Vercel production deployment serves `CBnvu9-w`; smoke-test on a phone. Rollback: Vercel "instant rollback" to the `55ed226` deployment (`DlUDaM99`), or `git revert -m 1 <merge>` and push.
+
+
 ## Final premium refinement (Dec 7) — committed and merged into `main` locally, NOT pushed or deployed
 
 - Feature commit on `feat/final-premium-experience` on top of `24eb74c` ("feat: refine premium glass UI and final imagery polish"), merged into local `main` with `--no-ff`. Not pushed, not deployed. Production still serves `55ed226`; `origin/main` is unchanged.
-- Build `index-Cfng1EeX.js` (CSS `index-Q5SOb26R.css`). The intermediate review build `CMeFotdU` is frozen at `Claude Restoration Archive/builds/K-final-CMeFotdU`.
+- Build at the merge `index-3pOd-_sV.js` (CSS `index-CfkIrYfA.css`; `Cfng1EeX` was the pre-commit build, hash differed only because Tailwind scanned this file), frozen at `Claude Restoration Archive/builds/L-merged-3pOd-_sV`. The intermediate review build `CMeFotdU` is frozen at `Claude Restoration Archive/builds/K-final-CMeFotdU`.
 - **Visible image labels removed (owner direction):**
   - Removed: the "AI-generated", "Illustration" and "Artwork" badges; the hero AI note; the "artistic interpretation/rendering" caption wording; the footer disclosure line; and the menu note "Photographs illustrate each dish…". No public disclaimer replaces them.
   - Kept: alt text (screen readers still hear "AI-generated illustration of…" for the AI images), the licence credits (CC BY-SA requires them), and the provenance records (`src/data/gallery.js` `kind`, the R7 corrections report).
@@ -25,7 +41,7 @@ Resume from this file. Final production acceptance is still pending.
   - Fix: the fade now runs on the text column and on each card itself, and the entrance animation moved to the card wrappers.
   - After: the cards now frost the image (edge energy behind the card 8.7 → 0.6).
 - Gates: unit 11/11, lint clean, build clean, `git diff --check` clean, `npm audit` 0/0, browser suite 112/112.
-  - Run it with `PREVIEW_URL=http://127.0.0.1:4183/`. The default port 4191 currently serves an old archived build.
+  - At the time this needed `PREVIEW_URL`; fixed in final acceptance (the suite now picks a free port and verifies the build).
   - Label checks are rewritten to require no visible source labels or disclosure. The image audit now requires the new photograph and its credit, and that the old plate is absent.
 - Performance against `CMeFotdU`, interleaved medians (`Claude Restoration Archive/final/perf2/`):
   - Phone fast (5 trials): FCP 1412 → 1424 ms, LCP 1748 → 1748 ms, CLS 0, transfer identical, fling p95 16.8 ms on both.

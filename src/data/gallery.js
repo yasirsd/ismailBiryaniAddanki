@@ -18,7 +18,9 @@ import {
 /**
  * The gallery (R7). Eight curated frames.
  *
- * `kind` says what each photograph is, and the page shows it:
+ * `kind` says what each photograph is. The page shows it as a quiet caption
+ * suffix, not a badge (Gallery.jsx): 'ai' reads "recreated", 'illustration'
+ * reads "representative", 'restaurant' has none.
  * - 'restaurant': an owner-supplied camera photograph of Ismail Biryani
  *   (the dining room, the takeaway counter, desserts being portioned).
  * - 'ai': an AI-generated image (the source files carry OpenAI C2PA

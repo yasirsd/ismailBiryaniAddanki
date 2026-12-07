@@ -8,12 +8,30 @@ import { remoteImage } from '@/lib/remoteImage'
 import { useLenis } from '@/providers/lenisContext'
 import { cn } from '@/lib/utils'
 
+// Acceptance: subtle provenance in the caption itself (see data/gallery.js).
+const PROVENANCE = { ai: 'recreated', illustration: 'representative' }
+const fullCaption = (img) => (PROVENANCE[img.kind] ? `${img.caption}, ${PROVENANCE[img.kind]}` : img.caption)
+// On phone tiles the note takes its own line (a wrapped " ·" dangled at a
+// line end); from md up, and in the lightbox, it follows the caption inline.
+function Provenance({ kind, inline = false }) {
+  const note = PROVENANCE[kind]
+  if (!note) return null
+  return (
+    <span className={cn('font-normal text-cream/70', inline ? 'inline' : 'block text-[0.72rem] md:inline md:text-[0.95rem]')}>
+      <span className={inline ? undefined : 'hidden md:inline'}> · </span>
+      {note}
+    </span>
+  )
+}
+
 /**
  * The gallery (R7). A fixed, curated mosaic: every cell is filled at every
  * breakpoint (see .gallery-grid in index.css). Each frame carries a plain
- * caption of its subject (no source badges: final refinement); where an
- * image is not a photograph, its caption and alt text say so, and the
- * footer carries the general disclosure. Frames open in an accessible
+ * caption of its subject. No source badges (final refinement), but no
+ * frame passes as something it is not either: a quiet suffix from `kind`
+ * follows the caption ("recreated" for AI-generated scenes, "representative"
+ * for dish photographs not taken here), and alt text says the same. Frames
+ * open in an accessible
  * lightbox (Esc, arrow keys, focus kept inside, focus returned on close).
  * Provenance stays in data/gallery.js (`kind`).
  */
@@ -96,6 +114,7 @@ function GalleryItem({ img, index, onOpen, buttonRef }) {
         <figcaption className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col gap-1.5 px-3.5 pb-3.5 md:px-5 md:pb-5">
           <span className="text-[0.8rem] font-semibold leading-snug tracking-tight text-cream md:text-[0.95rem]">
             {img.caption}
+            <Provenance kind={img.kind} />
           </span>
         </figcaption>
         <button
@@ -103,7 +122,7 @@ function GalleryItem({ img, index, onOpen, buttonRef }) {
           type="button"
           onClick={onOpen}
           className="gallery-open"
-          aria-label={`View larger: ${img.caption}`}
+          aria-label={`View larger: ${fullCaption(img)}`}
         >
           <span aria-hidden className="gallery-open-icon">
             <Maximize2 size={15} />
@@ -155,7 +174,7 @@ function Lightbox({ index, onIndex, onClose }) {
       ref={dialogRef}
       role="dialog"
       aria-modal="true"
-      aria-label={`${img.caption}, image ${index + 1} of ${count}`}
+      aria-label={`${fullCaption(img)}, image ${index + 1} of ${count}`}
       className="gallery-lightbox"
       onKeyDown={onKeyDown}
       onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
@@ -175,7 +194,7 @@ function Lightbox({ index, onIndex, onClose }) {
           className="gallery-lightbox-img"
         />
         <figcaption className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-sm text-cream/80">
-          <span className="font-semibold text-cream">{img.caption}</span>
+          <span className="font-semibold text-cream">{img.caption}<Provenance kind={img.kind} inline /></span>
           <span className="tabular-nums text-cream/45">{index + 1} / {count}</span>
         </figcaption>
       </figure>

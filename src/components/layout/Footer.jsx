@@ -182,7 +182,9 @@ function PhotoCredits() {
         <span aria-hidden className="text-cream/40 transition-transform duration-300 group-open:rotate-45">+</span>
       </summary>
       <p className="mt-3 max-w-2xl leading-relaxed">
-        Third-party photographs are used under the licenses below:
+        Dish photographs are representative, and scenes marked &ldquo;recreated&rdquo;
+        are digitally generated. Third-party photographs are used under the
+        licenses below:
       </p>
       <ul className="mt-4 grid gap-3 md:grid-cols-2">
         {photoCredits.map((c) => (

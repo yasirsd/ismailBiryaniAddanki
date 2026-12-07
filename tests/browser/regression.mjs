@@ -5,21 +5,50 @@
  *   npm run build
  *   npm run test:browser
  *
- * PREVIEW_URL overrides the preview. CHROME_PATH overrides Chrome discovery.
+ * PREVIEW_URL overrides the preview; without it the suite starts its own on
+ * a free port. Either way it first checks that the page serves the same
+ * index-*.js/css as dist/index.html and stops if not. CHROME_PATH overrides
+ * Chrome discovery.
  * Chunk hashes are not asserted. Desktop scroll is recognised by the stable
  * chunk name "desktop-scroll".
  */
 import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import net from 'node:net'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 
-const PORT = 4191
 const CDP = 9510
 const ROOT = process.cwd()
-const URL = process.env.PREVIEW_URL || `http://127.0.0.1:${PORT}/`
+let URL = process.env.PREVIEW_URL || ''
+
+// A free port from the OS. The suite used a fixed 4191; when another
+// preview (an archived build) already held it, the spawned preview failed
+// on --strictPort and the suite silently tested that other build.
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const srv = net.createServer()
+    srv.once('error', reject)
+    srv.listen(0, '127.0.0.1', () => { const { port } = srv.address(); srv.close(() => resolve(port)) })
+  })
+}
+
+// The served page must be this checkout's build: same entry script and
+// stylesheet as dist/index.html. Runs before any assertion.
+async function assertServesLocalBuild(url) {
+  const local = await readFile(path.join(ROOT, 'dist', 'index.html'), 'utf8').catch(() => null)
+  if (!local) throw new Error('dist/index.html is missing. Run npm run build first.')
+  const ids = (html) => [...html.matchAll(/assets\/(index-[\w-]+\.(?:js|css))/g)].map((m) => m[1]).sort().join(' ')
+  const served = await fetch(url).then((r) => r.text())
+  const want = ids(local)
+  const got = ids(served)
+  if (!want || want !== got) {
+    throw new Error(`Wrong build at ${url}: serves [${got || 'no index assets'}], dist/index.html has [${want}]. Rebuild, or point PREVIEW_URL at this build.`)
+  }
+  console.log(`build under test: ${want} at ${url}`)
+}
 
 function chromePath() {
   if (process.env.CHROME_PATH && existsSync(process.env.CHROME_PATH)) return process.env.CHROME_PATH
@@ -130,15 +159,20 @@ async function main() {
   if (!chromeBin) throw new Error('Set CHROME_PATH to a Chrome or Chromium binary')
   let preview
   if (!process.env.PREVIEW_URL) {
+    const port = await freePort()
+    URL = `http://127.0.0.1:${port}/`
     preview = spawn(process.execPath, [
       path.join(ROOT, 'node_modules', 'vite', 'bin', 'vite.js'),
-      'preview', '--host', '127.0.0.1', '--port', String(PORT), '--strictPort',
+      'preview', '--host', '127.0.0.1', '--port', String(port), '--strictPort',
     ], {
       cwd: ROOT,
       stdio: 'ignore',
     })
+    let exited = false
+    preview.once('exit', () => { exited = true })
     let up = false
     for (let i = 0; i < 40; i++) {
+      if (exited) throw new Error(`Preview exited before serving on port ${port}.`)
       try {
         const res = await fetch(URL)
         if (res.ok) { up = true; break }
@@ -147,6 +181,7 @@ async function main() {
     }
     if (!up) throw new Error('Preview did not start. Run npm run build first.')
   }
+  await assertServesLocalBuild(URL)
 
   const chrome = spawn(chromeBin, [
     '--headless=new', `--remote-debugging-port=${CDP}`,
@@ -793,6 +828,13 @@ async function main() {
   const tiles = await evalPage(`[...document.querySelectorAll('#gallery .gallery-tile')].map((t) => ({ caption: (t.querySelector('figcaption') || {}).textContent?.trim() || '', badge: !!t.querySelector('.gallery-kind, .ai-label'), alt: t.querySelector('img').alt, ok: t.querySelector('img').complete && t.querySelector('img').naturalWidth > 0 }))`)
   const artistic = (tiles || []).filter((t) => /^AI-generated/.test(t.alt))
   check('gallery frames are captioned, unbadged and load', tiles?.length === 8 && tiles.every((t) => t.caption.length > 3 && !t.badge && !/^(Illustration|AI-generated|Artwork)/i.test(t.caption) && t.ok) && artistic.length === 2 && tiles.every((t) => !/artistic|illustrat|AI-generated|rendering|interpretation/i.test(t.caption)), JSON.stringify(tiles?.map((t) => ({ c: t.caption, badge: t.badge, ok: t.ok }))))
+  // Acceptance: no frame passes as something it is not. AI scenes end
+  // "recreated", stand-in dish photographs "representative", the owner's
+  // camera photographs carry neither.
+  const provenanceOk = (tiles || []).every((t) => /^AI-generated/.test(t.alt) ? /· recreated$/.test(t.caption)
+    : /^Photograph illustrating/.test(t.alt) ? /· representative$/.test(t.caption)
+    : !/recreated|representative/.test(t.caption))
+  check('gallery captions carry a quiet provenance note where needed', tiles?.length === 8 && provenanceOk, JSON.stringify(tiles?.map((t) => t.caption)))
   await evalPage(`document.querySelectorAll('#gallery .gallery-open')[1].focus()`)
   await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', text: '\r', windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13 })
   await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13 })
@@ -867,7 +909,7 @@ async function main() {
       testimonials: { section: !!document.querySelector('section[aria-label="Guest testimonials"]'), dots: document.querySelectorAll('button[aria-label^="Go to testimonial"]').length, stars: document.querySelectorAll('[aria-label$="out of 5 stars"]').length },
     }
   })()`)
-  check('no visible image-source labels or disclosure; captions and alt text kept', rcPhone && rcPhone.badgeEls === 0 && rcPhone.badgeText.length === 0 && /Ongole, 2005/.test(rcPhone.ch1Caption) && !/artistic/i.test(rcPhone.ch1Caption) && rcPhone.aiAltsOk === true && rcPhone.disclosure === false, JSON.stringify(rcPhone && { badgeEls: rcPhone.badgeEls, badgeText: rcPhone.badgeText, ch1: rcPhone.ch1Caption, alts: rcPhone.aiAltsOk, disclosure: rcPhone.disclosure }))
+  check('no image badges or disclosure line; Chapter 1 caption says recreated; alt text kept', rcPhone && rcPhone.badgeEls === 0 && rcPhone.badgeText.length === 0 && /Ongole, 2005/.test(rcPhone.ch1Caption) && /recreated/.test(rcPhone.ch1Caption) && !/artistic/i.test(rcPhone.ch1Caption) && rcPhone.aiAltsOk === true && rcPhone.disclosure === false, JSON.stringify(rcPhone && { badgeEls: rcPhone.badgeEls, badgeText: rcPhone.badgeText, ch1: rcPhone.ch1Caption, alts: rcPhone.aiAltsOk, disclosure: rcPhone.disclosure }))
   // The unverified reviews are not shipped: nothing a visitor downloads
   // on a full visit contains their names or quotes.
   const shipped = (await send('Runtime.evaluate', { awaitPromise: true, returnByValue: true, expression: `(async () => {

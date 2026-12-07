@@ -226,7 +226,7 @@ function DishImage({ dish, lead }) {
 function MenuNote() {
   return (
     <p className="max-w-[40ch] text-sm leading-relaxed text-cream/50">
-      A selection from the table menu. The full menu is at the restaurant.
+      A selection from the table menu; photographs are representative. The full menu is at the restaurant.
     </p>
   )
 }

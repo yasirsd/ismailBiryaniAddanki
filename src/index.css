@@ -1,5 +1,18 @@
 @import "tailwindcss";
 
+/* Class detection reads application sources only. Tailwind v4 scans every
+   tracked file, so wording in development docs and QA notes changed the
+   generated CSS (and its hash) with no change to the site. Evidence
+   folders are git-excluded, but are listed too in case that changes. */
+@source not "../docs";
+@source not "../README.md";
+@source not "../tests";
+@source not "../qa-evidence";
+@source not "../Final Testing";
+@source not "../Final Premium Testing";
+@source not "../Claude Final Testing";
+@source not "../Claude Restoration Archive";
+
 /* Same gate as STORY_CINEMA_QUERY in useMediaQuery.js: enough room and a
    precise hovering pointer. Touch-first tablets get the vertical story. */
 @custom-variant cinema (@media (min-width: 1100px) and (min-height: 700px) and (hover: hover) and (pointer: fine));
