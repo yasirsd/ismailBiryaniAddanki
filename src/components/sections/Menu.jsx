@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal, flushSync } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowUpRight } from 'lucide-react'
+import { ArrowUpRight, BookOpen } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { menuCategories, menuItems } from '@/data/menu'
+import { useLenis } from '@/providers/lenisContext'
 import { remoteImage } from '@/lib/remoteImage'
 import { cn } from '@/lib/utils'
 
@@ -24,8 +26,14 @@ const counts = Object.fromEntries(
 )
 const EASE = [0.16, 1, 0.3, 1]
 
+// The menu book: its engine, styles and photographs are a separate chunk,
+// requested on intent (hover, focus, touch) or on click, never with the page.
+const loadBook = () => import('@/components/menu-book/MenuBook')
+const MenuBook = lazy(loadBook)
+
 export function Menu() {
   const [active, setActive] = useState(menuCategories[0].id)
+  const book = useMenuBook()
   const dishes = useMemo(() => menuItems.filter((m) => m.category === active), [active])
   const meta = menuCategories.find((c) => c.id === active)
   const index = menuCategories.findIndex((c) => c.id === active)
@@ -56,6 +64,8 @@ export function Menu() {
               Biryani, curries, breads and rice, as they appear on our table
               menu. Choose a chapter of the menu.
             </p>
+
+            <BookEntry book={book} />
 
             <CategoryNav active={active} onSelect={setActive} />
 
@@ -127,8 +137,135 @@ export function Menu() {
           </div>
         </div>
       </div>
+      {book.open && <BookLayer book={book} />}
     </section>
   )
+}
+
+function useMenuBook() {
+  const [open, setOpen] = useState(null)
+  const openerRef = useRef(null)
+  const atRef = useRef({ y: 0, restoration: 'auto' })
+  const getLenis = useLenis()
+  const show = useCallback((view, opener) => {
+    openerRef.current = opener || null
+    // The browser's own history restoration (scroll to the URL's #fragment,
+    // focus reset) must not run when Back leaves the book's entry.
+    atRef.current = { y: window.scrollY, restoration: history.scrollRestoration }
+    history.scrollRestoration = 'manual'
+    performance.clearMarks('mb-click')
+    performance.mark('mb-click')
+    setOpen({ view, n: Date.now() })
+  }, [])
+  // Put the page back exactly where the visitor left it, focus on the opener.
+  const settle = useCallback(() => {
+    const { y, restoration } = atRef.current
+    if (Math.abs(window.scrollY - y) > 1) {
+      const lenis = getLenis()
+      if (lenis && !lenis.isStopped) lenis.scrollTo(y, { immediate: true, force: true, lock: false })
+      else window.scrollTo({ top: y, left: 0, behavior: 'instant' })
+    }
+    const opener = openerRef.current
+    if (opener?.isConnected && document.activeElement !== opener) opener.focus({ preventScroll: true })
+    history.scrollRestoration = restoration
+  }, [getLenis])
+  // fromPop: the visitor pressed Back, which already left the book's entry
+  const close = useCallback((fromPop) => {
+    flushSync(() => setOpen(null))
+    const root = document.documentElement
+    openerRef.current?.focus({ preventScroll: true })
+    if (!fromPop && history.state?.menuBook) {
+      // Leave the book's history entry; the page itself does not move.
+      root.setAttribute('data-menu-book', 'closing')
+      const done = () => {
+        clearTimeout(t)
+        removeEventListener('popstate', done)
+        if (root.getAttribute('data-menu-book') === 'closing') root.removeAttribute('data-menu-book')
+        requestAnimationFrame(settle)
+      }
+      const t = setTimeout(done, 1000)
+      addEventListener('popstate', done)
+      history.back()
+    } else {
+      requestAnimationFrame(settle)
+    }
+  }, [settle])
+  return { open, show, close }
+}
+
+function BookEntry({ book }) {
+  return (
+    <div className="menu-book-entry mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
+      <Button
+        type="button"
+        variant="gold"
+        size="md"
+        className="min-h-11"
+        onClick={(e) => book.show('book', e.currentTarget)}
+        onPointerEnter={loadBook}
+        onFocus={loadBook}
+        onTouchStart={loadBook}
+        aria-haspopup="dialog"
+        data-testid="open-menu-book"
+      >
+        <BookOpen size={17} aria-hidden />
+        Open the menu book
+      </Button>
+      <button
+        type="button"
+        className="inline-flex min-h-11 items-center text-sm font-medium text-cream/70 underline decoration-cream/25 underline-offset-4 transition-colors hover:text-cream"
+        onClick={(e) => book.show('list', e.currentTarget)}
+        onFocus={loadBook}
+        aria-haspopup="dialog"
+        data-testid="open-menu-list"
+      >
+        View as a list
+      </button>
+    </div>
+  )
+}
+
+const LAYER = {
+  position: 'fixed', inset: 0, zIndex: 210, display: 'grid', placeItems: 'center',
+  background: 'radial-gradient(120% 80% at 50% 45%, #2a1d13 0%, #160f0a 55%, #0a0705 100%)',
+  color: '#e8d9bd', fontSize: 16,
+}
+
+function BookLayer({ book }) {
+  return createPortal(
+    <BookBoundary onClose={() => book.close(false)}>
+      <Suspense fallback={<div style={LAYER} role="status">Opening the menu…</div>}>
+        <MenuBook key={book.open.n} initialView={book.open.view} onClose={book.close} />
+      </Suspense>
+    </BookBoundary>,
+    document.body
+  )
+}
+
+// The book's chunk failed to load (offline, a deploy in between): say so and
+// let the visitor close; the quick menu on the page keeps working.
+class BookBoundary extends Component {
+  constructor(props) { super(props); this.state = { failed: false } }
+  static getDerivedStateFromError() { return { failed: true } }
+  componentDidCatch() {}
+  render() {
+    if (!this.state.failed) return this.props.children
+    return (
+      <div style={LAYER} role="alertdialog" aria-modal="true" aria-label="Menu book unavailable" data-testid="menu-book-failed">
+        <div style={{ display: 'grid', gap: 16, justifyItems: 'center', padding: 24, textAlign: 'center' }}>
+          <p style={{ margin: 0 }}>The menu book could not open. The menu on this page is still available.</p>
+          <button
+            type="button"
+            autoFocus
+            onClick={this.props.onClose}
+            style={{ minHeight: 44, padding: '0 22px', borderRadius: 999, border: '1px solid rgb(255 244 226 / 0.3)', background: 'transparent', color: 'inherit', font: 'inherit', cursor: 'pointer' }}
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    )
+  }
 }
 
 function CategoryNav({ active, onSelect }) {

@@ -59,6 +59,10 @@ export default defineConfig({
           // QA placeholder testimonials: their own chunk, requested only
           // under ?qa=testimonials on a loopback host, never by visitors.
           if (norm.includes('/src/data/testimonials.qa')) return 'qa-fixture'
+          // The menu catalogue loads with the menu section, and the menu
+          // book's photograph register with the book (lazy chunks, split by
+          // their dynamic imports). Neither belongs in the first download.
+          if (norm.includes('/src/data/menu')) return
           if (
             norm.includes('/src/lib/') ||
             norm.includes('/src/providers/') ||

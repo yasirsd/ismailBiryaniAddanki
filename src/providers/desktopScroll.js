@@ -60,17 +60,32 @@ export function createDesktopScroll({ setScrollOwner, prefersReducedMotion }) {
       duration: prefersReducedMotion() ? 0 : 0.7,
     })
   }
-  const onPop = () => {
+  const onPop = (event) => {
+    // Back or Forward across the menu book's history entry: the book
+    // opens and closes over the page, which never moved. Leave it there.
+    if (event?.state?.menuBook || document.documentElement.hasAttribute('data-menu-book')) return
     const hash = location.hash
     const node = hash ? document.querySelector(hash) : null
     lenis.scrollTo(node ?? 0, { immediate: true, force: true, lock: false })
   }
+  // While the menu book covers the page, the page holds still and Lenis is
+  // stopped: its frame handler comes off the ticker, so GSAP's own auto-sleep
+  // can stop the frame loop until the book closes.
+  let asleep = false
+  const bookObserver = new MutationObserver(() => {
+    const open = document.documentElement.getAttribute('data-menu-book') === 'open'
+    if (open && !asleep) gsap.ticker.remove(rafHandler)
+    else if (!open && asleep) gsap.ticker.add(rafHandler)
+    asleep = open
+  })
+  bookObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-menu-book'] })
   document.addEventListener('click', onAnchor)
   window.addEventListener('popstate', onPop)
 
   return {
     lenis,
     destroy() {
+      bookObserver.disconnect()
       document.removeEventListener('click', onAnchor)
       window.removeEventListener('popstate', onPop)
       ScrollTrigger.removeEventListener('refresh', refreshLimit)

@@ -1,6 +1,65 @@
 # Development status
 
-Resume from this file. Final production acceptance is still pending.
+Resume from this file. The Final Premium Edition is live in production (Dec 8); physical-device acceptance is still pending.
+M3 (menu book in the site) is committed and frozen on branch `feat/cinematic-menu-book` (not pushed, not merged, not deployed). LG1 (Liquid Glass) was an investigation only.
+
+## M3 final checkpoint — always-visible contents, menu book frozen (Dec 8) — COMMITTED on the branch; NOT pushed, merged or deployed
+
+- The book's contents are always in view while it is open (`src/components/menu-book/CategoryNav.jsx`); the Contents
+  button and its panel are gone. Placement comes from the space the book actually has (`navFor()` in `MenuBook.jsx`):
+  a sidebar with page numbers where the pages keep their size beside it (tablets portrait, desktops), a rail under the
+  header where there is spare height (most phones), else a rail inside the header (compact and landscape phones,
+  1024 × 768), so the pages never shrink for it. The category being read is marked (`aria-current`) and kept in view
+  without pulling the rail from a reader who is scrolling it; the rail sits outside the page stage, so swiping it never
+  turns a page. No new glass. The in-book contents page is kept.
+- Build `index-BrLbf_zU.js`, `MenuBook-DQXRWfpb.js`, `MenuBook-YezVY_4u.css`: lint 0, unit 19/19, browser 113/113 (first
+  run; the earlier one-off "hero essentials readable by 2s" failure did not recur), `test:menu-book` 77/77 (54 kept,
+  23 new contents checks; the old Contents-panel jump check now drives the contents), 13-viewport walk 281 positions
+  0 problems (with contents checks), audits 0/0, `git diff --check` clean.
+- Frozen: change only for a genuine defect from personal review or physical-device testing.
+- Remaining: owner approvals (30 book descriptions, photographs, spellings, desserts permission, closing time) and
+  physical iPhone / Android / tablet acceptance. Details: `Claude Restoration Archive/menu-book/m3-handover.md` §14.
+- LG1 Liquid Glass investigation (no source changes): `Claude Restoration Archive/liquid-glass/LG1-report.md`.
+
+## M3 — premium menu book integrated into the site (Dec 8)
+
+- Branch `feat/cinematic-menu-book` from `e219638`; all changes uncommitted. Production, `main`, Vercel, DNS untouched.
+- One shared catalogue in `src/data/menu.js`: 17 categories, 129 printed entries with stable ids, variants, house and
+  owner-question flags; the quick menu (7 categories, 14 dishes, unchanged) is derived from it. Photograph register:
+  `src/data/menuPhotos.js` (31 entries with source, author, licence, changes).
+- Menu book: `src/components/menu-book/`, lazy chunk opened from "Open the menu book" / "View as a list" in `Menu.jsx`.
+  Dark paper only, no prices. 30 entries (12 categories) published with photographs; 99 pending, visible only in the
+  dev preview (`npm run dev`, `?mball`). Owner questions: `docs/MENU_OWNER_QUESTIONS.md` (42 dish + 6 whole-menu).
+- While the book is open the page behind holds still (Lenis stopped, Lenis's handler off the GSAP ticker, decorative
+  CSS loops paused, `desktopScroll.js` ignores the book's history entry); closing restores scroll and focus exactly.
+- Gates on the final build (`index-wSiOStAY.js`, `MenuBook-Dp-8I8f8.js`): lint 0, unit 18/18, browser 113/113,
+  `test:menu-book` 44/44, 13-viewport walk 318 positions 0 problems, audit 0, `git diff --check` clean.
+- Homepage load and story scroll unchanged versus production within noise; first download 0.65 KB smaller.
+- Handover, numbers and device checklist: `Claude Restoration Archive/menu-book/m3-handover.md`. LAN preview
+  http://192.168.29.100:4332/, review page http://192.168.29.100:4333/ (same Wi-Fi only).
+- **Final refinements (Dec 8, after review):** no "Representative photograph" or "Signature" labels; credit pages
+  removed from the book, all photograph credits moved to the footer's Photo credits panel (loaded on open); one
+  8–16 word description per dish in the book and list (`BLURBS` in `menu.js`, awaiting owner approval in
+  `MENU_OWNER_QUESTIONS.md`); short landscape pages use one dish per row. Build `index-CROx1hCq.js`: lint 0, unit
+  19/19, browser 113/113, menu-book 54/54, walk 281 positions 0 problems. M3 checkpoint kept in
+  `Claude Restoration Archive/builds/O-m3-wSiOStAY/` and `menu-book/checkpoints/m3-wSiOStAY/`. Details: handover §13.
+- **Remaining:** personal visual review, approval of the book descriptions, physical iPhone/Android testing, owner answers (spellings, photo approval,
+  desserts permission, closing time). M4 (release) needs separate authorisation.
+
+## Final Premium Edition deployment (Dec 8) — DEPLOYED to production
+
+- Owner confirmed in chat before the push that publication permissions (owner photographs, proprietor's consent to the AI portrait), business information (hours, claims) and testimonials were resolved.
+- Pre-deploy: `git fetch` showed `origin/main` unchanged at `55ed226` (no concurrent changes). Gates on `e219638`: unit 11/11, lint 0, build `CBnvu9-w`, `git diff --check` 0, `npm audit` 0 and `--omit=dev` 0, browser 113/113 (`Claude Restoration Archive/final/gates-predeploy.log`, `browser-predeploy.log`).
+- Pushed `main` without force: `55ed226..e219638`. Vercel (Git integration, `main` → Production) reported "Deployment has completed" for `e219638`; GitHub records a Production deployment for that SHA. Vercel project settings (build command, output directory) were not readable from this machine; the served output is the Vite build of this commit.
+- Production URL: https://ismail-biryani-addanki.vercel.app/ serves `index-BNTjl33u.js` / `index-DVJpJ3BG.css`. The names differ from the local `CBnvu9-w` / `C_xTI3Th`: same class selectors and JS size; the CSS differs only in the last digit of a few rounded numbers. Copies in `Claude Restoration Archive/final/prod-e219638/`.
+- Production smoke test (`final/prod-e219638/`):
+  - Browser suite against the public site: 109/113. Two failures are expected on a public host: the testimonial QA fixture loads only on loopback hosts, so "reduced motion keeps the testimonial still" and "reduced motion can change while open" cannot run (this confirms production does not show unverified testimonials). Two were one-off network timing against fixed loopback delays ("hero essentials readable by 2s", "menu link lands at the header edge"); re-measured with timestamps (`timing-prod.jsonl`): hero readable at 1832–1947 ms (limit 2000; local 1796–1935 ms), `#menu` link lands at the header edge in 3/3 runs.
+  - Passed on production: six chapters, no page snap, no blackout at rest, Chapter 1 centred (360/390/430) with notes clear, desktop notes clear, all 7 menu categories at 320/390/1440, mutton photo and image audit, gallery provenance captions and lightbox, phone/desktop glass, phone/map/WhatsApp links and enquiry form (links only; no message sent, no call placed).
+  - Asset check at 390, 1194 and 1440: 0 HTTP errors, 0 broken images, 0 console errors. Visual captures in `final/prod-e219638/live/`.
+- Rollback target: Vercel production deployment of `55ed226` (`DlUDaM99`), kept. Prefer Vercel instant rollback. With Git, revert all three release commits as new commits, never force: `git revert --no-edit e219638`, then `git revert -m 1 --no-edit a29026c` (reverts `24eb74c` and `67627bd`), push; or `git restore --source=55ed226 --staged --worktree -- .` and commit.
+- DNS and custom-domain settings untouched.
+- **Remaining: physical-device acceptance** (iPhone Safari and an Android Chrome device: hero glass, scrolling and blackout, Chapter 1, menu, gallery, call / WhatsApp / directions handoff). The implementation stays frozen unless a device test finds a confirmed defect.
+
 
 ## Final acceptance and release preparation (Dec 7) — FROZEN for physical and creative acceptance; NOT committed, pushed or deployed
 
