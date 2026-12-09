@@ -1,0 +1,288 @@
+/* ====================================================================
+ * Optical glass (Liquid Glass LG3): Apple-inspired CSS optical glass.
+ *
+ * Not Apple's native renderer. This is CSS: a short backdrop blur with
+ * saturation, a warm smoked tint, and a pre-rendered nine-slice rim that
+ * draws a curved bevel lit from the upper left (specular rim, Fresnel edge,
+ * internal reflection on the opposite rim, thickness shade, faint amber
+ * caustic). Nothing refracts the backdrop and nothing runs per frame.
+ *
+ * Switch: src/config/glass.js sets <html data-glass="optical|classic">.
+ * Every rule here is scoped to [data-glass="optical"], so "classic" restores
+ * the previous material (index.css .glass-*, book.css .mb-glass) unchanged.
+ *
+ * Primitives (one surface each, never nested filters):
+ *   .glass-card     large information cards        rim-card,  blur 7px
+ *   .glass-modal    sheets and the drawer          rim-card,  blur 14px
+ *   .glass-control  floating controls, bars, docks rim-control, blur 10px
+ *   .glass-nav      desktop header surface         hairlines only (no radius)
+ *   .glass-chip     small chips over imagery       rim-control, blur 6px
+ *   .glass-btn      secondary capsule buttons      rim-control, no blur (sits in a card)
+ *   .glass-rim      rim only, on solid fills (gold, cream, selected states)
+ *   .glass-capsule  sliding selection indicator    rim-control, champagne
+ *   .glass-press    tactile press: compression, brighter rim, light at the touch point
+ * Tokens: --lg-r must equal the element's corner radius (the rim is a
+ * nine-slice whose slice width is the radius; pills use half their height).
+ *
+ * Layers: the rim (::before) and the press light (::after) sit at z-index -1
+ * inside the surface's own stacking context (isolation: isolate), so they
+ * paint above the tint and below the text. Text and icons are never
+ * filtered. Both are decorative: no pointer events, no content, not in the
+ * accessibility tree.
+ * ==================================================================== */
+
+@layer components {
+  /* ---------- tokens ---------- */
+  :root[data-glass="optical"] {
+    --lg-ease: cubic-bezier(.2, .8, .2, 1);
+    --lg-glide: cubic-bezier(.32, .72, 0, 1);
+    --lg-rim-tone: rgb(255 240 214 / .1);   /* 1px border, kept for layout */
+    --lg-shadow-control: 0 1px 1px rgb(0 0 0 / .24), 0 8px 22px -10px rgb(0 0 0 / .6), 0 26px 56px -26px rgb(0 0 0 / .72);
+    --lg-shadow-card: 0 1px 1px rgb(0 0 0 / .22), 0 10px 26px -12px rgb(0 0 0 / .55), 0 44px 100px -36px rgb(0 0 0 / .9);
+    /* lightweight CSS rim, shown at once and kept under the texture */
+    --lg-css-rim: inset 0 1px 0 0 rgb(255 244 226 / .16), inset 0 -1px 0 0 rgb(229 154 46 / .07);
+  }
+
+  /* ---------- the shared surface ---------- */
+  /* Position only where the element has none of its own (zero specificity). */
+  :where([data-glass="optical"]) :where(.glass-card, .glass-modal, .glass-control, .glass-chip, .glass-btn, .glass-rim, .glass-press) { position: relative; }
+
+  :root[data-glass="optical"] :is(.glass-card, .glass-modal, .glass-control, .glass-chip, .glass-btn, .glass-rim) {
+    isolation: isolate;
+  }
+  :root[data-glass="optical"] :is(.glass-card, .glass-modal, .glass-control, .glass-chip, .glass-btn) {
+    --lg-r: 22px;
+    border-color: var(--lg-rim-tone);
+    background: linear-gradient(170deg, var(--lg-tint-a), var(--lg-tint-b));
+    box-shadow: var(--lg-css-rim), var(--lg-shadow-control);
+  }
+  /* the rim: a nine-slice drawn at the element's radius */
+  :root[data-glass="optical"] :is(.glass-card, .glass-modal, .glass-control, .glass-chip, .glass-btn, .glass-rim, .glass-capsule)::before {
+    content: ""; position: absolute; inset: -1px; z-index: -1; pointer-events: none;
+    border-radius: inherit;
+    border: 1px solid transparent;
+    border-image: url(../assets/glass/rim-control.png) 64 / var(--lg-r) stretch;
+    opacity: var(--lg-rim-o, .92);
+    transition: opacity .32s var(--lg-ease);
+  }
+  :root[data-glass="optical"] :is(.glass-card, .glass-modal)::before {
+    border-image-source: url(../assets/glass/rim-card.png);
+  }
+  /* pills and circles: a rim width larger than the box is scaled down by the
+     browser to fit (CSS Backgrounds 3, border-image-width), so 999px resolves
+     to half the height at any size, wrap or breakpoint */
+  :root[data-glass="optical"] :is(.glass-card, .glass-modal, .glass-control, .glass-chip, .glass-btn, .glass-rim).rounded-full { --lg-r: 999px; }
+
+  /* ---------- roles: tint, blur and rim strength adapt to size and to what
+     lies behind (photograph, scrolling content, opaque overlay) ---------- */
+  /* hero business cards: over the storefront photograph; light enough to show it */
+  :root[data-glass="optical"] .glass-card {
+    --lg-r: 28px;
+    --lg-tint-a: rgb(32 23 15 / .46); --lg-tint-b: rgb(13 10 7 / .6);
+    box-shadow: var(--lg-css-rim), var(--lg-shadow-card);
+  }
+  :root[data-glass="optical"] .glass-modal {
+    --lg-r: 32px;
+    --lg-tint-a: rgb(28 21 14 / .76); --lg-tint-b: rgb(11 8 6 / .86);
+    box-shadow: var(--lg-css-rim), var(--lg-shadow-card);
+  }
+  /* fixed controls pass over text and photographs: denser smoke for legibility */
+  :root[data-glass="optical"] .glass-control {
+    --lg-tint-a: rgb(30 22 14 / .66); --lg-tint-b: rgb(12 9 6 / .78);
+  }
+  /* the phone bottom bar crosses the brightest photographs: labels (cream 70%,
+     WhatsApp green) keep 4.5:1 even over pure white */
+  :root[data-glass="optical"] .glass-control.lg-bar {
+    --lg-tint-a: rgb(30 22 14 / .8); --lg-tint-b: rgb(12 9 6 / .86);
+  }
+  :root[data-glass="optical"] .glass-chip {
+    --lg-r: 16px;
+    --lg-tint-a: rgb(30 22 14 / .42); --lg-tint-b: rgb(14 10 7 / .52);
+    box-shadow: var(--lg-css-rim), 0 1px 1px rgb(0 0 0 / .2), 0 8px 20px -12px rgb(0 0 0 / .6);
+  }
+  /* secondary buttons live inside a card: clear champagne glass, no second blur */
+  :root[data-glass="optical"] .glass-btn {
+    --lg-r: 19px; --lg-rim-o: .62;
+    --lg-tint-a: rgb(255 240 214 / .06); --lg-tint-b: rgb(255 240 214 / .025);
+    box-shadow: inset 0 1px 0 0 rgb(255 244 226 / .1), 0 6px 16px -10px rgb(0 0 0 / .6);
+  }
+  /* rim on a solid fill: gold primary, cream CTA, selected chips */
+  :root[data-glass="optical"] .glass-rim { --lg-r: 20px; --lg-rim-o: .78; }
+
+  /* ---------- blur: short, saturated; never animated ---------- */
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :root[data-glass="optical"] .glass-card {
+      -webkit-backdrop-filter: blur(7px) saturate(1.55) brightness(.92);
+      backdrop-filter: blur(7px) saturate(1.55) brightness(.92);
+    }
+    :root[data-glass="optical"] .glass-control {
+      -webkit-backdrop-filter: blur(10px) saturate(1.6) brightness(.92);
+      backdrop-filter: blur(10px) saturate(1.6) brightness(.92);
+    }
+    :root[data-glass="optical"] .glass-modal {
+      -webkit-backdrop-filter: blur(14px) saturate(1.5) brightness(.9);
+      backdrop-filter: blur(14px) saturate(1.5) brightness(.9);
+    }
+    :root[data-glass="optical"] .glass-chip {
+      -webkit-backdrop-filter: blur(6px) saturate(1.5) brightness(.94);
+      backdrop-filter: blur(6px) saturate(1.5) brightness(.94);
+    }
+    /* desktop header (phones keep the opaque header: measured necessity) */
+    @media (min-width: 1024px) and (hover: hover) {
+      :root[data-glass="optical"] .glass-nav {
+        background:
+          linear-gradient(180deg, rgb(255 244 226 / .035), rgb(255 244 226 / 0) 60%),
+          linear-gradient(180deg, rgb(18 13 9 / .86), rgb(10 8 6 / .82));
+        -webkit-backdrop-filter: blur(16px) saturate(1.7);
+        backdrop-filter: blur(16px) saturate(1.7);
+      }
+    }
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :root[data-glass="optical"] :is(.glass-card, .glass-modal, .glass-control, .glass-chip) {
+      --lg-tint-a: rgb(26 19 13 / .96); --lg-tint-b: rgb(12 9 7 / .97);
+    }
+  }
+  /* header: champagne top light and an amber hairline below (no rim texture) */
+  :root[data-glass="optical"] .glass-nav {
+    border-color: rgb(229 154 46 / .2);
+    box-shadow: inset 0 1px 0 0 rgb(255 244 226 / .06), 0 1px 0 0 rgb(0 0 0 / .35), 0 14px 32px -18px rgb(0 0 0 / .8);
+  }
+
+  /* ---------- selection capsule (menu categories): glides between chips ---------- */
+  :root[data-glass="optical"] .glass-capsule {
+    --lg-r: 999px; --lg-rim-o: .7;
+    position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none; isolation: isolate;
+    width: var(--cap-w, 0px); height: var(--cap-h, 0px);
+    translate: var(--cap-x, 0px) var(--cap-y, 0px);
+    border-radius: 999px;
+    background: linear-gradient(180deg, #fffaf2, rgb(247 236 214));
+    box-shadow: inset 0 -1px 0 0 rgb(120 76 24 / .16), 0 1px 1px rgb(0 0 0 / .25), 0 8px 20px -8px rgb(229 154 46 / .42);
+    opacity: 0;
+  }
+  :root[data-glass="optical"] .glass-capsule[data-ready] {
+    opacity: 1;
+    transition: translate .42s var(--lg-glide), width .42s var(--lg-glide), height .42s var(--lg-glide), opacity .2s;
+  }
+
+  /* ---------- tactile press ---------- */
+  :root[data-glass="optical"] .glass-press {
+    transition: scale .32s var(--lg-ease), background-color .25s var(--lg-ease), border-color .25s var(--lg-ease), color .25s var(--lg-ease);
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  :root[data-glass="optical"] .glass-press::after {
+    content: ""; position: absolute; inset: -1px; z-index: -1; pointer-events: none;
+    border-radius: inherit; opacity: 0;
+    background: radial-gradient(circle at var(--lg-px, 50%) var(--lg-py, 50%), rgb(255 236 200 / var(--lg-press-a, .22)), transparent 62%);
+    transition: opacity .4s var(--lg-ease);
+  }
+  :root[data-glass="optical"] .glass-press:active { scale: .965; transition-duration: .12s; }
+  :root[data-glass="optical"] .glass-press:active::before { --lg-rim-o: 1; }
+  :root[data-glass="optical"] .glass-press:active::after { opacity: 1; transition-duration: .08s; }
+  @media (hover: hover) {
+    :root[data-glass="optical"] .glass-press:hover { border-color: rgb(229 154 46 / .32); }
+    :root[data-glass="optical"] .glass-press:hover::before { --lg-rim-o: 1; }
+  }
+  :root[data-glass="optical"] .glass-press:focus-visible { outline: 2px solid var(--color-saffron); outline-offset: 3px; }
+
+  /* ---------- component details ---------- */
+  /* the card's saffron hairline is replaced by the rim's own champagne light */
+  :root[data-glass="optical"] .lg-hairline { display: none; }
+  /* compact hero card: rounded-3xl (2.25rem in this theme); the control
+     bevel keeps its rim the same depth as the desktop card's */
+  :root[data-glass="optical"] .glass-card.rounded-3xl { --lg-r: 36px; }
+  :root[data-glass="optical"] .glass-card.rounded-3xl::before { border-image-source: url(../assets/glass/rim-control.png); }
+  /* compact hero card (phones): at a 36px radius the rim's lower caustic reads
+     as a warm amber band; desaturate this card's rim layer only (luminance,
+     depth and champagne highlights unchanged; text is never filtered) */
+  :root[data-glass="optical"] .glass-card.rounded-3xl::before { filter: saturate(.5); }
+  /* gallery viewer: over a 97.5% scrim the blur sees nothing; rim and tint only */
+  :root[data-glass="optical"] .gallery-lb-btn {
+    --lg-r: 1.45rem;
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  /* desktop chapter rail between chapters: dots only, as before */
+  [data-glass="optical"] [data-rail][data-between]:not(:hover):not(:focus-within) .rail-panel::before { opacity: 0; }
+  /* menu categories: the capsule carries the selected state on the phone rail */
+  :root[data-glass="optical"] .menu-cats-rail { position: relative; }
+  :root[data-glass="optical"] .menu-cats-rail:has(.glass-capsule[data-ready]) .menu-cat.is-active {
+    background: transparent; box-shadow: none; border-color: transparent;
+  }
+  :root[data-glass="optical"] .menu-cat { z-index: 1; }
+  @media (min-width: 1024px) {
+    /* the desktop index keeps its editorial accent bar */
+    :root[data-glass="optical"] .glass-capsule { display: none; }
+    :root[data-glass="optical"] .menu-cats-rail:has(.glass-capsule[data-ready]) .menu-cat.is-active {
+      background: linear-gradient(90deg, rgb(229 154 46 / 0.1), transparent 75%); border-color: rgb(250 247 242 / 0.08);
+    }
+  }
+  /* bottom bar: rounded-3xl; the current item is a clear inset glass */
+  :root[data-glass="optical"] .lg-current {
+    --lg-r: 26px; --lg-rim-o: .55;
+    background: linear-gradient(180deg, rgb(255 240 214 / .09), rgb(255 240 214 / .04));
+  }
+
+  /* ---------- accessibility ---------- */
+  @media (prefers-reduced-transparency: reduce) {
+    :root[data-glass="optical"] :is(.glass-card, .glass-modal, .glass-control, .glass-chip, .glass-nav) {
+      --lg-tint-a: rgb(24 18 12); --lg-tint-b: rgb(16 12 9);
+      -webkit-backdrop-filter: none; backdrop-filter: none;
+    }
+    :root[data-glass="optical"] .glass-nav { background: rgb(16 12 9); }
+  }
+  @media (prefers-contrast: more) {
+    :root[data-glass="optical"] :is(.glass-card, .glass-modal, .glass-control, .glass-chip, .glass-btn) {
+      border-color: rgb(255 240 214 / .4);
+      --lg-tint-a: rgb(20 15 10 / .94); --lg-tint-b: rgb(12 9 6 / .96);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root[data-glass="optical"] .glass-press, :root[data-glass="optical"] .glass-press:active { scale: none; transition: none; }
+    :root[data-glass="optical"] .glass-capsule[data-ready] { transition: none; }
+  }
+  @media (forced-colors: active) {
+    :root[data-glass="optical"] :is(.glass-card, .glass-modal, .glass-control, .glass-chip, .glass-btn, .glass-rim, .glass-capsule, .glass-press)::before,
+    :root[data-glass="optical"] .glass-press::after { display: none; }
+  }
+}
+
+/* ---------- menu book controls (book.css is unlayered, so these are too).
+   Outside the page-turning area only: Close, List, Previous, Next, Back to
+   the book, and the contents chips. The overlay is opaque, so no blur
+   (it would sample only table grain and cost GPU). Nothing here touches
+   .mb-stage, .mb-book or any ancestor of the leaves. ---------- */
+:root[data-glass="optical"] .mb-overlay .mb-glass {
+  --lg-r: 22px;
+  isolation: isolate;
+  border-color: rgb(255 240 214 / .1);
+  background: linear-gradient(170deg, rgb(34 25 16 / .9), rgb(14 10 7 / .94));
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  box-shadow: inset 0 1px 0 0 rgb(255 244 226 / .14), inset 0 -1px 0 0 rgb(229 154 46 / .07),
+    0 1px 1px rgb(0 0 0 / .3), 0 8px 20px -8px rgb(0 0 0 / .6), 0 24px 48px -20px rgb(0 0 0 / .7);
+  transition: scale .32s cubic-bezier(.2, .8, .2, 1);
+}
+:root[data-glass="optical"] .mb-overlay :is(.mb-close, .mb-pill) { position: relative; }
+:root[data-glass="optical"] .mb-overlay .mb-nav { --lg-r: 28px; }
+:root[data-glass="optical"] .mb-overlay .mb-list-back { --lg-r: 26px; position: relative; }
+:root[data-glass="optical"] .mb-overlay .mb-glass::before,
+:root[data-glass="optical"] .mb-overlay .mb-cats.is-top .mb-cat.is-on::before,
+:root[data-glass="optical"] .mb-overlay .mb-cats.is-row .mb-cat.is-on::before {
+  content: ""; position: absolute; inset: -1px; z-index: -1; pointer-events: none; border-radius: inherit;
+  border: 1px solid transparent;
+  border-image: url(../assets/glass/rim-control.png) 64 / var(--lg-r) stretch;
+  opacity: .9;
+}
+:root[data-glass="optical"] .mb-overlay .mb-pill.is-on { background: linear-gradient(180deg, #f0c060, #d4962c); }
+:root[data-glass="optical"] .mb-overlay .mb-glass:not(:disabled):active { scale: .965; transition-duration: .12s; }
+:root[data-glass="optical"] .mb-overlay .mb-cats:is(.is-top, .is-row) .mb-cat {
+  position: relative; isolation: isolate; --lg-r: 22px;
+  transition: color .3s, border-color .3s, background-color .3s, box-shadow .3s;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-glass="optical"] .mb-overlay .mb-glass:not(:disabled):active { scale: none; }
+}
+@media (forced-colors: active) {
+  :root[data-glass="optical"] .mb-overlay .mb-glass::before,
+  :root[data-glass="optical"] .mb-overlay .mb-cat::before { display: none; }
+}

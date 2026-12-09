@@ -7,6 +7,7 @@ import { menuCategories, menuItems } from '@/data/menu'
 import { useLenis } from '@/providers/lenisContext'
 import { remoteImage } from '@/lib/remoteImage'
 import { cn } from '@/lib/utils'
+import { OPTICAL_GLASS } from '@/config/glass'
 
 /**
  * The menu (R7 redesign).
@@ -284,6 +285,7 @@ function CategoryNav({ active, onSelect }) {
   return (
     <nav aria-label="Menu categories" className="menu-cats mt-8 lg:mt-10">
       <div ref={railRef} className="menu-cats-rail no-scrollbar">
+        {OPTICAL_GLASS && <SelectionCapsule railRef={railRef} active={active} />}
         {menuCategories.map((cat, i) => {
           const on = cat.id === active
           return (
@@ -312,6 +314,50 @@ function CategoryNav({ active, onSelect }) {
       </div>
     </nav>
   )
+}
+
+// Optical glass selection capsule for the phone and tablet rail: one
+// decorative element that glides to the selected chip (a CSS transition on
+// translate and width, started only when the selection changes). It is
+// placed again when the rail resizes, without animating. The desktop index
+// hides it (CSS) and keeps its accent bar.
+function SelectionCapsule({ railRef, active }) {
+  const capRef = useRef(null)
+  // Glides to a new selection; the first placement does not animate.
+  useEffect(() => {
+    placeCapsule(railRef.current, capRef.current, capRef.current?.hasAttribute('data-ready'))
+  }, [railRef, active])
+  // A resize (rotation, font load, breakpoint) moves it without a glide.
+  // One observer for the life of the rail; its initial notification is
+  // skipped so it never cancels a glide in progress.
+  useEffect(() => {
+    const rail = railRef.current
+    if (!rail || typeof ResizeObserver === 'undefined') return
+    let first = true
+    const ro = new ResizeObserver(() => {
+      if (first) { first = false; return }
+      placeCapsule(rail, capRef.current, false)
+    })
+    ro.observe(rail)
+    return () => ro.disconnect()
+  }, [railRef])
+  return <span ref={capRef} aria-hidden="true" className="glass-capsule" />
+}
+
+function placeCapsule(rail, cap, animate) {
+  if (!rail || !cap) return
+  const chip = rail.querySelector('[aria-pressed="true"]')
+  if (!chip) return
+  if (!animate) cap.style.transition = 'none'
+  cap.style.setProperty('--cap-x', `${chip.offsetLeft}px`)
+  cap.style.setProperty('--cap-y', `${chip.offsetTop}px`)
+  cap.style.setProperty('--cap-w', `${chip.offsetWidth}px`)
+  cap.style.setProperty('--cap-h', `${chip.offsetHeight}px`)
+  if (!animate) {
+    void cap.offsetWidth
+    cap.style.transition = ''
+  }
+  cap.setAttribute('data-ready', '')
 }
 
 // Scrolls the category rail (only the rail) so a chip sits clear of the

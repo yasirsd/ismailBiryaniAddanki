@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* Optical glass material (Liquid Glass LG3), scoped to html[data-glass="optical"]. */
+@import "./styles/optical-glass.css";
 
 /* Class detection reads application sources only. Tailwind v4 scans every
    tracked file, so wording in development docs and QA notes changed the

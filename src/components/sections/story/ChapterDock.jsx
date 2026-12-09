@@ -50,7 +50,7 @@ export function ChapterDock({
         data-between={between ? '' : undefined}
         className="pointer-events-none absolute right-2 top-24 bottom-20 z-40 hidden items-center md:flex lg:right-3"
       >
-        <div className="rail-panel glass-control pointer-events-auto flex flex-col gap-0.5 rounded-3xl px-2 py-4">
+        <div className="rail-panel glass-control pointer-events-auto flex flex-col gap-0.5 rounded-3xl px-2 py-4 [--lg-r:36px]">
           {chapters.map((c, i) => {
             const active = i === activeIndex
             const label = c.kicker ?? c.title

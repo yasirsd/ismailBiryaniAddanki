@@ -3,6 +3,7 @@ import { motion } from 'framer-motion'
 import { ArrowUpRight, MapPin, MessageCircle, Phone } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { site } from '@/data/site'
+import { OPTICAL_GLASS } from '@/config/glass'
 
 const IST = 'Asia/Kolkata'
 // Hours come from site.branch (single source; see data/site.js).
@@ -121,7 +122,7 @@ export function OpenNowCard({ className, variant = 'full', fade }) {
     >
       <span
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-saffron/60 to-transparent"
+        className="lg-hairline pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-saffron/60 to-transparent"
       />
       <span
         aria-hidden
@@ -233,7 +234,10 @@ export function OpenNowCard({ className, variant = 'full', fade }) {
           href={site.branch.mapLink}
           target="_blank"
           rel="noreferrer"
-          className="group inline-flex items-center justify-between rounded-full bg-linear-to-r from-saffron via-gold to-saffron px-5 py-3 text-[11px] font-bold uppercase tracking-[0.28em] text-luxury-black shadow-[0_18px_50px_-20px_rgba(212,175,55,0.7)] transition-transform hover:-translate-y-0.5"
+          className={cn(
+            'group inline-flex items-center justify-between rounded-full bg-linear-to-r from-saffron via-gold to-saffron px-5 py-3 text-[11px] font-bold uppercase tracking-[0.28em] text-luxury-black shadow-[0_18px_50px_-20px_rgba(212,175,55,0.7)]',
+            OPTICAL_GLASS ? 'glass-rim glass-press' : 'transition-transform hover:-translate-y-0.5'
+          )}
         >
           Get directions
           <ArrowUpRight
@@ -245,7 +249,11 @@ export function OpenNowCard({ className, variant = 'full', fade }) {
           href={waLink}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center justify-center gap-2 rounded-full border border-white/12 bg-white/[0.03] px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.28em] text-cream/85 transition-colors hover:border-saffron/50 hover:text-cream"
+          className={
+            OPTICAL_GLASS
+              ? 'glass-btn glass-press inline-flex items-center justify-center gap-2 rounded-full border px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.28em] text-cream/90 hover:text-cream'
+              : 'inline-flex items-center justify-center gap-2 rounded-full border border-white/12 bg-white/[0.03] px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.28em] text-cream/85 transition-colors hover:border-saffron/50 hover:text-cream'
+          }
         >
           <MessageCircle size={13} />
           Chat on WhatsApp
@@ -254,6 +262,15 @@ export function OpenNowCard({ className, variant = 'full', fade }) {
     </motion.aside>
   )
 }
+
+// Compact card actions. Optical glass: clear champagne tiles inside the card
+// (no second blur), Directions keeps its saffron emphasis under a glass rim.
+const TILE = OPTICAL_GLASS
+  ? 'glass-btn glass-press flex flex-col items-center justify-center gap-1.5 rounded-2xl border py-3 text-cream/90 hover:text-cream [--lg-r:28px]'
+  : 'flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-white/10 bg-white/[0.03] py-3 text-cream/85 transition-colors hover:border-saffron/50 hover:text-cream active:bg-white/[0.06]'
+const TILE_ACCENT = OPTICAL_GLASS
+  ? 'glass-rim glass-press flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-saffron/40 bg-saffron/10 py-3 text-saffron hover:bg-saffron/15 [--lg-r:28px] [--lg-rim-o:.6] [--lg-press-a:.08]'
+  : 'flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-saffron/40 bg-saffron/10 py-3 text-saffron transition-colors hover:bg-saffron/15 active:bg-saffron/20'
 
 function IconChip({ children }) {
   return (
@@ -290,7 +307,7 @@ function CompactStatus({
     >
       <span
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-saffron/60 to-transparent"
+        className="lg-hairline pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-saffron/60 to-transparent"
       />
 
       <div className="flex items-center justify-between gap-3">
@@ -329,7 +346,7 @@ function CompactStatus({
         <a
           href={telLink}
           aria-label="Call the restaurant"
-          className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-white/10 bg-white/[0.03] py-3 text-cream/85 transition-colors hover:border-saffron/50 hover:text-cream active:bg-white/[0.06]"
+          className={TILE}
         >
           <Phone size={16} className="text-saffron" />
           <span className="text-[10px] font-semibold uppercase tracking-[0.22em]">
@@ -341,7 +358,7 @@ function CompactStatus({
           target="_blank"
           rel="noreferrer"
           aria-label="Chat on WhatsApp"
-          className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-white/10 bg-white/[0.03] py-3 text-cream/85 transition-colors hover:border-saffron/50 hover:text-cream active:bg-white/[0.06]"
+          className={TILE}
         >
           <MessageCircle size={16} className="text-saffron" />
           <span className="text-[10px] font-semibold uppercase tracking-[0.22em]">
@@ -353,7 +370,7 @@ function CompactStatus({
           target="_blank"
           rel="noreferrer"
           aria-label="Get directions"
-          className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-saffron/40 bg-saffron/10 py-3 text-saffron transition-colors hover:bg-saffron/15 active:bg-saffron/20"
+          className={TILE_ACCENT}
         >
           <MapPin size={16} />
           <span className="text-[10px] font-semibold uppercase tracking-[0.22em]">

@@ -5,6 +5,7 @@ import { MapPin } from 'lucide-react'
 import { SpiceParticles } from '@/components/effects/SpiceParticles'
 import { Steam } from '@/components/effects/Steam'
 import { OpenNowCard } from '@/components/sections/hero/OpenNowCard'
+import { OPTICAL_GLASS } from '@/config/glass'
 import { branchPic, branchSrcSet, founderAvatar, proprietorPic } from '@/assets/images'
 import branchAmbient from '@/assets/images/opt/branch-960.webp'
 
@@ -129,11 +130,18 @@ export function Hero() {
       >
         {/* LEFT - invitation */}
         <div className="max-w-3xl">
-          <motion.div style={{ opacity: textOpacity }}>
+          {/* The scroll fade is applied to each child of this column, never
+              to a wrapper: a faded wrapper becomes the location chip's
+              backdrop root, and its glass then sees none of the photograph
+              while the text fades (LG1 finding). The chip fades itself. */}
           {/* Location chip */}
-          <div
-            style={{ '--enter-delay': '0.1s' }}
-            className="enter-rise mb-8 inline-flex items-center gap-2.5 rounded-full border border-white/12 bg-white/5 px-4 py-2 text-[10px] uppercase tracking-[0.32em] backdrop-blur-md"
+          <motion.div
+            style={{ '--enter-delay': '0.1s', opacity: textOpacity }}
+            className={
+              OPTICAL_GLASS
+                ? 'glass-chip enter-rise mb-8 inline-flex items-center gap-2.5 rounded-full border px-4 py-2 text-[10px] uppercase tracking-[0.32em]'
+                : 'enter-rise mb-8 inline-flex items-center gap-2.5 rounded-full border border-white/12 bg-white/5 px-4 py-2 text-[10px] uppercase tracking-[0.32em] backdrop-blur-md'
+            }
           >
             <span className="relative flex h-1.5 w-1.5" aria-hidden>
               <span className="absolute inset-0 rounded-full bg-saffron opacity-60 motion-safe:animate-ping" />
@@ -141,12 +149,13 @@ export function Hero() {
             </span>
             <MapPin size={11} className="text-cream/60" />
             <span>Ismail Biryani · Addanki · India</span>
-          </div>
+          </motion.div>
 
           {/* Kinetic headline */}
-          <h1
+          <motion.h1
             className="hero-title text-cream text-balance"
             style={{
+              opacity: textOpacity,
               lineHeight: 0.98,
               letterSpacing: '-0.04em',
               fontWeight: 800,
@@ -163,20 +172,20 @@ export function Hero() {
                 biryani.
               </span>
             </span>
-          </h1>
+          </motion.h1>
 
           {/* Sub-line */}
-          <p
-            style={{ '--enter-delay': '0.6s' }}
+          <motion.p
+            style={{ '--enter-delay': '0.6s', opacity: textOpacity }}
             className="hero-legible enter-rise mt-8 flex max-w-xl items-center gap-4 font-serif text-[1.35rem] italic leading-snug text-cream/85 md:text-[1.6rem]"
           >
             <span aria-hidden className="h-px w-10 shrink-0 bg-linear-to-r from-saffron to-gold/30" />
             Twenty years of Hyderabadi dum, one plate at a time.
-          </p>
+          </motion.p>
 
           {/* Family credential strip, in the space the hero actions used */}
-          <div
-            style={{ '--enter-delay': '0.72s' }}
+          <motion.div
+            style={{ '--enter-delay': '0.72s', opacity: textOpacity }}
             className="hero-legible enter-rise mt-10 border-t border-white/10 pt-6 md:pt-8"
           >
             <div className="mb-4 text-[10px] uppercase tracking-[0.32em] text-cream/65 md:mb-5">
@@ -197,8 +206,6 @@ export function Hero() {
                 sepia
               />
             </div>
-          </div>
-
           </motion.div>
 
           {/* MOBILE - Compact live status card. Slots into the left column on

@@ -2,7 +2,8 @@ import { motion, useMotionValueEvent, useScroll } from 'framer-motion'
 import { useState } from 'react'
 import { ArrowUp, MessageCircle } from 'lucide-react'
 import { site } from '@/data/site'
-import { scrollToY } from '@/lib/utils'
+import { cn, scrollToY } from '@/lib/utils'
+import { OPTICAL_GLASS } from '@/config/glass'
 
 export function FloatingActions() {
   const { scrollY } = useScroll()
@@ -24,9 +25,18 @@ export function FloatingActions() {
         whileHover={{ scale: 1.05, y: -2 }}
         whileTap={{ scale: 0.95 }}
         aria-label="Chat with us on WhatsApp"
-        className="enter-pop pointer-events-auto relative grid h-14 w-14 place-items-center rounded-full bg-[#25D366] text-white shadow-[0_20px_50px_-15px_rgba(37,211,102,0.6)]"
+        className={cn('enter-pop pointer-events-auto relative grid h-14 w-14 place-items-center rounded-full bg-[#25D366] text-white shadow-[0_20px_50px_-15px_rgba(37,211,102,0.6)]', OPTICAL_GLASS && 'glass-rim [--lg-rim-o:.7]')}
       >
         <span aria-hidden className="absolute inset-0 animate-ping rounded-full bg-[#25D366] opacity-40" />
+        {/* The white glyph is the control's only visible label: brand
+            #25D366 gives it 1.98:1. A deeper green of the same hue sits
+            behind the glyph only (3.4:1 or more at its edge) and fades to
+            the brand green at the rim; the ping above stays brand green. */}
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-0 rounded-full"
+          style={{ background: 'radial-gradient(circle, #178A43 0%, #1A9E4C 46%, rgb(37 211 102 / 0) 78%)' }}
+        />
         <MessageCircle size={22} className="relative" aria-hidden />
       </motion.a>
 

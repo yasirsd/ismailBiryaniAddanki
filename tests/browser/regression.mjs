@@ -1075,6 +1075,270 @@ async function main() {
   const glassDesk = await evalPage(GLASS)
   check('desktop glass: blurred header, no nested or page-sized blur', glassDesk && glassDesk.nested === 0 && glassDesk.big === 0 && /blur/.test(glassDesk.navBlur) && glassDesk.navOpacity === 1, JSON.stringify(glassDesk))
 
+  // ---------------------------------------------------------------
+  // Liquid Glass (LG3): optical glass material. One switch
+  // (src/config/glass.js -> html[data-glass]), a pre-rendered rim on every
+  // glass surface whose nine-slice width matches the corner radius, no
+  // nested blur, decorative layers out of the way, the book's 3D intact.
+  // ---------------------------------------------------------------
+  const LG_SURF = '.glass-card,.glass-modal,.glass-control,.glass-chip,.glass-btn,.glass-rim,.glass-capsule'
+  // Every visible surface: material present, rim width = corner radius,
+  // rim layer decorative (no pointer events, empty content, behind the text).
+  const LG_AUDIT = `(() => {
+    const out = { n: 0, bad: [], kinds: {} }
+    for (const e of document.querySelectorAll('${LG_SURF}')) {
+      const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2) continue
+      const c = getComputedStyle(e), b = getComputedStyle(e, '::before')
+      if (c.visibility === 'hidden' || c.display === 'none') continue
+      out.n++
+      const kind = [...e.classList].find((k) => k.startsWith('glass-') && k !== 'glass-press') || '?'
+      out.kinds[kind] = (out.kinds[kind] || 0) + 1
+      // layout units (offset sizes): the hero card may be scaled by a transform
+      const ow = e.offsetWidth, oh = e.offsetHeight
+      const eff = Math.min(parseFloat(c.borderTopLeftRadius) || 0, oh / 2, ow / 2)
+      // the drawn rim width: border-image-width, scaled down by the browser
+      // when opposite widths overlap (pills and circles use 999px)
+      const iw = parseFloat(b.borderImageWidth), bw = parseFloat(b.width) || ow + 2, bh = parseFloat(b.height) || oh + 2
+      const lg = +(iw * Math.min(1, bw / (2 * iw), bh / (2 * iw))).toFixed(1)
+      const name = kind + ' ' + (e.getAttribute('aria-label') || e.textContent.trim().slice(0, 18))
+      if (!/rim-(control|card)/.test(b.borderImageSource)) out.bad.push(name + ': no rim')
+      if (Math.abs(eff - lg) > 1.01) out.bad.push(name + ': rim ' + lg + ' vs radius ' + eff.toFixed(1))
+      if (b.pointerEvents !== 'none' || b.content !== '""' || b.zIndex !== '-1') out.bad.push(name + ': rim layer not decorative')
+      if (c.isolation !== 'isolate') out.bad.push(name + ': no own stacking context')
+    }
+    return out
+  })()`
+  const lgAuditAt = async (label, w, h, mobile, prep) => {
+    await view(w, h, mobile)
+    await open(URL + '?lg=' + label + Date.now())
+    await delay(1800)
+    if (prep) { await evalPage(prep); await delay(1200) }
+    return evalPage(LG_AUDIT)
+  }
+  const lgPhone = await lgAuditAt('p', 390, 844, true)
+  check('LG material switch is optical', (await evalPage(`document.documentElement.dataset.glass`)) === 'optical')
+  check('LG rims match corner radii (phone hero)', lgPhone?.n >= 6 && lgPhone.bad.length === 0, JSON.stringify(lgPhone))
+  const lgDesk = await lgAuditAt('d', 1440, 900, false)
+  check('LG rims match corner radii (desktop hero)', lgDesk?.n >= 4 && lgDesk.bad.length === 0, JSON.stringify(lgDesk))
+  const lgTab = await lgAuditAt('t', 768, 1024, true)
+  check('LG rims match corner radii (tablet hero)', lgTab?.n >= 4 && lgTab.bad.length === 0, JSON.stringify(lgTab))
+  const lgSmall = await lgAuditAt('s', 320, 568, true)
+  check('LG rims match corner radii (320 phone)', lgSmall?.n >= 4 && lgSmall.bad.length === 0, JSON.stringify(lgSmall))
+
+  // Hero location chip: blurred glass whose ancestors never become its
+  // backdrop root (no opacity < 1, filter, mask, clip-path or backdrop
+  // filter up to the hero), at rest and while the hero text fades.
+  const CHIP = `(() => {
+    const chip = document.querySelector('section[aria-label^="Ismail Biryani"] .glass-chip'); if (!chip) return null
+    const roots = []
+    for (let n = chip.parentElement; n && n.tagName !== 'SECTION'; n = n.parentElement) {
+      const s = getComputedStyle(n)
+      if (+s.opacity < 1 || s.filter !== 'none' || (s.maskImage && s.maskImage !== 'none') || s.clipPath !== 'none' || (s.backdropFilter && s.backdropFilter !== 'none') || s.mixBlendMode !== 'normal') roots.push(n.className.toString().slice(0, 30))
+    }
+    const cs = getComputedStyle(chip)
+    return { roots, blur: cs.backdropFilter || cs.webkitBackdropFilter, opacity: +(+cs.opacity).toFixed(2), title: +(+getComputedStyle(document.querySelector('.hero-title')).opacity).toFixed(2) }
+  })()`
+  await view(390, 844, true)
+  await open(URL + '?lgchip=' + Date.now())
+  await delay(1800)
+  const chipRest = await evalPage(CHIP)
+  await evalPage(`scrollTo(0, innerHeight * 0.3)`)
+  await delay(700)
+  const chipFade = await evalPage(CHIP)
+  check('LG hero chip keeps its backdrop while the hero fades', chipRest?.roots.length === 0 && chipFade?.roots.length === 0 && /blur/.test(chipRest.blur) && chipRest.opacity === 1 && chipFade.opacity < 1 && chipFade.opacity > 0 && Math.abs(chipFade.opacity - chipFade.title) < 0.02, JSON.stringify({ chipRest, chipFade }))
+  for (const [w, h] of [[1440, 900], [768, 1024]]) {
+    await view(w, h, w < 1024)
+    await open(URL + '?lgchip' + w + '=' + Date.now())
+    await delay(1600)
+    await evalPage(`scrollTo(0, innerHeight * 0.3)`)
+    await delay(700)
+    const c = await evalPage(CHIP)
+    check(`LG hero chip backdrop ${w}x${h}`, c?.roots.length === 0 && /blur/.test(c.blur) && c.opacity < 1, JSON.stringify(c))
+  }
+
+  // Menu categories: the capsule glides to the selected chip (part-way
+  // during the transition, exactly on the chip after it), stays decorative.
+  await view(390, 844, true)
+  await open(URL + '?lgcap=' + Date.now() + '#menu')
+  for (let i = 0; i < 30; i++) { if (await evalPage(`!!document.querySelector('#menu .glass-capsule[data-ready]')`)) break; await delay(200) }
+  await delay(600)
+  const cap = (await send('Runtime.evaluate', { awaitPromise: true, returnByValue: true, expression: `(async () => {
+    const rail = document.querySelector('#menu .menu-cats-rail'), capEl = rail.querySelector('.glass-capsule')
+    const chips = [...rail.querySelectorAll('.menu-cat')]
+    const at = () => { const a = capEl.getBoundingClientRect(), o = rail.getBoundingClientRect(); return { x: Math.round(a.left - o.left + rail.scrollLeft), w: Math.round(a.width) } }
+    const x0 = at()
+    chips[2].click()
+    await new Promise((r) => setTimeout(r, 140))
+    const mid = at()
+    await new Promise((r) => setTimeout(r, 900))
+    const end = at(), c = chips[2].getBoundingClientRect(), o = rail.getBoundingClientRect()
+    return { x0, mid, end, chip: { x: Math.round(c.left - o.left + rail.scrollLeft), w: Math.round(c.width) }, hidden: capEl.getAttribute('aria-hidden'), pe: getComputedStyle(capEl).pointerEvents, ink: getComputedStyle(chips[2]).color }
+  })()` })).result?.value
+  check('LG category capsule glides to the selection', cap && Math.abs(cap.end.x - cap.chip.x) <= 1 && Math.abs(cap.end.w - cap.chip.w) <= 1 && cap.mid.x > cap.x0.x && cap.mid.x < cap.end.x && cap.hidden === 'true' && cap.pe === 'none', JSON.stringify(cap))
+
+  // Keyboard focus is visible on glass controls (outline outside the glass).
+  await evalPage(`document.querySelector('#menu .menu-cat').focus()`)
+  const focusCat = await evalPage(`(() => { const s = getComputedStyle(document.activeElement); return { w: parseFloat(s.outlineWidth), st: s.outlineStyle } })()`)
+  await view(390, 844, true)
+  await open(URL + '?lgfocus=' + Date.now())
+  await delay(1200)
+  await send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 })
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 })
+  const focusAny = []
+  for (let i = 0; i < 6; i++) {
+    const f = await evalPage(`(() => { const a = document.activeElement; if (!a || a === document.body) return null; const s = getComputedStyle(a); return { glass: !!a.closest('${LG_SURF}'), w: parseFloat(s.outlineWidth) || 0, st: s.outlineStyle, ring: s.boxShadow.includes('rgb') } })()`)
+    if (f?.glass) focusAny.push(f)
+    await send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 })
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 })
+    await delay(120)
+  }
+  const menuBtnFocus = await evalPage(`(() => { const b = document.querySelector('button[aria-controls][aria-haspopup=dialog]'); b.focus({ focusVisible: true }); const s = getComputedStyle(b); return { w: parseFloat(s.outlineWidth), st: s.outlineStyle } })()`)
+  check('LG glass controls show a visible focus ring', focusCat?.w >= 2 && focusCat.st !== 'none' && menuBtnFocus?.w >= 2 && menuBtnFocus.st !== 'none', JSON.stringify({ focusCat, menuBtnFocus, focusAny }))
+
+  // Drawer: optical sheet; its tiles are clear glass with no second blur.
+  await evalPage(`document.querySelector('button[aria-controls][aria-haspopup=dialog]').click()`)
+  await delay(900)
+  const drawer = await evalPage(`(() => { const d = document.querySelector('[role=dialog].glass-modal'); if (!d) return null; const tiles = [...d.querySelectorAll('.glass-btn')]; const f = (e) => { const s = getComputedStyle(e); return s.backdropFilter || s.webkitBackdropFilter || 'none' }; return { blur: f(d), tiles: tiles.length, tileBlur: tiles.map(f).filter((x) => x !== 'none').length, audit: ${LG_AUDIT}.bad } })()`)
+  await send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 })
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 })
+  await delay(900)
+  const drawerClosed = await evalPage(`({ open: !!document.querySelector('[role=dialog].glass-modal'), focus: document.activeElement?.getAttribute('aria-controls') ? 'menu' : document.activeElement?.tagName })`)
+  check('LG drawer: optical sheet, clear tiles without nested blur, closes to its button', drawer && /blur/.test(drawer.blur) && drawer.tiles === 3 && drawer.tileBlur === 0 && drawer.audit.length === 0 && drawerClosed.open === false && drawerClosed.focus === 'menu', JSON.stringify({ drawer, drawerClosed }))
+
+  // Floating contact controls keep their meaning: WhatsApp stays brand
+  // green; back to top is glass. Bottom bar labels stay legible even if
+  // the page behind were pure white (worst case: tint over white).
+  await view(1024, 768, true)
+  await open(URL + '?lgfab=' + Date.now())
+  await delay(1200)
+  await evalPage('scrollTo(0, 1600)')
+  await delay(1200)
+  const fab = await evalPage(`(() => { const wa = document.querySelector('a[aria-label="Chat with us on WhatsApp"]'), top = document.querySelector('button[aria-label="Back to top"]'); if (!wa || !top) return null; return { wa: getComputedStyle(wa).backgroundColor, waRim: /rim-/.test(getComputedStyle(wa, '::before').borderImageSource), top: top.classList.contains('glass-control') && /rim-/.test(getComputedStyle(top, '::before').borderImageSource), size: Math.round(top.getBoundingClientRect().width) } })()`)
+  check('LG floating controls: WhatsApp green, back to top glass', fab?.wa === 'rgb(37, 211, 102)' && fab.waRim && fab.top && fab.size >= 44, JSON.stringify(fab))
+
+  // WhatsApp FAB glyph (its only visible label) keeps 3:1 or more against
+  // the green directly behind it: the deep-green backing layer is read from
+  // its computed radial gradient at the glyph's outer radius, composited over
+  // the brand green, and must sit above the brand-green ping.
+  const waGlyph = await evalPage(`(() => {
+    const wa = document.querySelector('a[aria-label="Chat with us on WhatsApp"]'); if (!wa) return null
+    const spans = [...wa.children].filter((e) => e.tagName === 'SPAN'), ping = spans.find((e) => /animate-ping/.test(e.className)), back = spans.find((e) => /radial-gradient/.test(getComputedStyle(e).backgroundImage))
+    if (!back) return { back: false }
+    const svg = wa.querySelector('svg'), a = wa.getBoundingClientRect(), g = svg.getBoundingClientRect()
+    const rel = Math.hypot(g.width, g.height) / 2 / (Math.hypot(a.width, a.height) / 2) // farthest glyph point, as gradient-ray fraction (farthest-corner)
+    const stops = [...getComputedStyle(back).backgroundImage.matchAll(/rgba?\\(([^)]+)\\)\\s*([\\d.]+)%/g)].map((m) => { const v = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return { c: v.slice(0, 3), a: v.length > 3 ? v[3] : 1, at: +m[2] / 100 } })
+    let i = 0; while (i < stops.length - 2 && stops[i + 1].at < rel) i++
+    const s0 = stops[i], s1 = stops[i + 1], t = Math.min(1, Math.max(0, (rel - s0.at) / (s1.at - s0.at)))
+    const al = s0.a + (s1.a - s0.a) * t, c = s0.c.map((x, k) => (x + (s1.c[k] - x) * t) * al + [37, 211, 102][k] * (1 - al))
+    const lum = ([r, gg, b]) => { const f = (x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4 }; return 0.2126 * f(r) + 0.7152 * f(gg) + 0.0722 * f(b) }
+    return { back: true, abovePing: !!ping && spans.indexOf(back) > spans.indexOf(ping), rel: +rel.toFixed(2), ratio: +((1.05) / (lum(c) + 0.05)).toFixed(2), glyph: getComputedStyle(svg).color }
+  })()`)
+  check('LG WhatsApp FAB glyph meets 3:1 against the green behind it', waGlyph?.back && waGlyph.abovePing && waGlyph.ratio >= 3 && waGlyph.glyph === 'rgb(255, 255, 255)', JSON.stringify(waGlyph))
+
+  // Tablet drawer: the sheet starts below the header's visible content
+  // (logo with subtitle, menu button), at rest and scrolled, and fits.
+  const drawerGeo = []
+  // the last case opens the menu during the header's entrance animation
+  for (const [w, h, y, early] of [[768, 1024, 0], [768, 1024, 1400], [390, 844, 0], [1024, 768, 0], [768, 1024, 0, true]]) {
+    await view(w, h, true)
+    await open(URL + '?lgdtop=' + w + Date.now())
+    await delay(early ? 150 : 1200)
+    if (y) { await evalPage(`scrollTo(0, ${y})`); await delay(900) }
+    await evalPage(`document.querySelector('button[aria-controls][aria-haspopup=dialog]').click()`)
+    await delay(1000)
+    drawerGeo.push(await evalPage(`(() => { const row = document.querySelector('header .container-luxury > div'), d = document.querySelector('[role=dialog]'); let hb = 0; for (const e of row.children) { const r = e.getBoundingClientRect(); if (r.width && r.height) hb = Math.max(hb, r.bottom) } const r = d.getBoundingClientRect(); return { w: innerWidth, y: Math.round(scrollY), header: Math.round(hb), top: Math.round(r.top), bottom: Math.round(r.bottom), vh: innerHeight } })()`))
+  }
+  check('LG drawer starts below the header content and fits the screen', drawerGeo.length === 5 && drawerGeo.every((g) => g.header <= g.top && g.bottom <= g.vh), JSON.stringify(drawerGeo))
+  await view(390, 844, true)
+  await open(URL + '?lgbar=' + Date.now())
+  await delay(1200)
+  await evalPage('scrollTo(0, 1400)')
+  await delay(1400)
+  const barInk = await evalPage(`(() => {
+    const ul = document.querySelector('nav[aria-label="Primary mobile actions"] ul'); if (!ul) return null
+    const cv = document.createElement('canvas'); cv.width = cv.height = 1; const cx = cv.getContext('2d', { willReadFrequently: true })
+    const rgba = (c) => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = '#000'; cx.fillStyle = c; cx.fillRect(0, 0, 1, 1); const d = cx.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255] }
+    const lum = ([r, g, b]) => { const f = (x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4 }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b) }
+    const cs = getComputedStyle(ul)
+    // lighter end of the tint over white, after the backdrop brightness (0.92)
+    const tint = rgba(cs.getPropertyValue('--lg-tint-a').trim()), white = [255 * 0.92, 255 * 0.92, 255 * 0.92]
+    const bg = [0, 1, 2].map((i) => tint[i] * tint[3] + white[i] * (1 - tint[3]))
+    const items = [...ul.querySelectorAll('a')].filter((a) => !/from-saffron/.test(a.className))
+    return items.map((a) => { const c = rgba(getComputedStyle(a).color); const ink = [0, 1, 2].map((i) => c[i] * c[3] + bg[i] * (1 - c[3])); const x = lum(ink), y = lum(bg); return { t: a.getAttribute('aria-label'), c: +((Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)).toFixed(2) } })
+  })()`)
+  check('LG bottom bar labels meet 4.5:1 even over white', Array.isArray(barInk) && barInk.length >= 3 && barInk.every((x) => x.c >= 4.5), JSON.stringify(barInk))
+
+  // Reduced transparency: solid surfaces, no blur, rim kept; reduced
+  // motion: the capsule moves without a glide and presses do not scale.
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }] })
+  await send('Page.navigate', { url: URL + '?lgrt=' + Date.now() })
+  await delay(2200)
+  const rt = await evalPage(`(() => { const s = [...document.querySelectorAll('.glass-card,.glass-control,.glass-chip')].filter((e) => e.getBoundingClientRect().width > 0); return s.map((e) => { const c = getComputedStyle(e); return { blur: c.backdropFilter || c.webkitBackdropFilter || 'none', a: c.getPropertyValue('--lg-tint-a').trim(), rim: /rim-/.test(getComputedStyle(e, '::before').borderImageSource) } }) })()`)
+  check('LG reduced transparency: solid surfaces without blur', Array.isArray(rt) && rt.length >= 3 && rt.every((x) => x.blur === 'none' && /^#[0-9a-f]{6}$|^rgb\(\d+ \d+ \d+\)$|^rgb\(\d+, \d+, \d+\)$/i.test(x.a) && x.rim), JSON.stringify(rt))
+  await view(390, 844, true)
+  await open(URL + '?lgrm=' + Date.now() + '#menu', true)
+  for (let i = 0; i < 30; i++) { if (await evalPage(`!!document.querySelector('#menu .glass-capsule[data-ready]')`)) break; await delay(200) }
+  await delay(500)
+  const rm = await evalPage(`(() => { const c = document.querySelector('#menu .glass-capsule'); const p = document.querySelector('.glass-press'); return { cap: getComputedStyle(c).transitionDuration, press: p ? getComputedStyle(p).transitionDuration : 'none' } })()`)
+  check('LG reduced motion: no capsule glide, no press animation', rm && parseFloat(rm.cap) <= 1e-5 && parseFloat(rm.press) <= 1e-5, JSON.stringify(rm))
+
+  // Unsupported backdrop-filter: the fallback rule exists and makes the
+  // surfaces near-opaque (it cannot be forced on in Chromium, so the
+  // stylesheet is inspected).
+  const fallback = await evalPage(`(() => { const hits = []; const walk = (rules) => { for (const r of rules) { if (r.cssRules) { if (r.conditionText && /not/.test(r.conditionText) && /backdrop-filter/.test(r.conditionText)) for (const x of r.cssRules) if (/data-glass="optical"/.test(x.selectorText || '')) hits.push(x.style.getPropertyValue('--lg-tint-a').trim()); walk(r.cssRules) } } }; for (const s of document.styleSheets) { try { walk(s.cssRules) } catch {} } return hits })()`)
+  check('LG unsupported backdrop-filter falls back to near-opaque glass', Array.isArray(fallback) && fallback.length >= 1 && fallback.every((a) => { const m = a.match(/\/\s*([\d.]+)\)/), h = a.match(/^#[0-9a-f]{6}([0-9a-f]{2})$/i); const al = m ? +m[1] : h ? parseInt(h[1], 16) / 255 : /^#[0-9a-f]{6}$/i.test(a) ? 1 : 0; return al >= 0.95 }), JSON.stringify(fallback))
+
+  // Gallery viewer: glass controls, no blur over the opaque scrim, 44px+.
+  await view(390, 844, true)
+  await open(URL + '?lggal=' + Date.now())
+  await mountAll(844)
+  await evalPage(`document.querySelector('.gallery-open')?.click()`)
+  await delay(1200)
+  const gal = await evalPage(`(() => { const b = [...document.querySelectorAll('.gallery-lb-btn')]; return b.map((e) => { const c = getComputedStyle(e), r = e.getBoundingClientRect(); return { blur: c.backdropFilter || c.webkitBackdropFilter || 'none', rim: /rim-/.test(getComputedStyle(e, '::before').borderImageSource), w: Math.round(r.width), match: Math.abs(Math.min(parseFloat(getComputedStyle(e, '::before').borderImageWidth), (e.offsetHeight + 2) / 2) - Math.min(parseFloat(c.borderTopLeftRadius), e.offsetHeight / 2)) <= 1.01 } }) })()`)
+  check('LG gallery controls: glass rim, no blur, 44px or more', Array.isArray(gal) && gal.length === 3 && gal.every((g) => g.blur === 'none' && g.rim && g.w >= 44 && g.match), JSON.stringify(gal))
+  await send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 })
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 })
+
+  // Menu book: controls carry the rim; nothing on the stage or its
+  // ancestors filters, blurs, masks or fades (the 3D context survives).
+  for (const [w, h, m] of [[390, 844, true], [1440, 900, false]]) {
+    await view(w, h, m)
+    await open(URL + '?lgbook=' + w + Date.now() + '#menu')
+    for (let i = 0; i < 30; i++) { if (await evalPage(`!!document.querySelector('[data-testid=open-menu-book]')`)) break; await delay(200) }
+    await evalPage(`document.querySelector('[data-testid=open-menu-book]').click()`)
+    for (let i = 0; i < 60; i++) { if (await evalPage('!!(window.__book && window.__book.state().pages)')) break; await delay(100) }
+    await delay(900)
+    const book = await evalPage(`(() => {
+      const stage = document.querySelector('.mb-stage'), bk = document.querySelector('.mb-book'); if (!stage || !bk) return null
+      const flat = []
+      for (let n = bk; n && n !== document.documentElement; n = n.parentElement) { const s = getComputedStyle(n); if (s.filter !== 'none' || (s.backdropFilter && s.backdropFilter !== 'none') || (s.maskImage && s.maskImage !== 'none') || +s.opacity < 1 || ((n === bk || n === stage) && s.isolation === 'isolate')) flat.push(n.className.toString().slice(0, 24)) }
+      const ctrls = [...document.querySelectorAll('.mb-overlay .mb-glass')].filter((e) => e.getBoundingClientRect().width > 0)
+      const ctrlInStage = ctrls.filter((e) => e.contains(bk) || bk.contains(e)).length
+      const rims = ctrls.filter((e) => /rim-/.test(getComputedStyle(e, '::before').borderImageSource)).length
+      const blur = ctrls.filter((e) => { const s = getComputedStyle(e); return (s.backdropFilter || s.webkitBackdropFilter || 'none') !== 'none' }).length
+      return { flat, preserve: getComputedStyle(bk).transformStyle, ctrls: ctrls.length, rims, blur, ctrlInStage }
+    })()`)
+    check(`LG menu book ${w}: 3D context intact, controls glass outside the stage`, book && book.flat.length === 0 && book.ctrls >= 4 && book.rims === book.ctrls && book.blur === 0 && book.ctrlInStage === 0, JSON.stringify(book))
+    await evalPage(`document.querySelector('.mb-close')?.click()`)
+    await delay(700)
+  }
+
+  // Rollback: html[data-glass="classic"] restores the previous material
+  // (the JSX classes follow the same switch at build time).
+  await view(390, 844, true)
+  await open(URL + '?lgroll=' + Date.now())
+  await delay(1500)
+  const roll = await evalPage(`(() => {
+    const card = [...document.querySelectorAll('.glass-card')].find((e) => e.getBoundingClientRect().width > 0)
+    const read = () => { const c = getComputedStyle(card); return { blur: c.backdropFilter || c.webkitBackdropFilter, rim: getComputedStyle(card, '::before').content, iso: c.isolation } }
+    const optical = read()
+    document.documentElement.dataset.glass = 'classic'
+    const classic = read()
+    document.documentElement.dataset.glass = 'optical'
+    return { optical, classic }
+  })()`)
+  check('LG rollback switch restores the classic material', roll && /blur\(7px\)/.test(roll.optical.blur) && roll.optical.rim === '""' && /blur\(22px\)/.test(roll.classic.blur) && roll.classic.rim === 'none' && roll.classic.iso === 'auto', JSON.stringify(roll))
+
   // REGRESSION_OUT chooses where the result goes. The default folder
   // holds the preserved Phase 6A failure record, so a run elsewhere
   // should set this instead of overwriting it.

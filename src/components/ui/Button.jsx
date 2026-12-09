@@ -2,6 +2,7 @@ import { forwardRef } from 'react'
 import { Slot } from '@radix-ui/react-slot'
 import { cva } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
+import { OPTICAL_GLASS } from '@/config/glass'
 
 const buttonVariants = cva(
   'group relative inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold tracking-tight transition-all duration-500 [transition-timing-function:var(--ease-out-luxury)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron/60 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent disabled:pointer-events-none disabled:opacity-50 will-change-transform',
@@ -38,7 +39,12 @@ export const Button = forwardRef(function Button(
   return (
     <Comp
       ref={ref}
-      className={cn(buttonVariants({ variant, size }), className)}
+      className={cn(
+        buttonVariants({ variant, size }),
+        // Optical glass: a curved champagne rim on the solid capsules.
+        OPTICAL_GLASS && (variant === 'gold' || variant == null || variant === 'primary') && 'glass-rim',
+        className
+      )}
       {...props}
     >
       {children}

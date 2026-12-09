@@ -1,3 +1,4 @@
+import { OPTICAL_GLASS } from '@/config/glass'
 import { useEffect, useId, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
@@ -11,6 +12,12 @@ import {
 import { Logo } from './Logo'
 import { Button } from '@/components/ui/Button'
 import { site } from '@/data/site'
+
+// Drawer quick actions: clear glass tiles inside the sheet (optical), or the
+// previous frosted panels (classic).
+const DRAWER_TILE = OPTICAL_GLASS
+  ? 'glass-btn glass-press flex flex-col items-center justify-center gap-1 rounded-2xl border py-4 text-cream [--lg-r:28px]'
+  : 'glass-panel glass-press flex flex-col items-center justify-center gap-1 rounded-2xl py-4 text-cream'
 
 // Move focus to a section after an in-page link. The lower sections mount
 // on the hash change, so the target may appear a moment after the click.
@@ -36,6 +43,7 @@ export function Navbar() {
   const [scrolled, setScrolled] = useState(false)
   const [open, setOpen] = useState(false)
   const triggerRef = useRef(null)
+  const headerRef = useRef(null)
   const drawerId = useId()
 
   useEffect(() => {
@@ -83,6 +91,7 @@ export function Navbar() {
   return (
     <>
       <header
+        ref={headerRef}
         className="enter-drop fixed inset-x-0 top-0 z-[70] transition-[padding-top] duration-500"
         style={{
           // Respect the iOS status-bar / notch inset so the nav pill isn't
@@ -170,6 +179,7 @@ export function Navbar() {
           <MobileDrawer
             id={drawerId}
             links={links}
+            headerRef={headerRef}
             onClose={() => closeDrawer(false)}
             onDismiss={() => closeDrawer(true)}
           />
@@ -193,7 +203,7 @@ export function Navbar() {
  * The sheet respects env(safe-area-inset-bottom) so the sticky footer
  * doesn't sit under the iOS home indicator.
  * ------------------------------------------------------------------ */
-function MobileDrawer({ id, links, onClose, onDismiss }) {
+function MobileDrawer({ id, links, headerRef, onClose, onDismiss }) {
   const waLink = `https://wa.me/${site.branch.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(
     'Hello Ismail Biryani, I would like to make a reservation.'
   )}`
@@ -205,6 +215,7 @@ function MobileDrawer({ id, links, onClose, onDismiss }) {
 
   const dialogRef = useRef(null)
   const titleId = `${id}-title`
+  const top = useDrawerTop(headerRef)
 
   /**
    * Focus management + focus trap.
@@ -290,10 +301,17 @@ function MobileDrawer({ id, links, onClose, onDismiss }) {
         exit={{ y: -20, opacity: 0 }}
         transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
         className="glass-modal absolute inset-x-3 top-[calc(env(safe-area-inset-top,0px)+5rem)] flex flex-col overflow-hidden rounded-[2rem] text-cream"
-        style={{
-          maxHeight:
-            'calc(100svh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 6rem)',
-        }}
+        style={
+          top == null
+            ? {
+                maxHeight:
+                  'calc(100svh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 6rem)',
+              }
+            : {
+                top: `max(calc(env(safe-area-inset-top,0px) + 5rem), ${top}px)`,
+                maxHeight: `calc(100svh - max(calc(env(safe-area-inset-top,0px) + 5rem), ${top}px) - env(safe-area-inset-bottom,0px) - 1rem)`,
+              }
+        }
       >
         <h2 id={titleId} className="sr-only">
           Site navigation
@@ -328,7 +346,7 @@ function MobileDrawer({ id, links, onClose, onDismiss }) {
               <a
                 href={telLink}
                 onClick={onDismiss}
-                className="glass-panel glass-press flex flex-col items-center justify-center gap-1 rounded-2xl py-4 text-cream"
+                className={DRAWER_TILE}
                 aria-label={`Call ${site.branch.phoneDisplay}`}
               >
                 <Phone size={18} className="text-saffron" />
@@ -341,7 +359,7 @@ function MobileDrawer({ id, links, onClose, onDismiss }) {
                 target="_blank"
                 rel="noreferrer"
                 onClick={onDismiss}
-                className="glass-panel glass-press flex flex-col items-center justify-center gap-1 rounded-2xl py-4 text-cream"
+                className={DRAWER_TILE}
                 aria-label="WhatsApp Ismail Biryani"
               >
                 <MessageCircle size={18} className="text-[#25D366]" />
@@ -354,7 +372,7 @@ function MobileDrawer({ id, links, onClose, onDismiss }) {
                 target="_blank"
                 rel="noreferrer"
                 onClick={onDismiss}
-                className="glass-panel glass-press flex flex-col items-center justify-center gap-1 rounded-2xl py-4 text-cream"
+                className={DRAWER_TILE}
                 aria-label="Open in Google Maps"
               >
                 <MapPin size={18} className="text-saffron" />
@@ -376,4 +394,44 @@ function MobileDrawer({ id, links, onClose, onDismiss }) {
       </motion.aside>
     </motion.div>
   )
+}
+
+/* The sheet starts below what the header actually shows (the logo with
+ * its subtitle and the menu button), never under it: the header sits above
+ * the sheet, and from 640px its taller logo reached past the former fixed
+ * 5rem top (LG3 review, 768px). Measured, not hardcoded, so the scrolled
+ * and resting header, rotation and enlarged text all fit. The 5rem top
+ * stays as the minimum and as the fallback before the first measurement. */
+function useDrawerTop(headerRef) {
+  const [top, setTop] = useState(null)
+  useEffect(() => {
+    const header = headerRef?.current
+    if (!header) return
+    const measure = () => {
+      const row = header.querySelector('.container-luxury > div')
+      if (!row) return
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+      // Relative to the header box, so the header's entrance transform
+      // (enter-drop) cannot shorten the result; the header is fixed at top 0.
+      const origin = header.getBoundingClientRect().top
+      let bottom = 0
+      for (const el of row.children) {
+        const r = el.getBoundingClientRect()
+        if (r.width > 0 && r.height > 0) bottom = Math.max(bottom, r.bottom - origin)
+      }
+      if (!bottom) return
+      const next = Math.round(bottom + 0.5 * rem)
+      setTop((prev) => (prev === next ? prev : next))
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(measure)
+    ro.observe(header)
+    window.addEventListener('resize', measure)
+    return () => {
+      ro.disconnect()
+      window.removeEventListener('resize', measure)
+    }
+  }, [headerRef])
+  return top
 }
