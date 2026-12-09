@@ -64,9 +64,41 @@ export function StoryScroll() {
     chapterRef.current = index
   }, [])
 
+  // Where the reader is, taken while the outgoing layout is still mounted.
+  // The cinema and the vertical stack have very different heights (8190px
+  // against 4396px at 1440 wide), so after the swap the same scroll offset
+  // can sit below the new story, in The Ceremony, and the incoming story
+  // has already reported chapter 1. Both must be read before React swaps
+  // the trees. React commits the swap inside the media query `change`
+  // listener, so this reads on `resize`, which the browser dispatches
+  // before it evaluates media queries (window resize, zoom, rotation).
+  // A reader already past the story keeps their distance past its end, so
+  // the longer layout cannot pull them back into it.
+  const placeRef = useRef(null)
+  useEffect(() => {
+    const take = () => {
+      const story = document.getElementById('story')
+      const rect = story?.getBoundingClientRect()
+      placeRef.current = {
+        index: chapterRef.current,
+        onScreen: !!rect && rect.top < window.innerHeight && rect.bottom > 0,
+        after: rect && rect.bottom <= 0 ? -rect.bottom : null,
+      }
+    }
+    window.addEventListener('resize', take, { capture: true, passive: true })
+    return () => window.removeEventListener('resize', take, { capture: true })
+  }, [])
+
   useEffect(() => {
     if (skipRestore.current) {
       skipRestore.current = false
+      return
+    }
+    const place = placeRef.current
+    placeRef.current = null
+    if (place) {
+      if (place.onScreen) setRestoreTo({ index: place.index, at: performance.now() })
+      else if (place.after != null) setRestoreTo({ after: place.after, at: performance.now() })
       return
     }
     const story = document.getElementById('story')

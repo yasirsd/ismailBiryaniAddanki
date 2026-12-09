@@ -111,11 +111,19 @@ export function MobileStory({ chapters, renderReel, restoreTo = null, onActive }
   // the raw scroll offset would not survive the remount.
   useEffect(() => {
     if (restoreTo == null) return
+    const root = document.documentElement
+    if (restoreTo.after != null) {
+      // The reader was past the story: keep them the same distance past it.
+      const wrapper = wrapperRef.current
+      if (!wrapper) return
+      const top = window.scrollY + wrapper.getBoundingClientRect().bottom + restoreTo.after
+      window.scrollTo({ top, left: 0, behavior: 'instant' })
+      return
+    }
     const node = wrapperRef.current?.querySelector(
       `[data-mobile-reel][data-index="${restoreTo.index}"]`
     )
     if (!node) return
-    const root = document.documentElement
     const previous = root.style.scrollBehavior
     root.style.scrollBehavior = 'auto'
     node.scrollIntoView({ block: 'start' })

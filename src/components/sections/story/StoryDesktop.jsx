@@ -144,6 +144,27 @@ export function StoryDesktop({ restoreTo = null, onActive, renderReel }) {
       const release = () => {
         root.style.scrollBehavior = previous
       }
+      if (restoreTo.after != null) {
+        // The reader was past the story: keep them the same distance past
+        // it, once the pin spacer has given the section its full height.
+        if (!reducedMotion && !scrollTriggerRef.current) {
+          frame = requestAnimationFrame(jump)
+          return
+        }
+        const section = sectionRef.current
+        if (!section) return
+        const top = window.scrollY + section.getBoundingClientRect().bottom + restoreTo.after
+        root.style.scrollBehavior = 'auto'
+        const lenis = getLenis()
+        if (lenis && typeof lenis.scrollTo === 'function') {
+          lenis.resize?.()
+          lenis.scrollTo(top, { duration: 0, lock: false, force: true })
+        } else {
+          window.scrollTo({ top, behavior: 'auto' })
+        }
+        release()
+        return
+      }
       if (reducedMotion) {
         const node = sectionRef.current?.querySelector(
           `[data-restore-chapter="${restoreTo.index}"]`

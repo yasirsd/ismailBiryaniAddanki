@@ -1339,6 +1339,151 @@ async function main() {
   })()`)
   check('LG rollback switch restores the classic material', roll && /blur\(7px\)/.test(roll.optical.blur) && roll.optical.rim === '""' && /blur\(22px\)/.test(roll.classic.blur) && roll.classic.rim === 'none' && roll.classic.iso === 'auto', JSON.stringify(roll))
 
+  // ---- Story continuity (P0, December 2026) ----
+  // A reader in chapters 4-6 of the cinema was thrown to The Ceremony when
+  // the viewport crossed the cinema breakpoint (window resize, zoom,
+  // DevTools, rotation): the restore read the new, shorter layout and gave
+  // up, and the incoming story had already reported chapter 1. These checks
+  // drive real wheel and touch input and record every frame in the page,
+  // so they catch a jump the input did not cause, not just a bad end state.
+  const REC = `(() => {
+    const L = (window.__sc = { f: [] })
+    const tick = () => {
+      const s = document.getElementById('story'), c = document.getElementById('craft')
+      const chip = document.querySelector('#story [aria-current]')?.textContent.trim().slice(0, 2)
+      const mob = document.querySelector('[data-mobile-reel][data-current]')?.getAttribute('data-index')
+      const sr = s?.getBoundingClientRect()
+      L.f.push({ y: Math.round(scrollY), ch: chip ? Number(chip) : mob != null ? Number(mob) + 1 : 0,
+        sTop: sr ? Math.round(sr.top) : null, sBot: sr ? Math.round(sr.bottom) : null,
+        cTop: c ? Math.round(c.getBoundingClientRect().top) : null })
+      L.raf = requestAnimationFrame(tick)
+    }
+    L.raf = requestAnimationFrame(tick)
+  })()`
+  const wheelBy = async (dy, x = 600, y = 450) => {
+    await send('Input.dispatchMouseEvent', { type: 'mouseWheel', x, y, deltaX: 0, deltaY: dy })
+    await delay(45)
+  }
+  const swipeBy = async (dy, w, h) => {
+    const x = Math.round(w / 2), y0 = Math.round(h * 0.75)
+    await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: y0 }] })
+    for (let i = 1; i <= 10; i++) { await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y0 - (dy * i) / 10 }] }); await delay(16) }
+    await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await delay(260)
+  }
+  const frames = async () => (await evalPage('window.__sc ? window.__sc.f : []')) || []
+  // Chapters seen, collapsed: [1,2,3,4,5,6] for a clean pass.
+  const order = (f) => f.map((x) => x.ch).filter((c, i, a) => c > 0 && c !== a[i - 1])
+  const maxStep = (f) => f.reduce((m, x, i) => (i ? Math.max(m, Math.abs(x.y - f[i - 1].y)) : m), 0)
+  // The ceremony "on screen" while the story still fills the viewport.
+  const ceremonyEarly = (f) => f.filter((x) => x.cTop != null && x.cTop < 450 && x.sBot != null && x.sBot > 450).length
+  const storyAt = async () => evalPage(`(() => { const s = document.getElementById('story').getBoundingClientRect(); const chip = document.querySelector('#story [aria-current]')?.textContent.trim().slice(0, 2); const mob = document.querySelector('[data-mobile-reel][data-current]')?.getAttribute('data-index'); return { inStory: s.top < innerHeight / 2 && s.bottom > innerHeight / 2, ch: chip ? Number(chip) : mob != null ? Number(mob) + 1 : 0, mid: document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('section')?.id || '' } })()`)
+  const wheelToChapter = async (n) => {
+    for (let i = 0; i < 160; i++) {
+      const at = await storyAt()
+      if (at.inStory && at.ch >= n) break
+      await wheelBy(120)
+    }
+    await delay(700)
+  }
+
+  // Desktop cinema: continuous wheel down through all six chapters into
+  // The Ceremony, then back up to chapter 1.
+  await view(1440, 900, false)
+  await open(URL + '?story=' + Date.now())
+  await delay(1800)
+  await evalPage(REC)
+  for (let i = 0; i < 150; i++) {
+    await wheelBy(120)
+    if (i % 10 === 9 && (await evalPage(`(document.getElementById('craft')?.getBoundingClientRect().top ?? 1e9) <= 0`))) break
+  }
+  await delay(900)
+  let f = await frames()
+  const down = order(f)
+  check('story wheel: chapters 1-6 in order on the way down', down.join() === '1,2,3,4,5,6', down.join())
+  check('story wheel: no unsolicited jump on the way down', maxStep(f) < 900, 'max frame step ' + maxStep(f))
+  check('story wheel: The Ceremony only after chapter 6', ceremonyEarly(f) === 0 && f.some((x) => x.cTop != null && x.cTop <= 0), 'early ' + ceremonyEarly(f))
+  await evalPage('window.__sc.f = []')
+  for (let i = 0; i < 160; i++) {
+    await wheelBy(-120)
+    if (i % 10 === 9 && (await evalPage(`document.getElementById('story').getBoundingClientRect().top >= 0`))) break
+  }
+  await delay(900)
+  f = await frames()
+  const up = order(f)
+  check('story wheel: reverse runs 6 back to 1 without skipping', up.join() === '6,5,4,3,2,1', up.join())
+  check('story wheel: no unsolicited jump on the way up', maxStep(f) < 900, 'max frame step ' + maxStep(f))
+
+  // Crossing the cinema breakpoint mid-story keeps the reader on the same
+  // chapter, both ways. Height (short window, zoom, DevTools) and width.
+  const crossing = []
+  for (const [label, w2, h2] of [['short window', 1440, 640], ['narrow window', 1000, 900]]) {
+    for (const ch of [3, 5, 6]) {
+      await view(1440, 900, false)
+      await open(URL + '?cross=' + label.length + ch + Date.now())
+      await delay(1800)
+      await wheelToChapter(ch)
+      const before = await storyAt()
+      await view(w2, h2, false)
+      await delay(1500)
+      const small = await storyAt()
+      await view(1440, 900, false)
+      await delay(1800)
+      const back = await storyAt()
+      crossing.push({ label, ch, before: before.ch, small, back })
+    }
+  }
+  check('story breakpoint crossing keeps the reader on their chapter (never The Ceremony)',
+    crossing.length === 6 && crossing.every((c) => c.small.inStory && c.small.ch === c.before && c.back.inStory && c.back.ch === c.before),
+    JSON.stringify(crossing))
+
+  // After the menu book opens and closes, the wheel still runs the story
+  // continuously, in both directions.
+  await view(1440, 900, false)
+  await open(URL + '?storybook=' + Date.now() + '#menu')
+  for (let i = 0; i < 30; i++) { if (await evalPage(`!!document.querySelector('[data-testid=open-menu-book]')`)) break; await delay(200) }
+  await delay(1200)
+  await evalPage(`document.querySelector('[data-testid=open-menu-book]').click()`)
+  for (let i = 0; i < 60; i++) { if (await evalPage('!!(window.__book && window.__book.state().pages)')) break; await delay(100) }
+  await delay(700)
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 })
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 })
+  await delay(900)
+  const bookClosed = await evalPage(`!document.documentElement.hasAttribute('data-menu-book') || document.documentElement.getAttribute('data-menu-book') !== 'open'`)
+  await evalPage(REC)
+  for (let i = 0; i < 260; i++) {
+    await wheelBy(-240)
+    if (i % 10 === 9 && (await evalPage(`document.getElementById('story').getBoundingClientRect().top >= 0`))) break
+  }
+  await delay(900)
+  f = await frames()
+  const afterBook = order(f)
+  check('story wheel after the menu book: back up through 6..1 without a jump', bookClosed && afterBook.join() === '6,5,4,3,2,1' && maxStep(f) < 900, `closed ${bookClosed} order ${afterBook.join()} step ${maxStep(f)}`)
+
+  // Phone: touch swipes through the vertical story, down and back.
+  await view(390, 844, true)
+  await open(URL + '?storytouch=' + Date.now())
+  await delay(1800)
+  await evalPage(REC)
+  for (let i = 0; i < 40; i++) {
+    await swipeBy(420, 390, 844)
+    if (await evalPage(`(document.getElementById('craft')?.getBoundingClientRect().top ?? 1e9) <= 0`)) break
+  }
+  await delay(700)
+  f = await frames()
+  const touchDown = order(f)
+  check('story touch: chapters 1-6 in order, The Ceremony only after 6', touchDown.join() === '1,2,3,4,5,6' && ceremonyEarly(f) === 0, touchDown.join() + ' early ' + ceremonyEarly(f))
+  check('story touch: no unsolicited jump', maxStep(f) < 844 * 1.2, 'max frame step ' + maxStep(f))
+  await evalPage('window.__sc.f = []')
+  for (let i = 0; i < 40; i++) {
+    await swipeBy(-420, 390, 844)
+    if (await evalPage(`document.getElementById('story').getBoundingClientRect().top >= 0`)) break
+  }
+  await delay(700)
+  f = await frames()
+  const touchUp = order(f)
+  check('story touch: reverse runs 6 back to 1', touchUp.join() === '6,5,4,3,2,1' && maxStep(f) < 844 * 1.2, touchUp.join() + ' step ' + maxStep(f))
+
   // REGRESSION_OUT chooses where the result goes. The default folder
   // holds the preserved Phase 6A failure record, so a run elsewhere
   // should set this instead of overwriting it.
