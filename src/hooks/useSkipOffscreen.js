@@ -19,7 +19,10 @@ import { useEffect } from 'react'
  *    the browser also updates whenever the block renders), so the page
  *    height and every anchor position stay exact.
  *  - When the width changes (rotation, fold, resize) every block renders
- *    again and is re-measured before it can be skipped.
+ *    again and stays rendered until resizing has settled, then is
+ *    re-measured before it can be skipped.
+ *  - A jump (find in page, anchors, the chapter dock) renders the blocks
+ *    near the new position in the scroll event, before the frame paints.
  *  - Without JavaScript, without support, or on the desktop cinema nothing
  *    changes. The cinema pins measure the page; they are not given skipped
  *    blocks.
@@ -39,8 +42,10 @@ export function useSkipOffscreen(ref, selector, enabled = true) {
     // margin for content-visibility is only half a screen).
     const near = new Set()
     const measured = new Set()
+    // True while the layout is settling after a width change (see onResize).
+    let settling = false
     const apply = (node) => {
-      const skip = measured.has(node) && !near.has(node)
+      const skip = !settling && measured.has(node) && !near.has(node)
       const want = skip ? 'auto' : ''
       if (node.style.contentVisibility !== want) node.style.contentVisibility = want
     }
@@ -112,27 +117,62 @@ export function useSkipOffscreen(ref, selector, enabled = true) {
     const mo = new MutationObserver(scan)
     mo.observe(root, { childList: true })
 
-    // A new width reflows every block. Render them all, then re-measure
-    // (a fresh observe always reports the current size). Height-only
-    // changes under ~120px are the mobile toolbar and change nothing.
+    // A new width reflows every block, and components that follow the
+    // breakpoint re-render a moment later. Keep every block rendered until
+    // resizing has been quiet for a while, then re-measure (a fresh observe
+    // always reports the current size), so no block is skipped with a
+    // size from before the layout settled. Height-only changes under
+    // ~120px are the mobile toolbar and change nothing.
     let w = window.innerWidth
     let h = window.innerHeight
+    let settleTimer = 0
     const onResize = () => {
       const dw = window.innerWidth !== w
       const dh = Math.abs(window.innerHeight - h) > 120
       if (!dw && !dh) return
       w = window.innerWidth
       h = window.innerHeight
-      for (const node of tracked) {
-        release(node)
-        ro.unobserve(node)
-        ro.observe(node)
-      }
+      settling = true
+      for (const node of tracked) release(node)
+      clearTimeout(settleTimer)
+      settleTimer = setTimeout(() => {
+        settling = false
+        for (const node of tracked) {
+          ro.unobserve(node)
+          ro.observe(node)
+        }
+      }, 800)
     }
     window.addEventListener('resize', onResize)
 
+    // A jump (find in page, an anchor, the chapter dock) lands before the
+    // observer reports, so blocks near the new position are rendered here,
+    // in the scroll event, before the frame is painted. Normal scrolling
+    // moves less than half a screen per event and is left to the observer.
+    let lastY = window.scrollY
+    const onScroll = () => {
+      const y = window.scrollY
+      const jump = Math.abs(y - lastY) > window.innerHeight * 0.5
+      lastY = y
+      if (!jump) return
+      const vh = window.innerHeight
+      const wake = []
+      for (const node of tracked) {
+        if (node.style.contentVisibility !== 'auto') continue
+        const r = node.getBoundingClientRect()
+        if (r.bottom > -2 * vh && r.top < 3 * vh) wake.push(node)
+      }
+      for (const node of wake) {
+        near.add(node)
+        apply(node)
+      }
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+
     return () => {
       window.removeEventListener('resize', onResize)
+      window.removeEventListener('scroll', onScroll)
+      clearTimeout(settleTimer)
       cancelAnimationFrame(frame)
       mo.disconnect()
       io.disconnect()
