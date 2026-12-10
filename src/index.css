@@ -137,6 +137,21 @@
   animation-play-state: paused !important;
 }
 
+/* The hero's blurred backdrop moves and scales with the scroll. Without
+   its own compositor layer the 40px blur was re-rasterised every frame on
+   the desktop (2B-0C C3). Desktop cinema only: on phones the layer cost
+   about 33MB of estimated GPU memory at DPR 3 and measured no gain. The
+   layer is kept only while the hero is near the screen. Same query as
+   STORY_CINEMA_QUERY. */
+@media (min-width: 1100px) and (min-height: 700px) and (hover: hover) and (pointer: fine) {
+  .hero-ambient {
+    will-change: transform;
+  }
+  [data-effects-paused] > .hero-ambient {
+    will-change: auto;
+  }
+}
+
 /* Grain is a blend-mode overlay. Off-screen chapters do not need to
    composite it. It returns as soon as the chapter nears the viewport. */
 [data-effects-paused] [data-grain] {

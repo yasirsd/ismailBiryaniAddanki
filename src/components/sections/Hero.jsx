@@ -49,7 +49,7 @@ export function Hero() {
           layer, where a little movement cannot clip the sharp photo. */}
       <motion.div
         style={{ y: yFar, scale: scaleHero }}
-        className="absolute -inset-[12%]"
+        className="hero-ambient absolute -inset-[12%]"
         aria-hidden
       >
         <img
