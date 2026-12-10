@@ -70,7 +70,7 @@ export function ChapterDock({
               >
                 <span
                   className={cn(
-                    'relative grid h-2 shrink-0 place-items-center rounded-full transition-all duration-500',
+                    'relative grid h-2 shrink-0 place-items-center rounded-full transition-[width,background-color,opacity] duration-500',
                     active
                       ? 'w-6 bg-saffron'
                       : 'w-2 bg-cream/25 group-hover:bg-cream/60'
@@ -78,7 +78,7 @@ export function ChapterDock({
                 />
                 <span
                   className={cn(
-                    'rail-label ml-3 block overflow-hidden truncate text-[10px] font-semibold uppercase tracking-[0.22em] transition-all duration-500',
+                    'rail-label ml-3 block overflow-hidden truncate text-[10px] font-semibold uppercase tracking-[0.22em] transition-[max-width,opacity,margin-left] duration-500',
                     active
                       ? 'max-w-[136px] opacity-100'
                       : 'max-w-0 opacity-0 group-hover:max-w-[136px] group-hover:opacity-80'
