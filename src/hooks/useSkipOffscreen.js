@@ -54,6 +54,21 @@ export function useSkipOffscreen(ref, selector, enabled = true) {
       },
       { rootMargin: '200% 0px 200% 0px' }
     )
+    // Styles are written in the next frame, not inside the observer
+    // callback: changing an observed box there re-triggers the observer
+    // and the browser reports a ResizeObserver loop error.
+    const pending = new Map()
+    let frame = 0
+    const flush = () => {
+      frame = 0
+      for (const [node, h] of pending) {
+        if (!node.isConnected || !tracked.has(node)) continue
+        node.style.containIntrinsicBlockSize = `auto ${h}px`
+        measured.add(node)
+        apply(node)
+      }
+      pending.clear()
+    }
     const ro = new ResizeObserver((entries) => {
       for (const entry of entries) {
         const node = entry.target
@@ -64,13 +79,13 @@ export function useSkipOffscreen(ref, selector, enabled = true) {
         const box = entry.contentBoxSize?.[0]
         const h = box ? box.blockSize : entry.contentRect.height
         if (!(h > 0)) continue
-        node.style.containIntrinsicBlockSize = `auto ${Math.round(h)}px`
-        measured.add(node)
-        apply(node)
+        pending.set(node, Math.round(h))
       }
+      if (pending.size && !frame) frame = requestAnimationFrame(flush)
     })
     const release = (node) => {
       measured.delete(node)
+      pending.delete(node)
       node.style.contentVisibility = ''
       node.style.containIntrinsicBlockSize = ''
     }
@@ -86,6 +101,8 @@ export function useSkipOffscreen(ref, selector, enabled = true) {
       }
       for (const node of root.querySelectorAll(selector)) {
         if (tracked.has(node) || !(node instanceof HTMLElement)) continue
+        // A load-failure notice is an alert: it always stays rendered.
+        if (node.getAttribute('role') === 'alert') continue
         tracked.add(node)
         io.observe(node)
         ro.observe(node)
@@ -116,6 +133,7 @@ export function useSkipOffscreen(ref, selector, enabled = true) {
 
     return () => {
       window.removeEventListener('resize', onResize)
+      cancelAnimationFrame(frame)
       mo.disconnect()
       io.disconnect()
       ro.disconnect()

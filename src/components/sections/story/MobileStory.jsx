@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { scrollToY } from '@/lib/utils'
 import { useRevealOnce } from '@/hooks/useRevealOnce'
-import { useSkipOffscreen } from '@/hooks/useSkipOffscreen'
 import { ChapterDock } from './ChapterDock'
 
 /**
@@ -30,8 +29,6 @@ export function MobileStory({ chapters, renderReel, restoreTo = null, onActive }
 
   // One-way entrances for chapter content. See useRevealOnce.
   useRevealOnce(wrapperRef)
-  // Chapters far from the screen are not painted (see useSkipOffscreen).
-  useSkipOffscreen(wrapperRef, '[data-mobile-reel]')
 
   // Score every reel, not just the entries in this callback. The
   // observer only delivers elements whose ratio changed, so picking
