@@ -8,29 +8,15 @@ import { remoteImage } from '@/lib/remoteImage'
 import { useLenis } from '@/providers/lenisContext'
 import { cn } from '@/lib/utils'
 
-// Acceptance: subtle provenance in the caption itself (see data/gallery.js).
-const PROVENANCE = { ai: 'recreated', illustration: 'representative' }
-const fullCaption = (img) => (PROVENANCE[img.kind] ? `${img.caption}, ${PROVENANCE[img.kind]}` : img.caption)
-// On phone tiles the note takes its own line (a wrapped " ·" dangled at a
-// line end); from md up, and in the lightbox, it follows the caption inline.
-function Provenance({ kind, inline = false }) {
-  const note = PROVENANCE[kind]
-  if (!note) return null
-  return (
-    <span className={cn('font-normal text-cream/70', inline ? 'inline' : 'block text-[0.72rem] md:inline md:text-[0.95rem]')}>
-      <span className={inline ? undefined : 'hidden md:inline'}> · </span>
-      {note}
-    </span>
-  )
-}
+// Captions stay clean. Dish photographs need no tag (one site-wide note in
+// the footer, credits on /photo-credits/); digital illustrations keep one
+// word in the caption itself so no scene passes as a photograph.
+const fullCaption = (img) => (img.kind === 'ai' ? `${img.caption}, illustrated` : img.caption)
 
 /**
  * The gallery (R7). A fixed, curated mosaic: every cell is filled at every
  * breakpoint (see .gallery-grid in index.css). Each frame carries a plain
- * caption of its subject. No source badges (final refinement), but no
- * frame passes as something it is not either: a quiet suffix from `kind`
- * follows the caption ("recreated" for AI-generated scenes, "representative"
- * for dish photographs not taken here), and alt text says the same. Frames
+ * caption of its subject (`fullCaption`), and alt text says what it is. Frames
  * open in an accessible
  * lightbox (Esc, arrow keys, focus kept inside, focus returned on close).
  * Provenance stays in data/gallery.js (`kind`).
@@ -113,8 +99,7 @@ function GalleryItem({ img, index, onOpen, buttonRef }) {
         <div aria-hidden className="pointer-events-none absolute inset-0 bg-linear-to-t from-black/85 via-black/15 to-transparent" />
         <figcaption className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col gap-1.5 px-3.5 pb-3.5 md:px-5 md:pb-5">
           <span className="text-[0.8rem] font-semibold leading-snug tracking-tight text-cream md:text-[0.95rem]">
-            {img.caption}
-            <Provenance kind={img.kind} />
+            {fullCaption(img)}
           </span>
         </figcaption>
         <button
@@ -194,7 +179,7 @@ function Lightbox({ index, onIndex, onClose }) {
           className="gallery-lightbox-img"
         />
         <figcaption className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-sm text-cream/80">
-          <span className="font-semibold text-cream">{img.caption}<Provenance kind={img.kind} inline /></span>
+          <span className="font-semibold text-cream">{fullCaption(img)}</span>
           <span className="tabular-nums text-cream/45">{index + 1} / {count}</span>
         </figcaption>
       </figure>

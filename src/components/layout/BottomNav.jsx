@@ -111,7 +111,7 @@ export function BottomNav() {
       id: 'menu',
       match: 'menu',
       label: 'Menu',
-      href: '#menu',
+      href: '/menu/',
       Icon: UtensilsCrossed,
     },
     {

@@ -3,16 +3,16 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { staticPages } from './scripts/pages/plugin.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const alias = { '@': path.resolve(__dirname, './src') }
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
-  resolve: {
-    alias: {
-      '@': path.resolve(__dirname, './src'),
-    },
-  },
+  // The home page is the React app; /menu/, /visit/, /photo-credits/ and
+  // the 404 page are static HTML rendered at build time (scripts/pages).
+  plugins: [react(), tailwindcss(), staticPages({ root: __dirname, alias })],
+  resolve: { alias },
   optimizeDeps: {
     include: [
       'react-intersection-observer',
@@ -34,6 +34,13 @@ export default defineConfig({
       },
     },
     rollupOptions: {
+      input: {
+        main: path.resolve(__dirname, 'index.html'),
+        menu: path.resolve(__dirname, 'menu/index.html'),
+        visit: path.resolve(__dirname, 'visit/index.html'),
+        credits: path.resolve(__dirname, 'photo-credits/index.html'),
+        notFound: path.resolve(__dirname, '404.html'),
+      },
       output: {
         manualChunks(id) {
           const norm = id.replaceAll('\\', '/')

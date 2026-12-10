@@ -65,7 +65,6 @@ export function Block({ b, ctx }) {
     return (
       <p className="bk-b bk-toc-note" data-key={b.key}>
         A photographic selection from our table menu; the full menu is available at the restaurant.
-        Photographs are representative of each dish, not of our own plates. Credits are under Photo credits at the foot of the website.
       </p>
     )
   }

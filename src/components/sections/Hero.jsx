@@ -163,7 +163,9 @@ export function Hero() {
             }}
           >
             <KineticWord text="Addanki's" delay={0.15} />{' '}
-            <KineticWord text="favourite" delay={0.27} />
+            <KineticWord text="favourite" delay={0.27} />{' '}
+            {/* The space keeps "favourite biryani" two words in the text
+                (search engines and screen readers join adjacent spans). */}
             <span className="mt-1 block overflow-hidden pb-[0.08em]">
               <span
                 className="enter-word gradient-text-fire"

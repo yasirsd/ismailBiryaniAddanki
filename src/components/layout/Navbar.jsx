@@ -33,7 +33,7 @@ function focusSectionById(id, tries = 30) {
 
 const links = [
   { label: 'Story', href: '#story' },
-  { label: 'Menu', href: '#menu' },
+  { label: 'Menu', href: '/menu/' },
   { label: 'Craft', href: '#craft' },
   { label: 'Gallery', href: '#gallery' },
   { label: 'Visit', href: '#contact' },

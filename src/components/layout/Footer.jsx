@@ -1,5 +1,3 @@
-import { useState } from 'react'
-import { photoCredits } from '@/data/credits'
 import { Mail, MapPin, Phone } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { Logo } from './Logo'
@@ -12,7 +10,7 @@ const columns = [
     links: [
       { label: 'Our story', href: '#story' },
       { label: 'The craft', href: '#craft' },
-      { label: 'Menu', href: '#menu' },
+      { label: 'Menu', href: '/menu/' },
       { label: 'Gallery', href: '#gallery' },
     ],
   },
@@ -23,6 +21,7 @@ const columns = [
       { label: `Call ${site.branch.phoneDisplay}`, href: `tel:${site.branch.phone.replace(/\s/g, '')}` },
       { label: 'WhatsApp us', href: `https://wa.me/${site.branch.whatsapp.replace(/\D/g, '')}`, external: true },
       { label: 'Reserve a table', href: '#contact' },
+      { label: 'Hours & FAQ', href: '/visit/' },
     ],
   },
   {
@@ -31,7 +30,6 @@ const columns = [
       { label: 'Instagram', href: site.socials.instagram, external: true },
       { label: 'Facebook', href: site.socials.facebook, external: true },
       { label: 'YouTube', href: site.socials.youtube, external: true },
-      { label: 'Careers', href: '#contact' },
     ],
   },
 ]
@@ -148,7 +146,7 @@ export function Footer() {
           </div>
         </div>
 
-        <PhotoCredits />
+        <PhotoNote />
 
         <div
           aria-hidden
@@ -171,73 +169,16 @@ export function Footer() {
 }
 
 /**
- * Photo credits (R7). Licensed third-party photographs used to illustrate
- * dishes, with author, source, license and changes, as CC BY-SA 4.0
- * requires. A native disclosure keeps the footer quiet until it is opened.
- * The menu book's photographs (M3) are listed here too, not in the book:
- * their register is fetched when the panel opens, so it costs nothing before.
+ * One quiet line instead of a credits panel: the attribution the licences
+ * require is on /photo-credits/ (scripts/pages/render.js).
  */
-function PhotoCredits() {
-  const [book, setBook] = useState(null)
-  const onToggle = (e) => {
-    if (!e.currentTarget.open || book) return
-    Promise.all([import('@/data/menuPhotos'), import('@/data/menu')])
-      .then(([p, m]) => setBook(p.photoCreditsForBook(m.allDishes)))
-      .catch(() => {})
-  }
-  const link = 'underline decoration-white/20 underline-offset-2 hover:text-saffron'
+function PhotoNote() {
   return (
-    <details className="footer-credits group mt-10 border-t border-white/10 pt-6 text-sm text-cream/55" onToggle={onToggle}>
-      <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 font-semibold text-cream/75 transition-colors hover:text-saffron [&::-webkit-details-marker]:hidden">
+    <p className="mt-10 border-t border-white/10 pt-4 text-xs text-cream/45">
+      Dish photographs are illustrative.{' '}
+      <a href="/photo-credits/" className="inline-flex min-h-11 items-center text-cream/65 underline decoration-white/20 underline-offset-2 transition-colors hover:text-saffron">
         Photo credits
-        <span aria-hidden className="text-cream/40 transition-transform duration-300 group-open:rotate-45">+</span>
-      </summary>
-      <p className="mt-3 max-w-2xl leading-relaxed">
-        Dish photographs are representative, and scenes marked &ldquo;recreated&rdquo;
-        are digitally generated. Third-party photographs are used under the
-        licenses below:
-      </p>
-      <ul className="mt-4 grid gap-3 md:grid-cols-2">
-        {photoCredits.map((c) => (
-          <li key={c.source} className="leading-relaxed">
-            <span className="text-cream/80">{c.subject}:</span>{' '}
-            <a href={c.source} target="_blank" rel="noreferrer" className="underline decoration-white/20 underline-offset-2 hover:text-saffron">
-              {c.title}
-            </a>{' '}
-            by {c.author},{' '}
-            <a href={c.licenseUrl} target="_blank" rel="noreferrer license" className="underline decoration-white/20 underline-offset-2 hover:text-saffron">
-              {c.license}
-            </a>
-            . {c.changes}.
-          </li>
-        ))}
-      </ul>
-      <h3 className="mt-8 font-semibold text-cream/75">Menu book photographs</h3>
-      <p className="mt-2 max-w-2xl leading-relaxed">
-        Photographs in the menu book show each dish as it is commonly prepared;
-        they are not of our own plates unless marked as ours.
-      </p>
-      {book ? (
-        <ul className="mt-4 grid gap-3 md:grid-cols-2" data-testid="menu-book-credits">
-          {book.map((c) => (
-            <li key={c.id} className="leading-relaxed">
-              <span className="text-cream/80">{c.subject}:</span>{' '}
-              {c.kind === 'owner' ? (
-                <>our own photograph, Ismail Biryani. Changes: {c.changes}.</>
-              ) : (
-                <>
-                  <a href={c.source} target="_blank" rel="noreferrer" className={link}>{c.file}</a>{' '}
-                  by {c.author}, Wikimedia Commons,{' '}
-                  <a href={c.licenseUrl} target="_blank" rel="noreferrer license" className={link}>{c.license}</a>
-                  . Changes: {c.changes}.
-                </>
-              )}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="mt-4">Loading…</p>
-      )}
-    </details>
+      </a>
+    </p>
   )
 }

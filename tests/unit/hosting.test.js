@@ -49,7 +49,10 @@ test('Cloudflare serves the Vite build as static assets only', () => {
     .replace(/\s\/\/.*$/gm, ''))
   assert.equal(config.assets.directory, './dist')
   assert.equal(config.main, undefined, 'no Worker script: asset requests stay free')
-  assert.equal(config.assets.not_found_handling, 'none', 'unknown paths return a real 404')
+  // Unknown paths get the friendly 404 page (dist/404.html) with a real 404
+  // status, never the home page with a 200 (single-page-application mode).
+  assert.equal(config.assets.not_found_handling, '404-page', 'unknown paths return a real 404')
+  assert.ok(read('404.html').includes('<!--page:notfound-->'), 'the 404 page is built')
   assert.equal(config.assets.run_worker_first, undefined)
   const headers = read('public/_headers')
   const blocks = headers.split(/\r?\n(?=\/)/).filter((b) => b.startsWith('/'))

@@ -1,0 +1,270 @@
+/* homepage menu gateway "The pot is ready".
+ * Phone column first; the table bleeds to the screen edges on phones and to
+ * the right edge on wide screens. All motion is transform/opacity, written by
+ * MenuGateway.jsx; these rules hold the layout and the settled look. */
+
+.gw {
+  /* the warm lamplit table under the plates; the Ceremony above is the same
+     #111 ground, so the seam disappears into the haze */
+  background:
+    radial-gradient(90% 60% at 50% 62%, rgb(64 38 16 / 0.55) 0%, rgb(30 19 10 / 0.35) 45%, transparent 75%),
+    var(--color-luxury-black);
+  padding-block: clamp(3.5rem, 9vw, 7.5rem) clamp(3.5rem, 9vw, 8rem);
+  overflow: hidden;
+  overflow: clip;
+}
+
+/* The transition from the Ceremony: smoke lifting off the opened pot. One
+   static gradient layer, no blur, no animation. */
+.gw-haze {
+  position: absolute;
+  inset: 0 0 auto;
+  height: min(46vh, 26rem);
+  pointer-events: none;
+  background:
+    radial-gradient(55% 70% at 50% 0%, rgb(229 154 46 / 0.1) 0%, transparent 70%),
+    radial-gradient(35% 50% at 22% 8%, rgb(250 247 242 / 0.045) 0%, transparent 70%),
+    radial-gradient(30% 45% at 78% 4%, rgb(250 247 242 / 0.035) 0%, transparent 70%),
+    linear-gradient(180deg, #111 0%, transparent 100%);
+}
+
+.gw-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'head' 'stage' 'body';
+  row-gap: 1.75rem;
+}
+.gw-head { grid-area: head; }
+.gw-stage-wrap { grid-area: stage; min-width: 0; }
+.gw-body { grid-area: body; min-width: 0; }
+
+.gw-title {
+  font-size: clamp(1.9rem, 8.6vw, 2.6rem);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  max-width: 14ch;
+}
+.gw-tag {
+  font-size: clamp(1.15rem, 4.6vw, 1.4rem);
+  line-height: 1.35;
+  max-width: 30ch;
+}
+
+/* ---- the table ---------------------------------------------------- */
+.gw-stage-wrap {
+  container-type: inline-size;
+  /* phones: edge to edge, the plates may leave the frame like a real table */
+  margin-inline: calc(-1 * var(--gutter));
+}
+.gw-stage {
+  position: relative;
+  display: block;
+  aspect-ratio: 1 / 0.8;
+  perspective: 300cqi;
+  perspective-origin: 50% -30%;
+  border-radius: 2rem;
+  -webkit-tap-highlight-color: transparent;
+  outline-offset: -6px;
+}
+.gw-stage:focus-visible { outline: 2px solid var(--color-saffron); }
+
+/* lamp pool on the cloth; opacity follows the arrival */
+.gw-light {
+  position: absolute;
+  inset: 4% 2% 0;
+  border-radius: 50%;
+  background: radial-gradient(50% 46% at 50% 56%, rgb(240 192 96 / 0.2) 0%, rgb(229 154 46 / 0.08) 45%, transparent 72%);
+  opacity: 0.3;
+  pointer-events: none;
+}
+
+.gw-plate {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 40%;
+  aspect-ratio: 1;
+  display: block;
+  transform-origin: 50% 50%;
+  /* settled pose before JS (the effect replaces it before first paint) */
+  transform: translate3d(-50%, -50%, 0) rotateX(52deg);
+  backface-visibility: hidden;
+}
+.gw-stage[data-live] .gw-plate { will-change: transform; }
+/* the lamp pool and the steam change opacity every frame while the table
+   moves: give them their own layers then, so that is compositing, not paint */
+.gw-stage[data-live] .gw-light,
+.gw-stage[data-live] .gw-steam { will-change: opacity; }
+
+/* contact shadow on the table, in the plate's own plane */
+.gw-plate-shadow {
+  position: absolute;
+  inset: 6% -4% -12%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.78) 0%, rgb(0 0 0 / 0.4) 55%, transparent 100%);
+  transform: translateY(9%);
+}
+
+/* brass thali rim, lit from the upper left */
+.gw-plate-rim {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  padding: 5.5%;
+  background:
+    radial-gradient(circle at 30% 22%, rgb(255 236 190 / 0.55) 0%, transparent 38%),
+    linear-gradient(145deg, #f1d38e 0%, #b88a3e 28%, #6b4a1f 58%, #3a2712 78%, #a37a36 100%);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 240 200 / 0.28),
+    inset 0 -6px 14px rgb(0 0 0 / 0.35),
+    0 1px 0 rgb(255 244 226 / 0.08);
+}
+.gw-plate-rim::before {
+  /* the inner well of the plate: a dark lip before the food */
+  content: '';
+  position: absolute;
+  inset: 4.2%;
+  border-radius: 50%;
+  background: #1a120b;
+  box-shadow: inset 0 2px 6px rgb(0 0 0 / 0.6);
+}
+.gw-plate-rim img {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  user-select: none;
+}
+.gw-plate-rim::after {
+  /* warm key light from the upper left, shade to the lower right */
+  content: '';
+  position: absolute;
+  inset: 5.5%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 32% 24%, rgb(255 214 150 / 0.22) 0%, transparent 46%),
+    radial-gradient(circle at 75% 82%, rgb(0 0 0 / 0.42) 0%, transparent 60%);
+  box-shadow: inset 0 0 0 2px rgb(0 0 0 / 0.35), inset 0 0 22px rgb(0 0 0 / 0.45);
+  pointer-events: none;
+}
+
+/* steam over the lead plate once it has settled (opacity set by JS) */
+.gw-steam {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 40%;
+  aspect-ratio: 1;
+  z-index: 9;
+  opacity: 0;
+  pointer-events: none;
+}
+.gw-steam i {
+  position: absolute;
+  bottom: 52%;
+  width: 34%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 248 236 / 0.3) 0%, rgb(255 248 236 / 0.1) 55%, transparent 100%);
+  opacity: 0;
+  animation: steam 6.5s ease-in-out infinite;
+}
+.gw-steam i:nth-child(1) { left: 22%; animation-delay: 0s; }
+.gw-steam i:nth-child(2) { left: 44%; animation-delay: 2.2s; width: 40%; }
+.gw-steam i:nth-child(3) { left: 36%; animation-delay: 4.3s; width: 30%; }
+
+/* ---- words and actions -------------------------------------------- */
+.gw-dishes {
+  font-size: 0.95rem;
+  line-height: 1.6;
+  max-width: 46ch;
+}
+.gw-actions {
+  margin-top: 1.5rem;
+  display: grid;
+  gap: 0.75rem;
+}
+.gw-primary,
+.gw-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  border-radius: 999px;
+  text-align: center;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.gw-primary {
+  min-height: 3.5rem;
+  padding: 0.75rem 1.75rem;
+  font-size: 1.02rem;
+  color: var(--color-luxury-black);
+  background: linear-gradient(180deg, #f0c060 0%, #d4962c 100%);
+  box-shadow: 0 22px 50px -24px rgb(229 154 46 / 0.75), inset 0 1px 0 rgb(255 244 226 / 0.55);
+  transition: transform 0.4s var(--ease-out-luxury), filter 0.3s;
+}
+.gw-primary:hover { transform: translateY(-1px); filter: brightness(1.05); }
+.gw-secondary {
+  min-height: 3rem;
+  padding: 0.6rem 1.4rem;
+  font-size: 0.95rem;
+  color: rgb(250 247 242 / 0.88);
+  border: 1px solid rgb(229 154 46 / 0.45);
+  background: rgb(255 240 214 / 0.03);
+  transition: color 0.3s, border-color 0.3s, background-color 0.3s;
+}
+.gw-secondary:hover { color: var(--color-cream); border-color: rgb(240 192 96 / 0.8); }
+.gw-primary:focus-visible,
+.gw-secondary:focus-visible {
+  outline: 2px solid var(--color-saffron);
+  outline-offset: 3px;
+}
+
+/* ---- unfolded foldables and tablets: a wider table, five plates ---- */
+@media (min-width: 600px) {
+  .gw-stage-wrap { margin-inline: 0; }
+  .gw-stage { aspect-ratio: 1 / 0.62; }
+  .gw-title { font-size: clamp(2.4rem, 6vw, 3.4rem); }
+  .gw-actions { grid-template-columns: auto auto; justify-content: start; }
+  .gw-primary { padding-inline: 2rem; }
+}
+
+/* ---- landscape phones and desktop: words left, table right ---------- */
+@media (min-width: 1024px), (orientation: landscape) and (max-height: 600px) and (min-width: 640px) {
+  .gw-grid {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-areas: 'head stage' 'body stage';
+    grid-template-rows: auto 1fr;
+    column-gap: clamp(1.5rem, 4vw, 4rem);
+    align-items: end;
+  }
+  .gw-body { align-self: start; }
+  .gw-stage-wrap {
+    align-self: center;
+    margin-right: calc(-1 * var(--gutter));
+  }
+  .gw-stage { aspect-ratio: 1 / 0.78; }
+}
+@media (min-width: 1024px) {
+  .gw { padding-block: clamp(5rem, 11vh, 8.5rem); }
+  .gw-title { font-size: clamp(2.6rem, min(4.2vw, 7.6vh), 4.1rem); }
+  .gw-stage-wrap { max-width: min(100%, 118vh); justify-self: end; width: 100%; }
+}
+@media (orientation: landscape) and (max-height: 600px) and (min-width: 640px) {
+  .gw { padding-block: 2.5rem; }
+  .gw-title { font-size: clamp(1.7rem, 4vw, 2.2rem); }
+  .gw-tag { font-size: 1.05rem; }
+  .gw-stage-wrap { max-width: 128vh; justify-self: end; width: 100%; }
+  .gw-actions { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---- reduced motion: the settled table, no steam ------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .gw-steam { display: none; }
+  .gw-primary { transition: none; }
+}

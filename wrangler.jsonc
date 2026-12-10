@@ -8,9 +8,9 @@
   "compatibility_date": "2026-12-09",
   "assets": {
     "directory": "./dist",
-    // A single page with in-page anchors and no client-side routes.
-    // Unknown paths get a real 404, never the home page with a 200.
-    "not_found_handling": "none"
+    // Static pages and no client-side routes.
+    // Unknown paths get dist/404.html with a real 404 status, never the home page with a 200.
+    "not_found_handling": "404-page"
   },
   // The official domain. Cloudflare creates its DNS record and certificate.
   // www is not attached here: a zone Redirect Rule sends it to the root.

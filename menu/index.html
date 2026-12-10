@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#090909" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!--page:menu-->
+    <!--page-head-->
+    <script>
+      // Effects start from the closed pot only when motion is welcome; without
+      // JavaScript the page shows the open pot and everything is readable.
+      (function (d) { d.classList.add("js"); if (!matchMedia("(prefers-reduced-motion: reduce)").matches) d.classList.add("fx") })(document.documentElement)
+    </script>
+    <script type="module" src="/src/menu-page/main.jsx"></script>
+  </head>
+  <body>
+<!--page-body-->
+  </body>
+</html>

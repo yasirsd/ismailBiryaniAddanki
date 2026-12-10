@@ -279,11 +279,13 @@ export default function App() {
           <OptionalSection>
             <DumReveal />
           </OptionalSection>
-          <OptionalSection>
-            <ChefPromise />
-          </OptionalSection>
+          {/* The gateway follows the Ceremony: the seal is broken, the pot
+              is ready, come and eat. */}
           <OptionalSection label="The menu">
             <Menu />
+          </OptionalSection>
+          <OptionalSection>
+            <ChefPromise />
           </OptionalSection>
           <OptionalSection>
             <WhyUs />

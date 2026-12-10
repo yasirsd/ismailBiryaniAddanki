@@ -31,8 +31,13 @@ test('public HTML matches the verified restaurant record', () => {
   assert.match(html, /Syed Ismail Basha/)
   assert.match(html, /"opens": "11:00"/)
   assert.match(html, /"closes": "23:00"/)
-  assert.equal(sitemap.match(/<loc>/g).length, 1)
-  assert.match(sitemap, /https:\/\/ismailbiryani\.in\/</)
+  // The indexable pages: home, the menu, the visit page and photo credits.
+  assert.deepEqual([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]), [
+    'https://ismailbiryani.in/',
+    'https://ismailbiryani.in/menu/',
+    'https://ismailbiryani.in/visit/',
+    'https://ismailbiryani.in/photo-credits/',
+  ])
   assert.doesNotMatch(sitemap, /#menu|#story|#contact/)
   assert.match(html, /rel="canonical" href="https:\/\/ismailbiryani\.in\/"/)
   assert.match(html, /property="og:url" content="https:\/\/ismailbiryani\.in\/"/)

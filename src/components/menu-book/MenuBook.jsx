@@ -163,7 +163,6 @@ function ListView({ onBook }) {
             {s.note && <p className="mb-list-note">{s.note}</p>}
           </section>
         ))}
-        <p className="mb-list-note">Photographs in the book are representative of each dish, not of our own plates. Credits are under Photo credits at the foot of the website.</p>
         {onBook && <button type="button" className="mb-glass mb-list-back" onClick={onBook}>Back to the book</button>}
       </div>
     </div>
