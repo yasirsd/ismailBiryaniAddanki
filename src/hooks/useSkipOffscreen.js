@@ -1,0 +1,126 @@
+import { useEffect } from 'react'
+
+/**
+ * Lets the browser skip rendering of long blocks that are far from the
+ * screen (`content-visibility: auto`), on the phone and tablet layout only.
+ *
+ * Why (2B-0C-fix D4, measured on a 390px phone profile at 4x CPU): every
+ * frame that repaints anything also re-layerizes the whole painted page,
+ * and Chrome paints about 4000px above and below the screen. With six story
+ * chapters and the sections below them all painted, one layerize took about
+ * 20ms. Skipping the blocks that are off screen cut it by two thirds. No
+ * effect is removed: whatever is on or near the screen renders as before.
+ *
+ * Content is never hidden and nothing jumps:
+ *  - A block is only skipped when it is more than about two screens away
+ *    and after it has been laid out once, and its
+ *    measured content height is kept as its placeholder size
+ *    (`contain-intrinsic-block-size: auto <h>px`, which
+ *    the browser also updates whenever the block renders), so the page
+ *    height and every anchor position stay exact.
+ *  - When the width changes (rotation, fold, resize) every block renders
+ *    again and is re-measured before it can be skipped.
+ *  - Without JavaScript, without support, or on the desktop cinema nothing
+ *    changes. The cinema pins measure the page; they are not given skipped
+ *    blocks.
+ *
+ * `selector` is matched inside `ref` (for example ':scope > *').
+ */
+export function useSkipOffscreen(ref, selector, enabled = true) {
+  useEffect(() => {
+    const root = ref.current
+    if (!enabled || !root) return
+    if (typeof ResizeObserver === 'undefined' || typeof MutationObserver === 'undefined') return
+    if (!window.CSS?.supports?.('content-visibility', 'auto')) return
+
+    const tracked = new Set()
+    // Blocks within about two screens stay fully rendered, so a fast fling
+    // never reaches a block the browser has yet to paint (Chrome's own
+    // margin for content-visibility is only half a screen).
+    const near = new Set()
+    const measured = new Set()
+    const apply = (node) => {
+      const skip = measured.has(node) && !near.has(node)
+      const want = skip ? 'auto' : ''
+      if (node.style.contentVisibility !== want) node.style.contentVisibility = want
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) near.add(entry.target)
+          else near.delete(entry.target)
+          apply(entry.target)
+        }
+      },
+      { rootMargin: '200% 0px 200% 0px' }
+    )
+    const ro = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        const node = entry.target
+        if (!node.isConnected) continue
+        // The placeholder sizes the content box (padding is added to it),
+        // so it must be the content height. Measuring the border box here
+        // grew padded sections on every pass while they were skipped.
+        const box = entry.contentBoxSize?.[0]
+        const h = box ? box.blockSize : entry.contentRect.height
+        if (!(h > 0)) continue
+        node.style.containIntrinsicBlockSize = `auto ${Math.round(h)}px`
+        measured.add(node)
+        apply(node)
+      }
+    })
+    const release = (node) => {
+      measured.delete(node)
+      node.style.contentVisibility = ''
+      node.style.containIntrinsicBlockSize = ''
+    }
+    const scan = () => {
+      for (const node of tracked) {
+        if (!node.isConnected) {
+          ro.unobserve(node)
+          io.unobserve(node)
+          tracked.delete(node)
+          near.delete(node)
+          measured.delete(node)
+        }
+      }
+      for (const node of root.querySelectorAll(selector)) {
+        if (tracked.has(node) || !(node instanceof HTMLElement)) continue
+        tracked.add(node)
+        io.observe(node)
+        ro.observe(node)
+      }
+    }
+    scan()
+    const mo = new MutationObserver(scan)
+    mo.observe(root, { childList: true })
+
+    // A new width reflows every block. Render them all, then re-measure
+    // (a fresh observe always reports the current size). Height-only
+    // changes under ~120px are the mobile toolbar and change nothing.
+    let w = window.innerWidth
+    let h = window.innerHeight
+    const onResize = () => {
+      const dw = window.innerWidth !== w
+      const dh = Math.abs(window.innerHeight - h) > 120
+      if (!dw && !dh) return
+      w = window.innerWidth
+      h = window.innerHeight
+      for (const node of tracked) {
+        release(node)
+        ro.unobserve(node)
+        ro.observe(node)
+      }
+    }
+    window.addEventListener('resize', onResize)
+
+    return () => {
+      window.removeEventListener('resize', onResize)
+      mo.disconnect()
+      io.disconnect()
+      ro.disconnect()
+      for (const node of tracked) release(node)
+      tracked.clear()
+    }
+  }, [ref, selector, enabled])
+}

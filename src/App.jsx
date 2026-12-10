@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { ErrorBoundary } from '@/components/layout/ErrorBoundary'
 import { MotionConfig } from 'framer-motion'
-import { STORY_CINEMA_QUERY } from '@/hooks/useMediaQuery'
+import { STORY_CINEMA_QUERY, useIsMobile } from '@/hooks/useMediaQuery'
+import { useSkipOffscreen } from '@/hooks/useSkipOffscreen'
 import { prefersReducedMotion } from '@/lib/utils'
 import { ThemeProvider } from '@/providers/ThemeProvider'
 import { useLenis } from '@/providers/lenisContext'
@@ -97,6 +98,10 @@ function BelowFold({ children }) {
   const [show, setShow] = useState(() =>
     typeof window !== 'undefined' && window.location.hash.length > 1
   )
+  // Phones and tablets: sections far from the screen are not painted. The
+  // desktop cinema is left alone; its pins measure the whole page.
+  const touchLayout = useIsMobile()
+  useSkipOffscreen(ref, ':scope > *', show && touchLayout)
   useEffect(() => {
     if (!show) {
       const open = () => {
