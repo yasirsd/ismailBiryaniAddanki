@@ -1103,7 +1103,7 @@ async function main() {
     const lum = ([r, g, b]) => { const f = (x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4 }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b) }
     const bg = rgba(getComputedStyle(document.documentElement).backgroundColor)
     const ratio = (el) => { let a = 1; for (let e = el; e && e !== document.body; e = e.parentElement) a *= +getComputedStyle(e).opacity; const c = rgba(getComputedStyle(el).color); const k = c[3] * a; const ink = [0, 1, 2].map((i) => c[i] * k + bg[i] * (1 - k)); const x = lum(ink), y = lum(bg); return +((Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)).toFixed(2) }
-    const eyebrows = [...document.querySelectorAll('.cat-group, .eyebrow')].map((e) => ({ t: e.textContent.trim().slice(0, 16), c: ratio(e) }))
+    const eyebrows = [...document.querySelectorAll('.eyebrow, .cat-intro')].map((e) => ({ t: e.textContent.trim().slice(0, 16), c: ratio(e) }))
     const nums = [...document.querySelectorAll('.cats .cat-chip:not(.on)')].map((e) => ({ t: e.textContent.trim().slice(0, 16), c: ratio(e) }))
     return { eyebrows, nums }
   })()`)

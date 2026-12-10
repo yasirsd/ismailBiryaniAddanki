@@ -74,7 +74,8 @@ function foot(data) {
   return `<footer class="foot">
   <p class="foot-name">Ismail Biryani · Addanki</p>
   <p>${esc(b.address)}</p>
-  <p><a href="${tel}">${esc(b.phoneDisplay)}</a> · <a href="mailto:${b.email}">${esc(b.email)}</a></p>
+  <p><a href="${tel}">${esc(b.phoneDisplay)}</a></p>
+  <p><a href="mailto:${b.email}">${esc(b.email)}</a></p>
   <p>Open every day, ${esc(hours)}</p>
   <p class="foot-links"><a href="/">Home</a><a href="/menu/">Menu</a><a href="/visit/">Visit &amp; FAQ</a><a href="${site.socials.instagram}" rel="noopener">Instagram</a><a href="${site.socials.facebook}" rel="noopener">Facebook</a><a href="${site.socials.youtube}" rel="noopener">YouTube</a></p>
   <p class="foot-note">Dish photographs are illustrative; some scenes are digital illustrations. <a href="/photo-credits/">Photo credits</a></p>
@@ -232,7 +233,7 @@ export function menuPage(data) {
       (s, n) => `<section class="cat" id="cat-${s.id}" aria-labelledby="h-${s.id}" data-cat="${s.id}">
     <header class="cat-intro">
       <span class="cat-no" aria-hidden="true">${String(n + 1).padStart(2, '0')}</span>
-      <h3 id="h-${s.id}" class="cat-title"><span class="cat-group">${esc(s.group)}</span> ${esc(s.title)}</h3>
+      <h3 id="h-${s.id}" class="cat-title">${esc(s.title)}</h3>
       ${LINES[s.id] ? `<p class="cat-line">${esc(LINES[s.id])}</p>` : ''}
     </header>
     <ul class="dishes">
