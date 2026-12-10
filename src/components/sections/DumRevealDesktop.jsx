@@ -8,6 +8,7 @@ import { usePauseOffscreen } from '@/hooks/usePauseOffscreen'
 import { useLenis } from '@/providers/lenisContext'
 import { remoteImage } from '@/lib/remoteImage'
 import { CEREMONY_PACE } from '@/lib/cinemaPacing'
+import { refreshAfterResize } from '@/components/sections/cinemaResize'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -133,9 +134,7 @@ export function DumRevealDesktop() {
 
       scrollTriggerRef.current = tl.scrollTrigger
 
-      const onResize = () => ScrollTrigger.refresh()
-      window.addEventListener('resize', onResize)
-      return () => window.removeEventListener('resize', onResize)
+      return refreshAfterResize()
     }, rootRef)
 
     return () => {

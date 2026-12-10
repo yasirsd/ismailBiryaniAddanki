@@ -6,6 +6,7 @@ import { ChapterDock } from './ChapterDock'
 import { prefersReducedMotion, scrollToY } from '@/lib/utils'
 import { useLenis } from '@/providers/lenisContext'
 import { STORY_PACE } from '@/lib/cinemaPacing'
+import { refreshAfterResize } from '@/components/sections/cinemaResize'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -127,9 +128,8 @@ export function StoryDesktop({ restoreTo = null, onActive, renderReel }) {
         })
       }
 
-      const onResize = () => ScrollTrigger.refresh()
-      window.addEventListener('resize', onResize)
-      return () => window.removeEventListener('resize', onResize)
+      // One refresh after a resize settles, shared with the Ceremony.
+      return refreshAfterResize()
     }, sectionRef)
 
     return () => {
