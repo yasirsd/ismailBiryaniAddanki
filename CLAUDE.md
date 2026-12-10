@@ -18,8 +18,8 @@ These rules override any installed skill. Where a skill disagrees with this file
 ## Content rules (owner decisions)
 - No menu prices anywhere, including structured data (`priceRange` omitted).
 - Only the 30 published dishes appear (dishes with a cleared photograph); the other 99 catalogue entries stay unpublished.
-- Dish photographs are representative (Wikimedia Commons, credited) unless `kind: 'owner'`; never present them as the restaurant's own. Keep the general disclosure and full credits.
-- Branch, storefront and early-shopfront images are AI illustrations and are labelled so; do not use them as genuine photographs.
+- Dish photographs are representative (Wikimedia Commons) unless `kind: 'owner'`; never present them as the restaurant's own. Disclosure is one footer line on every page plus alt text; author, source, licence and changes live on `/photo-credits/` (CC0 files need none). No per-image tags, badges or credit blocks in the browsing experience (owner decision, final integration).
+- Branch, storefront and early-shopfront images are AI illustrations, disclosed by the same footer line, their alt text and `/photo-credits/`; do not use them as genuine photographs.
 - Hours 11:00 AM - 11:00 PM every day (`src/data/site.js`, kept in sync with `index.html`).
 - Do not use or investigate ismailbiryani.com.
 

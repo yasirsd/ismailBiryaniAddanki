@@ -35,7 +35,7 @@ export default defineConfig({
     },
     rollupOptions: {
       input: {
-        main: path.resolve(__dirname, 'index.html'),
+        index: path.resolve(__dirname, 'index.html'),
         menu: path.resolve(__dirname, 'menu/index.html'),
         visit: path.resolve(__dirname, 'visit/index.html'),
         credits: path.resolve(__dirname, 'photo-credits/index.html'),

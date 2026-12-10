@@ -135,13 +135,13 @@ async function main() {
     await send('Page.navigate', { url })
     await delay(1500)
   }
-  // reach the menu the way the header link does, and let the page settle
+  // reach the menu the way the header link does (/menu/), and let it settle
   async function toMenu(query = '') {
-    await load(`${URL}${query}#menu`)
+    await load(`${URL}menu/${query}`)
     for (let i = 0; i < 60 && !(await ev(`!!document.querySelector('[data-testid=open-menu-book]')`)); i++) await delay(200)
-    await delay(4800) // the hash landing corrects for up to 4.5 s
-    await ev(`document.querySelector('[data-testid=open-menu-book]').scrollIntoView({ block: 'center' }); true`)
     await delay(900)
+    await ev(`document.querySelector('[data-testid=open-menu-book]').scrollIntoView({ block: 'center' }); new Promise((res) => { let last = -1, n = 0, k = 0; const t = setInterval(() => { k++; if (Math.round(scrollY) === last) n++; else { n = 0; last = Math.round(scrollY) } if (n >= 4 || k > 60) { clearInterval(t); res(true) } }, 100) })`)
+    await delay(300)
   }
   // a real tap (touch) or click (mouse) at the element's centre
   async function press(selector) {
@@ -184,6 +184,11 @@ async function main() {
       const html = await fetch(URL).then((r) => r.text())
       const book = res.filter((n) => /MenuBook-|menu-book|^(mutton-dum|chicken-dum|dum-handi|omelette|badam-milk)-\d+-/.test(n))
       check(`book stays out of the first download ${w}x${h}`, !book.length && !/MenuBook|menu-book/.test(html), book)
+      await load(`${URL}menu/?lazy=${Date.now()}`)
+      await delay(2500)
+      const menuRes = (await ev(resources)).filter((n) => /MenuBook-/.test(n))
+      const menuHtml = await fetch(URL + 'menu/').then((r) => r.text())
+      check(`book stays out of the menu page's first download ${w}x${h}`, !menuRes.length && !/MenuBook-/.test(menuHtml), menuRes)
     }
 
     // ---- 2. Open from the real menu, then close three ways (phone and desktop) ----
@@ -195,7 +200,7 @@ async function main() {
       const opened = await waitBook()
       await delay(500)
       const inside = await ev(`({ ...${STATE}, dialog: document.querySelector('.mb-overlay')?.getAttribute('role'), modal: document.querySelector('.mb-overlay')?.getAttribute('aria-modal'), focusIn: document.querySelector('.mb-overlay')?.contains(document.activeElement), state: history.state, mode: window.__book.state().mode })`)
-      check(`opens from the Menu section ${w}x${h}`, opened && inside.dialog === 'dialog' && inside.modal === 'true' && inside.focusIn && inside.overflow === 'hidden' && inside.state?.menuBook === true && inside.url === before.url && inside.mode === (m ? 'single' : 'spread'), { opened, ...inside, errs: undefined })
+      check(`opens from the menu page ${w}x${h}`, opened && inside.dialog === 'dialog' && inside.modal === 'true' && inside.focusIn && inside.overflow === 'hidden' && inside.state?.menuBook === true && inside.url === before.url && inside.mode === (m ? 'single' : 'spread'), { opened, ...inside, errs: undefined })
       check(`page held still while open ${w}x${h}`, (!before.lenis || inside.lenisStopped), { lenis: before.lenis, stopped: inside.lenisStopped })
       await ev('window.__book.press(1)'); await delay(900)
       await press('.mb-close'); await delay(900)
@@ -358,9 +363,9 @@ async function main() {
     check('rotation keeps the reading position', turned.anchor === anchor && back.anchor === anchor && turned.wide <= 0, { anchor, landscape: turned.anchor, portrait: back.anchor })
     await press('.mb-close'); await delay(800)
 
-    await load(`${URL}?reduced=1#menu`, { reduced: true })
+    await load(`${URL}menu/?reduced=1`, { reduced: true })
     for (let i = 0; i < 60 && !(await ev(`!!document.querySelector('[data-testid=open-menu-book]')`)); i++) await delay(200)
-    await delay(4800)
+    await delay(900)
     await ev(`document.querySelector('[data-testid=open-menu-book]').click(); true`); await waitBook(); await delay(400)
     await ev('window.__book.press(1)'); await delay(60)
     const rm = await ev(`({ ...window.__book.state(), leaf: !!document.querySelector('.mb-leaf') })`)
@@ -371,21 +376,22 @@ async function main() {
     await view(390, 844, true)
     await toMenu('?mbcrash')
     await press('[data-testid=open-menu-book]'); await delay(1500)
-    const crash = await ev(`({ list: !!document.querySelector('.mb-overlay .mb-list'), dishes: document.querySelectorAll('.mb-overlay .mb-list [data-dish]').length, descs: document.querySelectorAll('.mb-overlay .mb-list [data-dish] .mb-list-desc').length, note: !!document.querySelector('.mb-overlay .mb-list-note'), text: document.querySelector('.mb-overlay .mb-list')?.innerText || '', close: !!document.querySelector('.mb-close') })`)
+    const crash = await ev(`({ list: !!document.querySelector('.mb-overlay .mb-list'), dishes: document.querySelectorAll('.mb-overlay .mb-list [data-dish]').length, descs: document.querySelectorAll('.mb-overlay .mb-list [data-dish] .mb-list-desc').length, note: /photographs are illustrative/i.test(document.querySelector('.foot-note')?.textContent || '') && !!document.querySelector('.foot-note a[href="/photo-credits/"]'), text: document.querySelector('.mb-overlay .mb-list')?.innerText || '', close: !!document.querySelector('.mb-close') })`)
     check('engine failure falls back to the list', crash.list && crash.dishes >= 29 && crash.close, { ...crash, text: undefined })
+    // the photograph notice is the page's footer line (owner direction), not a note in the book
     check('the list shows descriptions and a photograph notice, no credits', crash.descs === crash.dishes && crash.note && !/Wikimedia|CC BY|Creative Commons|Representative photograph/i.test(crash.text) && !/₹|\bRs\.?\s?\d|\bprice/i.test(crash.text), { dishes: crash.dishes, descs: crash.descs, note: crash.note })
     await press('.mb-close'); await delay(700)
 
-    await load(`${URL}?block=1#menu`, { block: ['*MenuBook-*'] })
+    await load(`${URL}menu/?block=1`, { block: ['*MenuBook-*'] })
     for (let i = 0; i < 60 && !(await ev(`!!document.querySelector('[data-testid=open-menu-book]')`)); i++) await delay(200)
-    await delay(4800)
-    await ev(`document.querySelector('[data-testid=open-menu-book]').scrollIntoView({ block: 'center' }); true`); await delay(600)
+    await delay(900)
+    await ev(`document.querySelector('[data-testid=open-menu-book]').scrollIntoView({ block: 'center' }); new Promise((res) => { let last = -1, n = 0, k = 0; const t = setInterval(() => { k++; if (Math.round(scrollY) === last) n++; else { n = 0; last = Math.round(scrollY) } if (n >= 4 || k > 60) { clearInterval(t); res(true) } }, 100) })`); await delay(300)
     await press('[data-testid=open-menu-book]'); await delay(2500)
     const failed = await ev(`({ msg: !!document.querySelector('[data-testid=menu-book-failed]'), focus: document.activeElement?.textContent })`)
     await ev(`document.querySelector('[data-testid=menu-book-failed] button').click(); true`); await delay(500)
-    await ev(`document.querySelector('[aria-label="Filter to Veg Curries"]').click(); true`); await delay(900)
-    const quick = await ev(`({ gone: !document.querySelector('[data-testid=menu-book-failed]'), focus: document.activeElement?.dataset?.testid, veg: [...document.querySelectorAll('.menu-dish h3')].map((n) => n.textContent).join('|') })`)
-    check('chunk failure: message, close, quick menu still works', failed.msg && quick.gone && quick.veg === 'Paneer Butter Masala|Palak Paneer|Kadai Paneer', { failed, quick })
+    await ev(`document.querySelector('.cats a[href="#cat-veg-curries"]').click(); new Promise((res) => { let last = -1, n = 0, k = 0; const t = setInterval(() => { k++; if (Math.round(scrollY) === last) n++; else { n = 0; last = Math.round(scrollY) } if (n >= 4 || k > 60) { clearInterval(t); res(true) } }, 100) })`); await delay(300)
+    const quick = await ev(`({ gone: !document.querySelector('[data-testid=menu-book-failed]'), top: Math.round(document.getElementById('cat-veg-curries').getBoundingClientRect().top), veg: [...document.querySelectorAll('#cat-veg-curries .dish-name')].map((n) => n.textContent.trim()).join('|') })`)
+    check('chunk failure: message, close, the menu page still works', failed.msg && quick.gone && quick.top >= -2 && quick.top < 400 && quick.veg === 'Aloo Gobi Masala|Cashew Nut Curry|Kadai Paneer|Palak Paneer|Paneer Butter Masala', { failed, quick })
     await send('Network.setBlockedURLs', { urls: [] })
 
     // ---- 6. Repeated open/close and timing records ----
@@ -413,32 +419,78 @@ async function main() {
     await toMenu('?after=1')
     await press('[data-testid=open-menu-book]'); await waitBook(); await delay(400)
     await press('.mb-close'); await delay(700)
-    await ev(`document.querySelector('[aria-label="Filter to Fried Rice"]').click(); true`); await delay(900)
-    const rice = await ev(`[...document.querySelectorAll('.menu-dish h3')].map((n) => n.textContent).join('|')`)
-    check('quick menu categories still work after the book', rice === 'Veg. Fried Rice|Egg Fried Rice|Zeera Rice', rice)
+    await ev(`document.querySelector('.cats a[href="#cat-fried-rice"]').click(); new Promise((res) => { let last = -1, n = 0, k = 0; const t = setInterval(() => { k++; if (Math.round(scrollY) === last) n++; else { n = 0; last = Math.round(scrollY) } if (n >= 4 || k > 60) { clearInterval(t); res(true) } }, 100) })`); await delay(300)
+    const rice = await ev(`({ top: Math.round(document.getElementById('cat-fried-rice').getBoundingClientRect().top), names: [...document.querySelectorAll('#cat-fried-rice .dish-name')].map((n) => n.textContent.trim()) })`)
+    check('menu categories still work after the book', rice.top >= -2 && rice.top < 400 && rice.names.includes('Veg. Fried Rice') && rice.names.includes('Egg Fried Rice'), rice)
+    // back to the home page through the header, then its gallery viewer
+    await ev(`document.querySelector('a.brand, header a[href="/"]').click(); true`); await delay(2500)
+    const home = await ev('location.pathname')
+    for (let i = 0; i < 40 && !(await ev(`!!document.querySelector('#gallery button[aria-label^="View larger"]')`)); i++) { await ev(`scrollBy(0, innerHeight); true`); await delay(250) }
     await ev(`document.getElementById('gallery')?.scrollIntoView(); true`); await delay(2500)
     await ev(`document.querySelector('#gallery button[aria-label^="View larger"]')?.click(); true`); await delay(700)
     const lb = await ev(`({ open: !!document.querySelector('.gallery-lightbox'), overflow: document.documentElement.style.overflow })`)
     await key('Escape'); await delay(500)
     const lbAfter = await ev(`({ open: !!document.querySelector('.gallery-lightbox'), overflow: document.documentElement.style.overflow })`)
-    check('gallery viewer opens and closes after the book', lb.open && lb.overflow === 'hidden' && !lbAfter.open && lbAfter.overflow === '', { lb, lbAfter })
-    // the book's photograph credits sit in the site's photo credits
-    await ev(`document.querySelector('details.footer-credits').scrollIntoView(); document.querySelector('details.footer-credits').open = true; true`)
-    for (let i = 0; i < 30 && !(await ev(`!!document.querySelector('[data-testid=menu-book-credits] li')`)); i++) await delay(200)
-    const credits = await ev(`(() => {
-      const items = [...document.querySelectorAll('[data-testid=menu-book-credits] li')]
-      return {
-        n: items.length,
-        licensed: items.filter((li) => li.querySelector('a[href^="https://commons.wikimedia.org/wiki/File:"]') && li.querySelector('a[href^="https://creativecommons.org/"]') && /Changes:/.test(li.textContent)).length,
-        own: items.filter((li) => /our own photograph/.test(li.textContent)).length,
-        older: !!document.querySelector('details.footer-credits')?.textContent.includes('Bhaskaranaidu'),
-      }
-    })()`)
+    check('gallery viewer opens and closes after the book', home === '/' && lb.open && lb.overflow === 'hidden' && !lbAfter.open && lbAfter.overflow === '', { lb, lbAfter })
+    // the book's photograph credits sit on /photo-credits/, linked from every footer
+    const footLink = await ev(`!!document.querySelector('footer a[href="/photo-credits/"]')`)
+    const creditsHtml = await fetch(URL + 'photo-credits/').then((r) => r.text())
+    const menuUl = creditsHtml.match(/<ul data-testid="menu-book-credits">([\s\S]*?)<\/ul>/)?.[1] || ''
+    const items = menuUl.split('<li>').slice(1)
+    const credits = {
+      n: items.length,
+      licensed: items.filter((li) => /href="https:\/\/commons\.wikimedia\.org\/wiki\/File:/.test(li) && /href="https:\/\/creativecommons\.org\//.test(li) && /\. [A-Z][^<]{3,}\.<\/li>|\. [A-Z][^<]{3,}\.$/.test(li.trim())).length,
+      own: items.filter((li) => /Photograph by Ismail Biryani/.test(li)).length,
+      older: creditsHtml.includes('Bhaskaranaidu'),
+      footLink,
+    }
+    const menuPhotosSrc = readFileSync(path.join(ROOT, 'src', 'data', 'menuPhotos.js'), 'utf8')
+    const cc0 = new Set([...menuPhotosSrc.matchAll(/'([\w-]+)': lic\('[^']*', '[^']*', 'CC0'/g)].map((m) => m[1]))
     const usedPhotos = new Set(Object.values(photoOf)).size
-    check('menu-book photograph credits are in the site credits', credits.n >= usedPhotos && credits.licensed + credits.own === credits.n && credits.older, { ...credits, usedPhotos })
-    await ev(`document.querySelector('details.footer-credits').open = false; true`)
+    const usedCc0 = [...new Set(Object.values(photoOf))].filter((p) => cc0.has(p)).length
+    check('menu-book photograph credits are in the site credits', credits.n >= usedPhotos - usedCc0 && credits.licensed + credits.own === credits.n && credits.older && credits.footLink, { ...credits, usedPhotos, usedCc0 })
     const contact = await ev(`({ tel: document.querySelectorAll('a[href^="tel:"]').length, wa: document.querySelectorAll('a[href^="https://wa.me/"]').length, map: document.querySelectorAll('a[href*="maps.app.goo.gl"]').length })`)
     check('call, WhatsApp and directions links present', contact.tel > 0 && contact.wa > 0 && contact.map > 0, contact)
+    await load(`${URL}menu/`)
+    const menuContact = await ev(`({ tel: document.querySelectorAll('a[href^="tel:"]').length, wa: document.querySelectorAll('a[href^="https://wa.me/"]').length, map: document.querySelectorAll('a[href*="maps.app.goo.gl"]').length })`)
+    check('menu page carries call, WhatsApp and directions', menuContact.tel > 0 && menuContact.wa > 0 && menuContact.map > 0, menuContact)
+
+    // ---- 8. Deep link, history, list opener and the home page gateway ----
+    for (const [w, h, m] of [[390, 844, true], [1440, 900, false]]) {
+      await view(w, h, m)
+      await load(`${URL}menu/?deep=${w}#book`)
+      const deepOpened = await waitBook(); await delay(500)
+      const deep = await ev(`({ url: location.pathname + location.search + location.hash, overlay: !!document.querySelector('.mb-overlay'), state: history.state, focusIn: !!document.querySelector('.mb-overlay')?.contains(document.activeElement) })`)
+      await ev('history.back()'); await delay(1000)
+      const deepBack = await ev(`({ url: location.pathname, overlay: !!document.querySelector('.mb-overlay'), overflow: document.documentElement.style.overflow, attr: document.documentElement.getAttribute('data-menu-book') })`)
+      check(`/menu/#book opens the book, drops the hash, Back closes it ${w}x${h}`, deepOpened && deep.overlay && deep.focusIn && !/#book/.test(deep.url) && deep.state?.menuBook === true && deepBack.url === '/menu/' && !deepBack.overlay && deepBack.overflow === '' && deepBack.attr === null, { deep, deepBack })
+      await ev('history.forward()'); await delay(1000)
+      const fwd = await ev(`({ url: location.pathname + location.hash, overlay: !!document.querySelector('.mb-overlay'), errs: window.__errs.length })`)
+      check(`Forward after closing does not leave a broken page ${w}x${h}`, fwd.url.startsWith('/menu/') && fwd.errs === 0, fwd)
+      if (fwd.overlay) { await ev(`document.querySelector('.mb-close')?.click(); true`); await delay(700) }
+      // the plain list opener opens the same engine in list mode
+      await toMenu(`?list=${w}`)
+      await ev(`document.querySelector('[data-testid=open-menu-list]').scrollIntoView({ block: 'center' }); new Promise((res) => { let last = -1, n = 0, k = 0; const t = setInterval(() => { k++; if (Math.round(scrollY) === last) n++; else { n = 0; last = Math.round(scrollY) } if (n >= 4 || k > 60) { clearInterval(t); res(true) } }, 100) })`); await delay(300)
+      await press('[data-testid=open-menu-list]'); await delay(1800)
+      const list = await ev(`({ list: !!document.querySelector('.mb-overlay .mb-list'), dishes: document.querySelectorAll('.mb-overlay .mb-list [data-dish]').length })`)
+      check(`the list opener opens the book as a list ${w}x${h}`, list.list && list.dishes >= 29, list)
+      await press('.mb-close'); await delay(800)
+      const listClosed = await ev(`({ overlay: !!document.querySelector('.mb-overlay'), focus: document.activeElement?.dataset?.testid })`)
+      check(`closing the list returns focus to its opener ${w}x${h}`, !listClosed.overlay && listClosed.focus === 'open-menu-list', listClosed)
+      // the home page gateway's book link lands on the open book; Back returns home
+      await load(`${URL}?gw=${w}#menu`)
+      for (let i = 0; i < 40 && !(await ev(`!!document.querySelector('#menu [data-testid=open-menu-book]')`)); i++) await delay(200)
+      await delay(1500)
+      const gw = await ev(`({ book: document.querySelector('#menu [data-testid=open-menu-book]')?.getAttribute('href'), explore: [...document.querySelectorAll('#menu a')].some((a) => a.getAttribute('href') === '/menu/') })`)
+      await ev(`document.querySelector('#menu [data-testid=open-menu-book]').scrollIntoView({ block: 'center' }); new Promise((res) => { let last = -1, n = 0, k = 0; const t = setInterval(() => { k++; if (Math.round(scrollY) === last) n++; else { n = 0; last = Math.round(scrollY) } if (n >= 4 || k > 60) { clearInterval(t); res(true) } }, 100) })`); await delay(300)
+      await press('#menu [data-testid=open-menu-book]')
+      for (let i = 0; i < 40 && !(await ev(`location.pathname === '/menu/'`)); i++) await delay(150)
+      const gwOpened = await waitBook(); await delay(500)
+      await ev('history.back()'); await delay(1000)
+      if (await ev(`location.pathname === '/menu/'`)) { await ev('history.back()'); await delay(2500) }
+      const gwBack = await ev('location.pathname')
+      check(`gateway book link opens the book on /menu/; Back returns home ${w}x${h}`, gw.book === '/menu/#book' && gw.explore && gwOpened && gwBack === '/', { gw, gwOpened, gwBack })
+    }
   } finally {
     ws.close()
     chrome.kill()

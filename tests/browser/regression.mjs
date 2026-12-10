@@ -19,6 +19,7 @@ import net from 'node:net'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
+import { pathToFileURL } from 'node:url'
 
 const CDP = 9510
 const ROOT = process.cwd()
@@ -445,7 +446,9 @@ async function main() {
   await evalPage(`(() => { const a = document.createElement('a'); a.href = '#menu'; document.body.appendChild(a); a.click(); a.remove() })()`)
   await delay(2800)
   const arrival = await evalPage(`({ top: Math.round(document.getElementById('menu').getBoundingClientRect().top), header: Math.round(document.querySelector('header .container-luxury > div').getBoundingClientRect().bottom) })`)
-  check('menu link lands at the header edge', arrival && Math.abs(arrival.top - arrival.header) <= 2, JSON.stringify(arrival))
+  // Refined Option B: anchors clear the floating pill by its 0.375rem
+  // breathing gap (--header-h). Never under the pill, never a visible gap.
+  check('menu link lands at the header edge', arrival && arrival.top >= arrival.header && arrival.top - arrival.header <= 8, JSON.stringify(arrival))
   // Input capability decides the story at large tablet sizes: a touch
   // 1194x834 tablet gets the vertical story, a mouse gets the cinema.
   await view(1194, 834, false)
@@ -545,10 +548,17 @@ async function main() {
     await delay(200)
   }
   check('direct menu hash', menu === true)
-  await evalPage(`document.querySelector('button[aria-label="Filter to Veg Curries"]')?.click()`)
-  await delay(800)
-  const vegItems = await evalPage(`[...document.querySelectorAll('#menu h3')].map((n) => n.textContent.trim()).join('|')`)
-  check('menu category shows its dishes', vegItems === 'Paneer Butter Masala|Palak Paneer|Kadai Paneer', vegItems || '')
+  // The full menu moved to /menu/ (static HTML); its category link lands on
+  // the category with its dishes.
+  await open(URL + 'menu/#cat-veg-curries')
+  await delay(1200)
+  const vegItems = await evalPage(`[...document.querySelectorAll('#cat-veg-curries .dish-name')].map((n) => n.textContent.trim()).join('|')`)
+  const vegAt = await evalPage(`Math.round(document.getElementById('cat-veg-curries').getBoundingClientRect().top)`)
+  // The published Veg Curries (cleared photographs), as in the menu book.
+  check('menu category shows its dishes', vegItems === 'Aloo Gobi Masala|Cashew Nut Curry|Kadai Paneer|Palak Paneer|Paneer Butter Masala' && vegAt >= 0 && vegAt < 400, `${vegItems} at ${vegAt}`)
+  // Back to the home page for the page-end checks below.
+  await open(URL + '#menu')
+  for (let i = 0; i < 20; i++) { if (await evalPage(`!!document.getElementById('menu')`)) break; await delay(200) }
   await evalPage(`scrollTo(0, document.body.scrollHeight)`)
   await delay(1200)
   snap = await evalPage(SAMPLE)
@@ -786,34 +796,107 @@ async function main() {
   const phoneProps = await evalPage(PROPS)
   check('phone proportions unchanged', phoneProps && phoneProps.h1 === 44 && phoneProps.h2 === 36 && phoneProps.pad === 56, JSON.stringify(phoneProps))
 
-  // Menu: every category, its count, pressed state, images, no page jump,
-  // no overflow on the narrowest phone.
+  // ---------------------------------------------------------------
+  // Static pages as served (no JavaScript): what crawlers and no-JS
+  // browsers read. 30 published dishes, none of the 99 unpublished, no
+  // prices, structured data, canonicals, sitemap, credits, 404 page.
+  // ---------------------------------------------------------------
+  {
+    const menuSrc = await readFile(path.join(ROOT, 'src', 'data', 'menu.js'), 'utf8')
+    const stubbed = menuSrc.replace(/^import \{([^}]+)\} from '@\/assets\/images'$/m, (_, names) => `const {${names}} = new Proxy({}, { get: (_t, k) => 'asset:' + String(k) })`)
+    const { allDishes } = await import('data:text/javascript,' + encodeURIComponent(stubbed))
+    const { menuPhotos } = await import(pathToFileURL(path.join(ROOT, 'src', 'data', 'menuPhotos.js')).href)
+    const published = allDishes.filter((d) => d.photo && menuPhotos[d.photo])
+    const unpublished = allDishes.filter((d) => !published.includes(d))
+    const decode = (t) => t.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim()
+    const get = async (p) => { const r = await fetch(URL + p); return { status: r.status, html: await r.text() } }
+    const ld = (html) => [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]))
+    const flat = (x) => (Array.isArray(x) ? x.flatMap(flat) : x && typeof x === 'object' ? [x, ...Object.values(x).flatMap(flat)] : [])
+    const types = (html) => flat(ld(html)).map((o) => o['@type']).filter(Boolean)
+    const pages = { home: await get(''), menu: await get('menu/'), visit: await get('visit/'), credits: await get('photo-credits/'), notFound: await get('404.html') }
+    const canon = (html) => html.match(/<link rel="canonical" href="([^"]+)"/)?.[1] || ''
+    const title = (html) => html.match(/<title>([^<]*)<\/title>/)?.[1] || ''
+    const desc = (html) => html.match(/<meta\s+name="description"\s+content="([^"]+)"/)?.[1] || ''
+
+    const m = pages.menu.html
+    const names = [...m.matchAll(/class="dish-name"[^>]*>([^<]+)</g)].map((x) => decode(x[1]))
+    const entries = (m.match(/\bdata-dish\b/g) || []).length
+    const pubNames = new Set(published.map((d) => d.name))
+    // An entry may carry two portions of one dish (Chicken Dum 2 / 3 Pcs.).
+    // Some names are shared by a published and an unpublished variant
+    // (bone-in and boneless); only names that are never published can leak.
+    const leaked = unpublished.filter((d) => !pubNames.has(d.name) && names.some((n) => n === d.name))
+    const missing = published.filter((d) => !names.some((n) => n === d.name || n.startsWith(d.name.replace(/\s*\(.*$/, ''))))
+    check('menu page HTML lists the 30 published dishes and none of the 99 unpublished', pages.menu.status === 200 && published.length === 30 && unpublished.length === 99 && entries === 29 && names.length === 29 && !leaked.length && !missing.length && names.every((n) => [...pubNames].some((p) => n === p || p.startsWith(n.replace(/\s*\(.*$/, '')) || n.startsWith(p.replace(/\s*\(.*$/, '')))), JSON.stringify({ entries, names: names.length, leaked: leaked.map((d) => d.name), missing: missing.map((d) => d.name) }))
+    const priceRe = /₹|\bRs\.?\s?\d|\d+\s*\/-|priceRange|"offers"|"price"|\bprices?\b(?! on request)/i
+    const priced = Object.entries(pages).filter(([, p]) => priceRe.test(p.html.replace(/<script type="module"[\s\S]*?<\/script>/g, ''))).map(([k, p]) => `${k}: ${p.html.match(priceRe)[0]}`)
+    check('no prices, price ranges or offers on any page or in structured data', !priced.length, JSON.stringify(priced))
+    const noJs = { intro: /<h1[^>]*>Lift <span[^>]*>the lid\.<\/span><\/h1>/.test(m), carousel: /\bdata-dish\b/.test(m), book: /data-testid="open-menu-book"[^>]*href="#book"|href="#book"[^>]*data-testid="open-menu-book"/.test(m), img: (m.match(/<img [^>]*src="\/assets\//g) || []).length, hiddenText: /display:\s*none[^}]*dish|visibility:\s*hidden/.test(m) }
+    check('menu page content is complete HTML without JavaScript', noJs.intro && noJs.carousel && noJs.book && noJs.img >= 29 && !noJs.hiddenText, JSON.stringify(noJs))
+
+    const homeLd = flat(ld(pages.home.html))
+    const rest = homeLd.find((o) => o['@type'] === 'Restaurant')
+    const menuLd = flat(ld(m))
+    const menuNode = menuLd.find((o) => o['@type'] === 'Menu')
+    const items = menuLd.filter((o) => o['@type'] === 'MenuItem')
+    check('structured data: Restaurant with postcode and menu; Menu with sections and items; FAQ on /visit/', rest && rest.address?.postalCode === '523201' && rest.hasMenu === 'https://ismailbiryani.in/menu/' && !('priceRange' in rest) && Array.isArray(rest.sameAs) && rest.sameAs.length >= 1 && menuNode && (menuNode.hasMenuSection || []).length === 12 && items.length >= 29 && items.every((i) => !('offers' in i)) && types(pages.visit.html).includes('FAQPage') && !homeLd.some((o) => /Review|AggregateRating/.test(o['@type'])), JSON.stringify({ postal: rest?.address?.postalCode, hasMenu: rest?.hasMenu, sameAs: rest?.sameAs, sections: menuNode?.hasMenuSection?.length, items: items.length }))
+
+    const want = { home: 'https://ismailbiryani.in/', menu: 'https://ismailbiryani.in/menu/', visit: 'https://ismailbiryani.in/visit/', credits: 'https://ismailbiryani.in/photo-credits/' }
+    const canons = Object.fromEntries(Object.keys(want).map((k) => [k, canon(pages[k].html)]))
+    const titles = Object.keys(want).map((k) => title(pages[k].html))
+    check('each page has its own canonical, title and description; the 404 page is noindex', Object.entries(want).every(([k, u]) => canons[k] === u && desc(pages[k].html).length > 50) && new Set(titles).size === 4 && /noindex/.test(pages.notFound.html) && /not on the menu/i.test(pages.notFound.html) && !canon(pages.notFound.html), JSON.stringify({ canons, titles }))
+    const h1 = pages.home.html.match(/<h1[\s\S]*?<\/h1>/)?.[0] || ''
+    check('home page head: no meta keywords, Apple touch icon, self-hosted fonts', !/name="keywords"/.test(pages.home.html) && /rel="apple-touch-icon" href="\/apple-touch-icon\.png"/.test(pages.home.html) && !/fonts\.googleapis|fonts\.gstatic/.test(pages.home.html) && (await fetch(URL + 'apple-touch-icon.png')).status === 200, '')
+    void h1
+
+    const sitemap = await fetch(URL + 'sitemap.xml').then((r) => r.text())
+    const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((x) => x[1])
+    const sitemapOk = locs.length === 4 && Object.values(want).every((u) => locs.includes(u))
+    const statuses = await Promise.all(locs.map((u) => fetch(URL + u.replace('https://ismailbiryani.in/', '')).then((r) => r.status)))
+    check('sitemap lists the four pages and each serves', sitemapOk && statuses.every((x) => x === 200), JSON.stringify({ locs, statuses }))
+
+    const links = { home: [...pages.home.html.matchAll(/href="(\/[^"]*)"/g)].map((x) => x[1]), menu: [...m.matchAll(/href="(\/[^"#]*)"/g)].map((x) => x[1]) }
+    check('menu page links back to home, visit and photo credits', ['/', '/visit/', '/photo-credits/'].every((h) => links.menu.includes(h)), JSON.stringify([...new Set(links.menu)]))
+    const cr = pages.credits.html
+    const crItems = (cr.match(/<li>/g) || []).length
+    const crLicensed = [...cr.matchAll(/<li>([\s\S]*?)<\/li>/g)].map((x) => x[1]).filter((li) => !/Photograph by Ismail Biryani/.test(li))
+    check('photo credits: author, source, licence and changes for every licensed photograph', crItems >= 10 && crLicensed.every((li) => /<a href="https:\/\/[^"]+"/.test(li) && / by [^,<]+,/.test(li) && /href="https:\/\/creativecommons\.org\/licenses\//.test(li) && /\. [A-Z][a-z]/.test(li)) && /digital illustrations/.test(cr), JSON.stringify({ crItems, bad: crLicensed.filter((li) => !/href="https:\/\/creativecommons\.org\/licenses\//.test(li)).slice(0, 2) }))
+  }
+
+  // Menu (/menu/): every category link reaches its section, every section
+  // lists its dishes with loaded photographs, no overflow on the narrowest
+  // phone. (Was the homepage quick menu's filter chips.)
   for (const [w, h, mobile] of [[320, 568, true], [390, 844, true], [1440, 900, false]]) {
     await view(w, h, mobile)
-    await open(URL + '?r7menu=' + w + '#menu')
-    for (let i = 0; i < 30; i++) { if (await evalPage(`!!document.querySelector('#menu .menu-dish')`)) break; await delay(200) }
-    await delay(800)
-    const labels = await evalPage(`[...document.querySelectorAll('#menu button[aria-label^="Filter to"]')].map((b) => b.getAttribute('aria-label'))`)
+    await open(URL + 'menu/?r7menu=' + w)
+    await delay(1000)
+    const cats = await evalPage(`[...document.querySelectorAll('.cats a.cat-chip')].map((a) => a.getAttribute('href'))`)
     const problems = []
-    for (const label of labels || []) {
-      const before = await evalPage('scrollY')
-      await evalPage(`[...document.querySelectorAll('#menu button')].find((b) => b.getAttribute('aria-label') === ${JSON.stringify(label)}).click()`)
-      await delay(700)
-      let state = null
-      for (let i = 0; i < 20; i++) {
-        state = await evalPage(`(() => {
-          const btn = [...document.querySelectorAll('#menu button')].find((b) => b.getAttribute('aria-label') === ${JSON.stringify(label)})
-          const pressed = [...document.querySelectorAll('#menu button[aria-pressed="true"]')]
-          const imgs = [...document.querySelectorAll('#menu .menu-dish img')]
-          return { pressed: btn.getAttribute('aria-pressed') === 'true' && pressed.length === 1, count: +btn.querySelector('.menu-cat-count').textContent, dishes: document.querySelectorAll('#menu h3').length, loaded: imgs.every((im) => im.complete && im.naturalWidth > 0), wide: document.documentElement.scrollWidth - document.documentElement.clientWidth, y: scrollY }
-        })()`)
-        if (state.loaded) break
-        await delay(300)
-      }
-      if (!state.pressed || state.count !== state.dishes || state.dishes < 1 || !state.loaded || state.wide > 1 || Math.abs(state.y - before) > 4) problems.push(`${label}: ${JSON.stringify(state)}`)
+    for (const href of cats || []) {
+      const state = await (async () => {
+        await send('Runtime.evaluate', { awaitPromise: true, expression: `document.querySelector('.cats a[href="${href}"]').click(); new Promise((res) => { let last = -1, n = 0, k = 0; const t = setInterval(() => { k++; if (Math.round(scrollY) === last) n++; else { n = 0; last = Math.round(scrollY) } if (n >= 4 || k > 60) { clearInterval(t); res(true) } }, 100) })` })
+        await delay(200)
+        let st = null
+        for (let i = 0; i < 20; i++) {
+          st = await evalPage(`(() => {
+            const sec = document.querySelector(${JSON.stringify(href)})
+            const imgs = [...sec.querySelectorAll('img')]
+            imgs.forEach((im) => { im.loading = 'eager' })
+            const r = sec.getBoundingClientRect()
+            const end = Math.ceil(scrollY + innerHeight) >= document.documentElement.scrollHeight - 2
+            return { dishes: sec.querySelectorAll('[data-dish]').length, names: sec.querySelectorAll('.dish-name').length, loaded: imgs.length > 0 && imgs.every((im) => im.complete && im.naturalWidth > 0), top: Math.round(r.top), visible: r.top < innerHeight - 80 && r.bottom > 0, end, wide: document.documentElement.scrollWidth - document.documentElement.clientWidth }
+          })()`)
+          if (st.loaded) break
+          await delay(300)
+        }
+        return st
+      })()
+      if (!state || state.dishes < 1 || state.names !== state.dishes || !state.loaded || state.wide > 1 || state.top < -2 || (state.top > 400 && !(state.end && state.visible))) problems.push(`${href}: ${JSON.stringify(state)}`)
     }
-    check(`menu categories ${w}x${h}`, Array.isArray(labels) && labels.length === 7 && problems.length === 0, problems.join(' | ') || String(labels?.length))
+    const total = await evalPage(`document.querySelectorAll('[data-dish]').length`)
+    check(`menu categories ${w}x${h}`, Array.isArray(cats) && cats.length === 12 && total === 29 && problems.length === 0, problems.join(' | ') || `${cats?.length} categories, ${total} entries`)
   }
+
 
   // Gallery: eight frames, each labelled, all loaded; the lightbox opens
   // from the keyboard, steps with the arrows, closes with Escape and
@@ -828,13 +911,14 @@ async function main() {
   const tiles = await evalPage(`[...document.querySelectorAll('#gallery .gallery-tile')].map((t) => ({ caption: (t.querySelector('figcaption') || {}).textContent?.trim() || '', badge: !!t.querySelector('.gallery-kind, .ai-label'), alt: t.querySelector('img').alt, ok: t.querySelector('img').complete && t.querySelector('img').naturalWidth > 0 }))`)
   const artistic = (tiles || []).filter((t) => /^AI-generated/.test(t.alt))
   check('gallery frames are captioned, unbadged and load', tiles?.length === 8 && tiles.every((t) => t.caption.length > 3 && !t.badge && !/^(Illustration|AI-generated|Artwork)/i.test(t.caption) && t.ok) && artistic.length === 2 && tiles.every((t) => !/artistic|illustrat|AI-generated|rendering|interpretation/i.test(t.caption)), JSON.stringify(tiles?.map((t) => ({ c: t.caption, badge: t.badge, ok: t.ok }))))
-  // Acceptance: no frame passes as something it is not. AI scenes end
-  // "recreated", stand-in dish photographs "representative", the owner's
-  // camera photographs carry neither.
-  const provenanceOk = (tiles || []).every((t) => /^AI-generated/.test(t.alt) ? /· recreated$/.test(t.caption)
-    : /^Photograph illustrating/.test(t.alt) ? /· representative$/.test(t.caption)
-    : !/recreated|representative/.test(t.caption))
-  check('gallery captions carry a quiet provenance note where needed', tiles?.length === 8 && provenanceOk, JSON.stringify(tiles?.map((t) => t.caption)))
+  // Acceptance: no frame passes as something it is not. Captions carry no
+  // tags (owner direction, final integration); AI scenes and stand-in dish
+  // photographs say what they are in their alt text, and one footer note
+  // (with /photo-credits/) covers the whole site.
+  const provenanceOk = (tiles || []).every((t) => !/recreated|representative|illustrated/.test(t.caption)) &&
+    (tiles || []).filter((t) => /^AI-generated/.test(t.alt)).length === 2 && (tiles || []).some((t) => /^Photograph illustrating/.test(t.alt))
+  const siteNote = await evalPage(`(() => { const a = document.querySelector('footer a[href="/photo-credits/"]'); const p = a?.parentElement?.textContent || ''; return { link: !!a, note: /photographs are illustrative/i.test(p) && /digital illustrations/i.test(p) } })()`)
+  check('gallery captions carry a quiet provenance note where needed', tiles?.length === 8 && provenanceOk && siteNote?.link && siteNote.note, JSON.stringify({ captions: tiles?.map((t) => t.caption), siteNote }))
   await evalPage(`document.querySelectorAll('#gallery .gallery-open')[1].focus()`)
   await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', text: '\r', windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13 })
   await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13 })
@@ -859,8 +943,11 @@ async function main() {
   const imageAudit = await evalPage(`(() => {
     const html = document.documentElement.outerHTML
     const srcs = [...document.querySelectorAll('img')].map((i) => i.currentSrc || i.src)
-    return { cherry: html.includes('1633945274405'), salad: html.includes('1543353071'), stage4: srcs.some((s) => /mutton-dum-/.test(s)), oldPlate: html.includes('kachay-gosht'), credits: /Bhaskaranaidu/.test((document.querySelector('details.footer-credits') || {}).textContent || '') }
+    return { cherry: html.includes('1633945274405'), salad: html.includes('1543353071'), stage4: srcs.some((s) => /mutton-dum-/.test(s)), oldPlate: html.includes('kachay-gosht'), credits: !!document.querySelector('footer a[href="/photo-credits/"]') }
   })()`)
+  // Attribution lives on /photo-credits/ (linked from the footer).
+  const creditsPage = (await send('Runtime.evaluate', { awaitPromise: true, returnByValue: true, expression: `fetch('/photo-credits/').then((r) => r.text()).then((t) => ({ bhaskaranaidu: t.includes('Bhaskaranaidu'), licence: t.includes('creativecommons.org/licenses/by-sa/4.0/') }))` })).result?.value
+  imageAudit.credits = imageAudit.credits && creditsPage?.bhaskaranaidu && creditsPage.licence
   check('stage 4 and image audit', imageAudit && !imageAudit.cherry && !imageAudit.salad && imageAudit.stage4 && !imageAudit.oldPlate && imageAudit.credits, JSON.stringify(imageAudit))
 
   // A jump straight to the page end mounts the lower sections.
@@ -909,7 +996,9 @@ async function main() {
       testimonials: { section: !!document.querySelector('section[aria-label="Guest testimonials"]'), dots: document.querySelectorAll('button[aria-label^="Go to testimonial"]').length, stars: document.querySelectorAll('[aria-label$="out of 5 stars"]').length },
     }
   })()`)
-  check('no image badges or disclosure line; Chapter 1 caption says recreated; alt text kept', rcPhone && rcPhone.badgeEls === 0 && rcPhone.badgeText.length === 0 && /Ongole, 2005/.test(rcPhone.ch1Caption) && /recreated/.test(rcPhone.ch1Caption) && !/artistic/i.test(rcPhone.ch1Caption) && rcPhone.aiAltsOk === true && rcPhone.disclosure === false, JSON.stringify(rcPhone && { badgeEls: rcPhone.badgeEls, badgeText: rcPhone.badgeText, ch1: rcPhone.ch1Caption, alts: rcPhone.aiAltsOk, disclosure: rcPhone.disclosure }))
+  // Final integration (owner direction): captions carry no tags; the AI
+  // scene is named in its alt text and in the site-wide footer note.
+  check('no image badges or disclosure line; Chapter 1 caption is clean; alt text kept', rcPhone && rcPhone.badgeEls === 0 && rcPhone.badgeText.length === 0 && /Ongole, 2005/.test(rcPhone.ch1Caption) && !/recreated|representative|illustrated/.test(rcPhone.ch1Caption) && !/artistic/i.test(rcPhone.ch1Caption) && rcPhone.aiAltsOk === true && rcPhone.disclosure === false, JSON.stringify(rcPhone && { badgeEls: rcPhone.badgeEls, badgeText: rcPhone.badgeText, ch1: rcPhone.ch1Caption, alts: rcPhone.aiAltsOk, disclosure: rcPhone.disclosure }))
   // The unverified reviews are not shipped: nothing a visitor downloads
   // on a full visit contains their names or quotes.
   const shipped = (await send('Runtime.evaluate', { awaitPromise: true, returnByValue: true, expression: `(async () => {
@@ -1005,17 +1094,17 @@ async function main() {
   // Menu index text (category number, dish count, desktop chip numbers)
   // reads at 4.5:1 or better on the menu's own background.
   await view(1440, 900, false)
-  await open(URL + '?rcmenuidx=' + Date.now() + '#menu')
-  for (let i = 0; i < 30; i++) { if (await evalPage(`!!document.querySelector('#menu .menu-dish')`)) break; await delay(200) }
+  // /menu/: category labels and category links read at 4.5:1 or better.
+  await open(URL + 'menu/?rcmenuidx=' + Date.now())
   await delay(900)
   const menuIdx = await evalPage(`(() => {
     const cv = document.createElement('canvas'); cv.width = cv.height = 1; const cx = cv.getContext('2d', { willReadFrequently: true })
     const rgba = (c) => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = '#000'; cx.fillStyle = c; cx.fillRect(0, 0, 1, 1); const d = cx.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255] }
     const lum = ([r, g, b]) => { const f = (x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4 }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b) }
-    const bg = rgba(getComputedStyle(document.querySelector('#menu')).backgroundColor)
+    const bg = rgba(getComputedStyle(document.documentElement).backgroundColor)
     const ratio = (el) => { let a = 1; for (let e = el; e && e !== document.body; e = e.parentElement) a *= +getComputedStyle(e).opacity; const c = rgba(getComputedStyle(el).color); const k = c[3] * a; const ink = [0, 1, 2].map((i) => c[i] * k + bg[i] * (1 - k)); const x = lum(ink), y = lum(bg); return +((Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)).toFixed(2) }
-    const eyebrows = [...document.querySelectorAll('#menu header .eyebrow')].map((e) => ({ t: e.textContent.trim().slice(0, 16), c: ratio(e) }))
-    const nums = [...document.querySelectorAll('#menu .menu-cat:not(.is-active) .menu-cat-num')].map((e) => ({ t: e.textContent.trim(), c: ratio(e) }))
+    const eyebrows = [...document.querySelectorAll('.cat-group, .eyebrow')].map((e) => ({ t: e.textContent.trim().slice(0, 16), c: ratio(e) }))
+    const nums = [...document.querySelectorAll('.cats .cat-chip:not(.on)')].map((e) => ({ t: e.textContent.trim().slice(0, 16), c: ratio(e) }))
     return { eyebrows, nums }
   })()`)
   check('menu index text meets 4.5:1', menuIdx?.eyebrows?.length >= 2 && menuIdx.nums.length >= 6 && [...menuIdx.eyebrows, ...menuIdx.nums].every((x) => x.c >= 4.5), JSON.stringify(menuIdx))
@@ -1026,10 +1115,10 @@ async function main() {
   // surfaces follow the shared system without nested or page-wide blur.
   // ---------------------------------------------------------------
   await view(390, 844, true)
-  await open(URL + '?finalrail=' + Date.now() + '#menu')
-  for (let i = 0; i < 30; i++) { if (await evalPage(`!!document.querySelector('#menu .menu-dish')`)) break; await delay(200) }
-  await delay(900)
-  const railGeo = await evalPage(`(() => { const r = document.querySelector('#menu .menu-cats-rail'); const q = r.getBoundingClientRect(); return { y: Math.round(q.top + q.height / 2), max: r.scrollWidth - r.clientWidth, snap: getComputedStyle(r).scrollSnapType } })()`)
+  // /menu/'s sticky category rail (was the homepage quick menu's rail).
+  await open(URL + 'menu/?finalrail=' + Date.now() + '#collection')
+  await delay(1400)
+  const railGeo = await evalPage(`(() => { const r = document.querySelector('.cats-track'); const q = r.getBoundingClientRect(); return { y: Math.round(q.top + q.height / 2), max: r.scrollWidth - r.clientWidth, snap: getComputedStyle(r).scrollSnapType } })()`)
   const railSteps = []
   for (let k = 0; k < 3; k++) {
     const x0 = 330
@@ -1037,21 +1126,21 @@ async function main() {
     for (let i = 1; i <= 8; i++) { await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x0 - i * 11, y: railGeo.y }] }); await delay(16) }
     await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
     await delay(700)
-    railSteps.push(await evalPage(`Math.round(document.querySelector('#menu .menu-cats-rail').scrollLeft)`))
+    railSteps.push(await evalPage(`Math.round(document.querySelector('.cats-track').scrollLeft)`))
   }
   const advancing = railSteps.every((v, i) => v > (i ? railSteps[i - 1] : 0) + 40)
   const railTap = (await send('Runtime.evaluate', { awaitPromise: true, returnByValue: true, expression: `(async () => {
-    const rail = document.querySelector('#menu .menu-cats-rail')
+    const rail = document.querySelector('.cats-track')
     rail.scrollLeft = 0
     await new Promise((r) => setTimeout(r, 200))
-    const y = scrollY
-    const chip = [...rail.querySelectorAll('.menu-cat')].pop()
+    const chip = [...rail.querySelectorAll('.cat-chip')].pop()
     chip.click()
-    await new Promise((r) => setTimeout(r, 1000))
+    await new Promise((r) => setTimeout(r, 1600))
     const c = chip.getBoundingClientRect(), q = rail.getBoundingClientRect()
-    return { pressed: chip.getAttribute('aria-pressed'), clear: c.left >= q.left + 16 && c.right <= q.right - 16, dy: Math.round(scrollY - y), wide: document.documentElement.scrollWidth - document.documentElement.clientWidth }
+    const target = document.querySelector(chip.getAttribute('href')).getBoundingClientRect()
+    return { landed: target.top >= -2 && target.top < 400, top: Math.round(target.top), clear: c.left >= q.left - 1 && c.right <= q.right + 1, wide: document.documentElement.scrollWidth - document.documentElement.clientWidth }
   })()` })).result?.value
-  check('phone menu rail scrolls freely and reveals the selected chip', railGeo.snap === 'none' && advancing && railTap?.pressed === 'true' && railTap.clear && railTap.dy === 0 && railTap.wide <= 1, JSON.stringify({ snap: railGeo.snap, railSteps, max: railGeo.max, railTap }))
+  check('phone menu rail scrolls freely and reveals the selected chip', railGeo.snap === 'none' && advancing && railTap?.landed && railTap.clear && railTap.wide <= 1, JSON.stringify({ snap: railGeo.snap, railSteps, max: railGeo.max, railTap }))
 
   const GLASS = `(() => {
     const all = [...document.querySelectorAll('body *')]
@@ -1156,29 +1245,15 @@ async function main() {
     check(`LG hero chip backdrop ${w}x${h}`, c?.roots.length === 0 && /blur/.test(c.blur) && c.opacity < 1, JSON.stringify(c))
   }
 
-  // Menu categories: the capsule glides to the selected chip (part-way
-  // during the transition, exactly on the chip after it), stays decorative.
+  // The quick menu and its gliding glass capsule were replaced by the
+  // gateway and /menu/ (approved); the gateway's glass button carries the
+  // focus check below.
   await view(390, 844, true)
   await open(URL + '?lgcap=' + Date.now() + '#menu')
-  for (let i = 0; i < 30; i++) { if (await evalPage(`!!document.querySelector('#menu .glass-capsule[data-ready]')`)) break; await delay(200) }
-  await delay(600)
-  const cap = (await send('Runtime.evaluate', { awaitPromise: true, returnByValue: true, expression: `(async () => {
-    const rail = document.querySelector('#menu .menu-cats-rail'), capEl = rail.querySelector('.glass-capsule')
-    const chips = [...rail.querySelectorAll('.menu-cat')]
-    const at = () => { const a = capEl.getBoundingClientRect(), o = rail.getBoundingClientRect(); return { x: Math.round(a.left - o.left + rail.scrollLeft), w: Math.round(a.width) } }
-    const x0 = at()
-    chips[2].click()
-    await new Promise((r) => setTimeout(r, 140))
-    const mid = at()
-    await new Promise((r) => setTimeout(r, 900))
-    const end = at(), c = chips[2].getBoundingClientRect(), o = rail.getBoundingClientRect()
-    return { x0, mid, end, chip: { x: Math.round(c.left - o.left + rail.scrollLeft), w: Math.round(c.width) }, hidden: capEl.getAttribute('aria-hidden'), pe: getComputedStyle(capEl).pointerEvents, ink: getComputedStyle(chips[2]).color }
-  })()` })).result?.value
-  check('LG category capsule glides to the selection', cap && Math.abs(cap.end.x - cap.chip.x) <= 1 && Math.abs(cap.end.w - cap.chip.w) <= 1 && cap.mid.x > cap.x0.x && cap.mid.x < cap.end.x && cap.hidden === 'true' && cap.pe === 'none', JSON.stringify(cap))
+  await delay(1200)
 
   // Keyboard focus is visible on glass controls (outline outside the glass).
-  await evalPage(`document.querySelector('#menu .menu-cat').focus()`)
-  const focusCat = await evalPage(`(() => { const s = getComputedStyle(document.activeElement); return { w: parseFloat(s.outlineWidth), st: s.outlineStyle } })()`)
+  const focusCat = await evalPage(`(() => { const b = document.querySelector('#menu .gw-secondary'); b.focus({ focusVisible: true }); const s = getComputedStyle(document.activeElement); return { w: parseFloat(s.outlineWidth), st: s.outlineStyle } })()`)
   await view(390, 844, true)
   await open(URL + '?lgfocus=' + Date.now())
   await delay(1200)
@@ -1277,10 +1352,9 @@ async function main() {
   check('LG reduced transparency: solid surfaces without blur', Array.isArray(rt) && rt.length >= 3 && rt.every((x) => x.blur === 'none' && /^#[0-9a-f]{6}$|^rgb\(\d+ \d+ \d+\)$|^rgb\(\d+, \d+, \d+\)$/i.test(x.a) && x.rim), JSON.stringify(rt))
   await view(390, 844, true)
   await open(URL + '?lgrm=' + Date.now() + '#menu', true)
-  for (let i = 0; i < 30; i++) { if (await evalPage(`!!document.querySelector('#menu .glass-capsule[data-ready]')`)) break; await delay(200) }
-  await delay(500)
-  const rm = await evalPage(`(() => { const c = document.querySelector('#menu .glass-capsule'); const p = document.querySelector('.glass-press'); return { cap: getComputedStyle(c).transitionDuration, press: p ? getComputedStyle(p).transitionDuration : 'none' } })()`)
-  check('LG reduced motion: no capsule glide, no press animation', rm && parseFloat(rm.cap) <= 1e-5 && parseFloat(rm.press) <= 1e-5, JSON.stringify(rm))
+  await delay(1200)
+  const rm = await evalPage(`(() => { const p = document.querySelector('#menu .glass-press'); return { press: p ? getComputedStyle(p).transitionDuration : 'none' } })()`)
+  check('LG reduced motion: no press animation', rm && rm.press !== 'none' && parseFloat(rm.press) <= 1e-5, JSON.stringify(rm))
 
   // Unsupported backdrop-filter: the fallback rule exists and makes the
   // surfaces near-opaque (it cannot be forced on in Chromium, so the
@@ -1303,7 +1377,7 @@ async function main() {
   // ancestors filters, blurs, masks or fades (the 3D context survives).
   for (const [w, h, m] of [[390, 844, true], [1440, 900, false]]) {
     await view(w, h, m)
-    await open(URL + '?lgbook=' + w + Date.now() + '#menu')
+    await open(URL + 'menu/?lgbook=' + w + Date.now())
     for (let i = 0; i < 30; i++) { if (await evalPage(`!!document.querySelector('[data-testid=open-menu-book]')`)) break; await delay(200) }
     await evalPage(`document.querySelector('[data-testid=open-menu-book]').click()`)
     for (let i = 0; i < 60; i++) { if (await evalPage('!!(window.__book && window.__book.state().pages)')) break; await delay(100) }
@@ -1443,13 +1517,18 @@ async function main() {
   await open(URL + '?storybook=' + Date.now() + '#menu')
   for (let i = 0; i < 30; i++) { if (await evalPage(`!!document.querySelector('[data-testid=open-menu-book]')`)) break; await delay(200) }
   await delay(1200)
+  // The gateway's book link opens the real book on /menu/ (#book).
   await evalPage(`document.querySelector('[data-testid=open-menu-book]').click()`)
-  for (let i = 0; i < 60; i++) { if (await evalPage('!!(window.__book && window.__book.state().pages)')) break; await delay(100) }
-  await delay(700)
+  await delay(1500)
+  for (let i = 0; i < 60; i++) { if (await evalPage(`location.pathname === '/menu/' && !!document.querySelector('[role=dialog][aria-label="Ismail Biryani menu book"]')`)) break; await delay(100) }
+  const bookOpened = await evalPage(`location.pathname === '/menu/' && !!document.querySelector('[role=dialog][aria-label="Ismail Biryani menu book"]')`)
   await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 })
   await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 })
   await delay(900)
-  const bookClosed = await evalPage(`!document.documentElement.hasAttribute('data-menu-book') || document.documentElement.getAttribute('data-menu-book') !== 'open'`)
+  await evalPage('history.back()')
+  for (let i = 0; i < 40; i++) { if (await evalPage(`location.pathname === '/' && !!document.getElementById('story')`)) break; await delay(150) }
+  await delay(1500)
+  const bookClosed = bookOpened && (await evalPage(`location.pathname === '/' && !document.querySelector('[role=dialog][aria-label="Ismail Biryani menu book"]')`))
   await evalPage(REC)
   for (let i = 0; i < 260; i++) {
     await wheelBy(-240)

@@ -175,7 +175,7 @@ export function Footer() {
 function PhotoNote() {
   return (
     <p className="mt-10 border-t border-white/10 pt-4 text-xs text-cream/45">
-      Dish photographs are illustrative.{' '}
+      Dish photographs are illustrative; some scenes are digital illustrations.{' '}
       <a href="/photo-credits/" className="inline-flex min-h-11 items-center text-cream/65 underline decoration-white/20 underline-offset-2 transition-colors hover:text-saffron">
         Photo credits
       </a>

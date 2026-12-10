@@ -8,10 +8,9 @@ import { remoteImage } from '@/lib/remoteImage'
 import { useLenis } from '@/providers/lenisContext'
 import { cn } from '@/lib/utils'
 
-// Captions stay clean. Dish photographs need no tag (one site-wide note in
-// the footer, credits on /photo-credits/); digital illustrations keep one
-// word in the caption itself so no scene passes as a photograph.
-const fullCaption = (img) => (img.kind === 'ai' ? `${img.caption}, illustrated` : img.caption)
+// Captions stay clean (owner direction): what each frame is lives in its alt
+// text, one site-wide footer note and /photo-credits/ (data/gallery.js `kind`).
+const fullCaption = (img) => img.caption
 
 /**
  * The gallery (R7). A fixed, curated mosaic: every cell is filled at every

@@ -77,7 +77,7 @@ function foot(data) {
   <p><a href="${tel}">${esc(b.phoneDisplay)}</a> · <a href="mailto:${b.email}">${esc(b.email)}</a></p>
   <p>Open every day, ${esc(hours)}</p>
   <p class="foot-links"><a href="/">Home</a><a href="/menu/">Menu</a><a href="/visit/">Visit &amp; FAQ</a><a href="${site.socials.instagram}" rel="noopener">Instagram</a><a href="${site.socials.facebook}" rel="noopener">Facebook</a><a href="${site.socials.youtube}" rel="noopener">YouTube</a></p>
-  <p class="foot-note">Dish photographs are illustrative. <a href="/photo-credits/">Photo credits</a></p>
+  <p class="foot-note">Dish photographs are illustrative; some scenes are digital illustrations. <a href="/photo-credits/">Photo credits</a></p>
 </footer>`
 }
 
@@ -387,16 +387,17 @@ ${foot(data)}`
 /* -------------------------- /photo-credits/ ------------------------- */
 
 export function creditsPage(data) {
+  const cap = (t) => String(t || '').charAt(0).toUpperCase() + String(t || '').slice(1)
   const ext = (href, text, rel = 'noopener') => `<a href="${esc(href)}" rel="${rel}">${esc(text)}</a>`
   // Public-domain (CC0) files need no credit and are left out.
   const needs = (c) => c.kind === 'owner' || !/^CC0/.test(c.license || '')
   const site = data.siteCredits.filter(needs).map(
-    (c) => `<li><span class="what">${esc(c.subject.replace(/\s*\([^)]*\)\s*$/, ''))}</span> ${ext(c.source, c.title)} by ${esc(c.author)}, ${ext(c.licenseUrl, c.license, 'noopener license')}. ${esc(c.changes)}.</li>`
+    (c) => `<li><span class="what">${esc(c.subject.replace(/\s*\([^)]*\)\s*$/, ''))}</span> ${ext(c.source, c.title)} by ${esc(c.author)}, ${ext(c.licenseUrl, c.license, 'noopener license')}. ${esc(cap(c.changes))}.</li>`
   )
   const menu = data.menuCredits.filter(needs).map((c) =>
     c.kind === 'owner'
       ? `<li><span class="what">${esc(c.subject)}</span> Photograph by Ismail Biryani.</li>`
-      : `<li><span class="what">${esc(c.subject)}</span> ${ext(c.source, c.file)} by ${esc(c.author)}, Wikimedia Commons, ${ext(c.licenseUrl, c.license, 'noopener license')}. ${esc(c.changes)}.</li>`
+      : `<li><span class="what">${esc(c.subject)}</span> ${ext(c.source, c.file)} by ${esc(c.author)}, Wikimedia Commons, ${ext(c.licenseUrl, c.license, 'noopener license')}. ${esc(cap(c.changes))}.</li>`
   )
   const body = `<a class="skip" href="#content">Skip to content</a>
 ${bar(data, '')}
@@ -411,7 +412,7 @@ ${bar(data, '')}
 </section>
 <section class="credits-list" aria-labelledby="cr-menu">
   <h2 id="cr-menu">Menu</h2>
-  <ul>${menu.join('\n')}</ul>
+  <ul data-testid="menu-book-credits">${menu.join('\n')}</ul>
 </section>
 </main>
 ${foot(data)}`

@@ -102,7 +102,7 @@ html:root div:has(> button[aria-label^='Go to stage']) { gap: 0; }
 /* Narrow phones: icon + "WHATSAPP" cannot fit a 44px chip at 320px. */
 @media (max-width: 359.98px) {
   html:root [aria-label='Restaurant open status and contact'] .grid-cols-3 > a {
-    flex-direction: column; height: 50px; gap: 3px; border-radius: 16px;
+    flex-direction: column; height: 50px; gap: 3px; border-radius: 16px; --lg-r: 16px;
   }
 }
 /* Chapter dock at narrow widths: the decorative progress line hides below

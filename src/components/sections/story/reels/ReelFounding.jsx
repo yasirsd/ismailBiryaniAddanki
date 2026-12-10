@@ -84,7 +84,7 @@ export function ReelFounding({ chapter, active, index, total, mobile = false }) 
               <div className="absolute inset-0 bg-linear-to-t from-black/50 via-transparent to-transparent" />
             </div>
             <div className="mt-3 text-center font-serif text-sm leading-snug text-[#2b1c07]">
-              Our beginnings in Ongole, 2005, illustrated
+              Our beginnings in Ongole, 2005
             </div>
 
             {/* R7: both objects are pinned to the frame's left edge, outside
@@ -322,7 +322,7 @@ function MobileReelFounding({ chapter, active, index, total }) {
               <div className="absolute inset-0 bg-linear-to-t from-black/40 via-transparent to-transparent" />
             </div>
             <div className="mt-2 text-center font-serif text-[11px] text-[#2b1c07]">
-              Ongole, 2005, illustrated
+              Ongole, 2005
             </div>
           </div>
 
