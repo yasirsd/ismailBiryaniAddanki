@@ -7,6 +7,7 @@ import { prefersReducedMotion, scrollToY } from '@/lib/utils'
 import { usePauseOffscreen } from '@/hooks/usePauseOffscreen'
 import { useLenis } from '@/providers/lenisContext'
 import { remoteImage } from '@/lib/remoteImage'
+import { CEREMONY_PACE } from '@/lib/cinemaPacing'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -81,7 +82,8 @@ export function DumRevealDesktop() {
         scrollTrigger: {
           trigger: rootRef.current,
           start: 'top top',
-          end: () => `+=${(TOTAL - 1) * 100}%`,
+          // Scroll spent per stage; see cinemaPacing.
+          end: () => `+=${Math.round((TOTAL - 1) * 100 * CEREMONY_PACE)}%`,
           scrub: true,
           pin: true,
           anticipatePin: 1,

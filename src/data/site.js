@@ -1,8 +1,8 @@
 // Opening hours: the single source for the hero status card, the visit
 // section and (checked by a unit test) the JSON-LD in index.html.
-// RELEASE BLOCKER: the printed table menu says the restaurant closes at
-// 10.45 p.m.; the site says 11:00 PM. Owner to confirm, then change these
-// two values and "closes" in index.html.
+// Closing time confirmed by the owner on 2026-12-10: 11:00 PM (the printed
+// table menu's 10.45 p.m. is superseded). Change these two values and
+// "closes" in index.html together.
 const OPENS = '11:00'
 const CLOSES = '23:00'
 const clock = (hhmm) => {
@@ -53,7 +53,7 @@ export const site = {
     title: 'Ismail Biryani - The Art of Authentic Hyderabadi Dum Biryani',
     description:
       'Since 2005, Ismail Biryani has crafted the finest Hyderabadi Dum Biryani with premium basmati rice, traditional masalas and Sneha Farm chicken. Visit our Addanki branch.',
-    url: 'https://ismailbiryani.com/',
+    url: 'https://ismailbiryani.in/',
     image: 'https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=1200&q=75',
   },
 }

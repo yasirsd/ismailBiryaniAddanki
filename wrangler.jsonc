@@ -1,0 +1,23 @@
+// Cloudflare Workers Static Assets: serves the Vite build in ./dist.
+// Assets only. There is no Worker script ("main"), so every request is a
+// free static-asset request and no Worker code runs.
+// Build first (npm run build), then deploy with Wrangler at the approved
+// production cutover only: deploying attaches the official domain below.
+{
+  "name": "ismail-biryani",
+  "compatibility_date": "2026-12-09",
+  "assets": {
+    "directory": "./dist",
+    // A single page with in-page anchors and no client-side routes.
+    // Unknown paths get a real 404, never the home page with a 200.
+    "not_found_handling": "none"
+  },
+  // The official domain. Cloudflare creates its DNS record and certificate.
+  // www is not attached here: a zone Redirect Rule sends it to the root.
+  "routes": [
+    { "pattern": "ismailbiryani.in", "custom_domain": true }
+  ],
+  // No public copies on workers.dev or per-version preview URLs.
+  "workers_dev": false,
+  "preview_urls": false
+}

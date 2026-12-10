@@ -1,6 +1,24 @@
 # Development status
 
-Resume from this file. The Final Premium Edition is live in production (Dec 8); physical-device acceptance is still pending.
+Resume from this file. The Final Premium Edition is live in production (Dec 8). The Cloudflare release candidate is accepted and frozen (Dec 10).
+
+## Release candidate accepted, approvals recorded, engineering frozen (Dec 10)
+
+- **Owner approvals (chat, 2026-12-10):**
+  - the 30 menu book descriptions;
+  - representative menu photographs;
+  - photograph publication rights and permissions;
+  - existing dish names and spellings;
+  - dessert photographs and their publication;
+  - closing time 11:00 PM (the displayed time is kept);
+  - desktop scrolling Option R (story pace 1.5, Ceremony pace 3.0) and the Ceremony pin race fix;
+  - the existing mobile experience, for now;
+  - the menu book, Liquid Glass, overall design and functionality.
+- **Still excluded:** the 99 unpublished dishes stay unpublished; their questions are future content work. No prices.
+- **Candidate:** `index-iX2yi0Gf.js` / `index-dyi0iKtI.css`, 179 files; 263/263 automated checks.
+- **Hosting:** Cloudflare Workers static assets, custom domain `ismailbiryani.in`.
+- **Release procedure:** `Claude Restoration Archive/domain/cloudflare/CF3-release-runbook.md`.
+- **Evidence:** `Claude Restoration Archive/scroll-quality/S4-final-desktop-pacing.md`.
 M3 (menu book in the site) is committed and frozen on branch `feat/cinematic-menu-book` (not pushed, not merged, not deployed). LG1 (Liquid Glass) was an investigation only.
 
 ## M3 final checkpoint — always-visible contents, menu book frozen (Dec 8) — COMMITTED on the branch; NOT pushed, merged or deployed

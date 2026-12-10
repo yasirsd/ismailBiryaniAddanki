@@ -5,6 +5,7 @@ import { storyChapters } from '@/data/story'
 import { ChapterDock } from './ChapterDock'
 import { prefersReducedMotion, scrollToY } from '@/lib/utils'
 import { useLenis } from '@/providers/lenisContext'
+import { STORY_PACE } from '@/lib/cinemaPacing'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -76,13 +77,20 @@ export function StoryDesktop({ restoreTo = null, onActive, renderReel }) {
         scrollTrigger: {
           trigger: pin,
           start: 'top top',
-          end: () => `+=${getScrollDistance()}`,
+          // Scroll spent per pixel of horizontal travel; see cinemaPacing.
+          end: () => `+=${Math.round(getScrollDistance() * STORY_PACE)}`,
           pin: true,
           pinSpacing: true,
           anticipatePin: 1,
           scrub: true,
           fastScrollEnd: true,
           invalidateOnRefresh: true,
+          // The Ceremony below is lazy-loaded and can create its pin first.
+          // Any refreshPriority makes GSAP refresh in page order, highest
+          // priority first, so the Ceremony's start always includes this
+          // pin's scroll length. Without it, when the Ceremony won the
+          // load race, it never pinned and its dots jumped to the wrong place.
+          refreshPriority: 1,
           onUpdate: (self) => {
             const raw = self.progress * (TOTAL - 1)
             const next = Math.min(TOTAL - 1, Math.round(raw))

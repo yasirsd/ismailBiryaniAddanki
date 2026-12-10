@@ -1,3 +1,3 @@
 User-agent: *
 Allow: /
-Sitemap: https://ismailbiryani.com/sitemap.xml
+Sitemap: https://ismailbiryani.in/sitemap.xml

@@ -136,6 +136,22 @@ the reasoning and photograph requirements for all 129 entries.
 - **Apricot** (`apricot`)
   - Which dessert is this (for example Qubani ka Meetha, an apricot sweet)? The owner photograph IMG_6868 shows two unnamed desserts (a set cream in cups and a sponge with a yellow-orange top); is either of them this item? Confirm the name to print.
 
+## Owner approvals for the first menu book release (2026-12-10)
+
+Given by the owner in chat on 2026-12-10, for the 30 dishes published in the
+book:
+
+- **Book descriptions:** all 30 approved as shown (`BLURBS` in `src/data/menu.js`).
+- **Representative photographs:** approved (whole-menu question 2).
+- **Photograph publication rights and permissions:** confirmed (covers questions 4 and 5).
+- **Dish names and spellings:** the existing printed spellings are approved (question 1).
+- **Dessert photographs and their publication:** approved (question 5).
+- **Closing time:** 11:00 PM, as the site shows (question 6).
+- **No prices** on the website or in the menu book.
+
+The 99 unpublished entries stay unpublished. The dish questions below are
+future content work and do not block this 30-dish release.
+
 ## Questions about the whole menu (M3)
 
 1. **Printed spellings in the book.** Dish names are shown as printed, with
@@ -161,13 +177,13 @@ the reasoning and photograph requirements for all 129 entries.
 5. **Desserts opener** (owner photograph IMG_6868): written permission is not
    recorded, and the two desserts in it are unnamed (see Apricot).
 6. **Closing time.** The printed menu says 10.45 p.m.; the site says
-   11:00 PM (release blocker recorded in `src/data/site.js`).
+   11:00 PM. **Answered 2026-12-10: 11:00 PM is correct.**
 
 ## Book descriptions (for owner review)
 
 Each dish in the menu book carries one short description, written from what
-the dish commonly is, not from the kitchen's own recipe. None is confirmed by
-the owner. Correct any that differ from how the dish is made here (for
+the dish commonly is, not from the kitchen's own recipe. **All 30 approved by
+the owner on 2026-12-10.** Any later correction is still welcome: Correct any that differ from how the dish is made here (for
 example the meat cut, the gravy, or the use of butter or cashew), or replace
 any with the kitchen's own wording. Source: `BLURBS` in `src/data/menu.js`.
 
