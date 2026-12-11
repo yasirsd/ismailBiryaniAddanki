@@ -4,6 +4,13 @@ import { MotionConfig } from 'framer-motion'
 import { STORY_CINEMA_QUERY, useIsMobile } from '@/hooks/useMediaQuery'
 import { useSkipOffscreen } from '@/hooks/useSkipOffscreen'
 import { prefersReducedMotion } from '@/lib/utils'
+import {
+  finishHomeRestore,
+  homeLayoutPending,
+  homeRestoreTarget,
+  pendingHomeRestore,
+  saveHomePosition,
+} from '@/lib/homeRestore'
 import { ThemeProvider } from '@/providers/ThemeProvider'
 import { useLenis } from '@/providers/lenisContext'
 import { SmoothScroll } from '@/providers/SmoothScroll'
@@ -61,7 +68,7 @@ const Contact = lazy(() =>
 )
 
 function SectionFallback() {
-  return <div className="h-32 w-full" aria-hidden />
+  return <div data-section-pending="" className="h-32 w-full" aria-hidden />
 }
 
 function SectionMiss({ label }) {
@@ -92,12 +99,28 @@ function hashId() {
   return /^[\w-]+$/.test(id) ? id : ''
 }
 
+// Set once the Back/Forward position (lib/homeRestore.js) has been restored
+// or given up for the reader's own scrolling; survives StrictMode remounts.
+let homeRestoreDone = false
+const endHomeRestore = () => {
+  if (homeRestoreDone || !pendingHomeRestore) return
+  homeRestoreDone = true
+  finishHomeRestore()
+}
+
 function BelowFold({ children }) {
   const ref = useRef(null)
   const getLenis = useLenis()
+  // Back/Forward to a saved position needs the whole page, so the sections
+  // mount at once, as they do for a hash link.
   const [show, setShow] = useState(() =>
-    typeof window !== 'undefined' && window.location.hash.length > 1
+    typeof window !== 'undefined' &&
+    (window.location.hash.length > 1 || (!!pendingHomeRestore && !homeRestoreDone))
   )
+  useEffect(() => {
+    window.addEventListener('pagehide', saveHomePosition)
+    return () => window.removeEventListener('pagehide', saveHomePosition)
+  }, [])
   // Phones and tablets: sections far from the screen are not painted. The
   // desktop cinema is left alone; its pins measure the whole page.
   const touchLayout = useIsMobile()
@@ -195,31 +218,84 @@ function BelowFold({ children }) {
       }
       frame = requestAnimationFrame(tick)
     }
+    // Back/Forward without the back-forward cache: wait until the page is
+    // complete (no section or story still loading, Lenis ready on the
+    // cinema, target and page height unchanged for three frames), then
+    // scroll there once. Only a later layout shift under the restored
+    // position is corrected (at most twice).
+    const restorePosition = () => {
+      const mine = ++generation
+      cancelAnimationFrame(frame)
+      const started = performance.now()
+      let last = ''
+      let stable = 0
+      let restoredTo = -1
+      let restoredAt = 0
+      let corrections = 0
+      const go = (y) => {
+        const lenis = getLenis()
+        if (lenis) lenis.scrollTo(y, { immediate: true, force: true, lock: false })
+        else window.scrollTo(0, y)
+        restoredTo = y
+        restoredAt = performance.now()
+      }
+      const tick = () => {
+        if (mine !== generation) return
+        const now = performance.now()
+        const y = homeRestoreTarget(pendingHomeRestore)
+        if (restoredTo < 0) {
+          const wantsLenis =
+            window.matchMedia(STORY_CINEMA_QUERY).matches &&
+            window.matchMedia('(pointer: fine)').matches &&
+            !prefersReducedMotion()
+          const waiting = homeLayoutPending() || (wantsLenis && !getLenis())
+          const key = `${y}:${document.documentElement.scrollHeight}`
+          stable = !waiting && key === last ? stable + 1 : 0
+          last = key
+          if (stable >= 3 || now - started > 4000) go(y)
+        } else if (Math.abs(y - restoredTo) > 10 && corrections < 2) {
+          corrections += 1
+          go(y)
+        } else if (now - restoredAt > 800) {
+          endHomeRestore()
+          return
+        }
+        frame = requestAnimationFrame(tick)
+      }
+      frame = requestAnimationFrame(tick)
+    }
     const onUserIntent = (event) => {
       if (event.type === 'wheel' || event.type === 'touchmove') {
         stopHash()
+        endHomeRestore()
         return
       }
       const target = event.target
       if (target instanceof Element && target.closest('button[aria-label^="Chapter "]')) {
         stopHash()
+        endHomeRestore()
       }
     }
-    scrollToHash()
-    window.addEventListener('hashchange', scrollToHash)
+    const onHashChange = () => {
+      endHomeRestore()
+      scrollToHash()
+    }
+    if (pendingHomeRestore && !homeRestoreDone) restorePosition()
+    else scrollToHash()
+    window.addEventListener('hashchange', onHashChange)
     document.addEventListener('click', onUserIntent, true)
     window.addEventListener('wheel', onUserIntent, { capture: true, passive: true })
     window.addEventListener('touchmove', onUserIntent, { capture: true, passive: true })
     return () => {
       stopHash()
-      window.removeEventListener('hashchange', scrollToHash)
+      window.removeEventListener('hashchange', onHashChange)
       document.removeEventListener('click', onUserIntent, true)
       window.removeEventListener('wheel', onUserIntent, { capture: true })
       window.removeEventListener('touchmove', onUserIntent, { capture: true })
     }
   }, [show, getLenis])
   return (
-    <div ref={ref}>
+    <div ref={ref} data-below-fold="">
       {show ? children : <div className="h-32" aria-hidden />}
     </div>
   )

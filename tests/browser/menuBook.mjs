@@ -482,14 +482,20 @@ async function main() {
       for (let i = 0; i < 40 && !(await ev(`!!document.querySelector('#menu [data-testid=open-menu-book]')`)); i++) await delay(200)
       await delay(1500)
       const gw = await ev(`({ book: document.querySelector('#menu [data-testid=open-menu-book]')?.getAttribute('href'), explore: [...document.querySelectorAll('#menu a')].some((a) => a.getAttribute('href') === '/menu/') })`)
-      await ev(`document.querySelector('#menu [data-testid=open-menu-book]').scrollIntoView({ block: 'center' }); new Promise((res) => { let last = -1, n = 0, k = 0; const t = setInterval(() => { k++; if (Math.round(scrollY) === last) n++; else { n = 0; last = Math.round(scrollY) } if (n >= 4 || k > 60) { clearInterval(t); res(true) } }, 100) })`); await delay(300)
+      const settleY = `new Promise((res) => { let last = -1, n = 0, k = 0; const t = setInterval(() => { k++; if (Math.round(scrollY) === last) n++; else { n = 0; last = Math.round(scrollY) } if (n >= 4 || k > 60) { clearInterval(t); res(Math.round(scrollY)) } }, 100) })`
+      await ev(`document.querySelector('#menu [data-testid=open-menu-book]').scrollIntoView({ block: 'center' }); ${settleY}`); await delay(300)
+      const gwFrom = await ev('Math.round(scrollY)')
       await press('#menu [data-testid=open-menu-book]')
       for (let i = 0; i < 40 && !(await ev(`location.pathname === '/menu/'`)); i++) await delay(150)
       const gwOpened = await waitBook(); await delay(500)
       await ev('history.back()'); await delay(1000)
-      if (await ev(`location.pathname === '/menu/'`)) { await ev('history.back()'); await delay(2500) }
+      const gwFirstBack = await ev(`({ url: location.pathname, overlay: !!document.querySelector('.mb-overlay') })`)
+      if (gwFirstBack.url === '/menu/') { await ev('history.back()'); await delay(2500) }
       const gwBack = await ev('location.pathname')
-      check(`gateway book link opens the book on /menu/; Back returns home ${w}x${h}`, gw.book === '/menu/#book' && gw.explore && gwOpened && gwBack === '/', { gw, gwOpened, gwBack })
+      // The reader comes back where they left, not merely to the home page.
+      const gwBackY = gwBack === '/' ? await ev(settleY) : -1
+      check(`gateway book link opens the book on /menu/; Back returns home ${w}x${h}`, gw.book === '/menu/#book' && gw.explore && gwOpened && gwFirstBack.url === '/menu/' && !gwFirstBack.overlay && gwBack === '/', { gw, gwOpened, gwFirstBack, gwBack })
+      check(`Back restores the home position left from the gateway ${w}x${h}`, Math.abs(gwBackY - gwFrom) <= 10, { gwFrom, gwBackY })
     }
   } finally {
     ws.close()
