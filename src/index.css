@@ -1389,3 +1389,111 @@ summary:focus-visible {
   .glass-press:active { background-color: rgb(229 154 46 / 0.1); }
   .glass-press:focus-visible { outline: 2px solid var(--color-saffron); outline-offset: 3px; }
 }
+
+/* Reservation request form (src/components/sections/reservation). Choices
+   are native radios (keyboard, disabled state and form semantics come from
+   the browser); the visible chip is the span after each one. */
+@layer components {
+  .reserve { scroll-margin-top: calc(var(--header-h, 72px) + 12px); }
+  .reserve-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgb(241 230 208 / 0.6);
+  }
+  .reserve-choice { position: relative; display: block; min-width: 0; }
+  .reserve-day,
+  .reserve-slot {
+    display: flex;
+    min-height: 48px;
+    width: 100%;
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    border-radius: 1rem;
+    border: 1px solid rgb(255 255 255 / 0.1);
+    background: rgb(255 255 255 / 0.03);
+    color: rgb(241 230 208 / 0.9);
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .reserve-day { min-height: 68px; flex-direction: column; gap: 3px; padding: 6px 2px; text-align: center; }
+  .reserve-slot { font-size: 0.875rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  @media (hover: hover) {
+    .reserve-choice:hover input:not(:disabled) + .reserve-day,
+    .reserve-choice:hover input:not(:disabled) + .reserve-slot,
+    .reserve-choice:hover .reserve-day { border-color: rgb(229 154 46 / 0.45); }
+  }
+  .reserve-choice input:checked + span,
+  .reserve-day.is-on {
+    border-color: transparent;
+    background: linear-gradient(135deg, #f0c060, #d4962c);
+    color: #111111;
+  }
+  .reserve-choice input:focus-visible + span {
+    outline: 2px solid var(--color-saffron);
+    outline-offset: 2px;
+  }
+  .reserve-stepper {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border-radius: 9999px;
+    border: 1px solid rgb(255 255 255 / 0.12);
+    padding: 3px;
+  }
+  .reserve-stepper button {
+    display: grid;
+    height: 46px;
+    width: 46px;
+    place-items: center;
+    border-radius: 9999px;
+    color: #f0c060;
+    transition: background-color 0.2s, color 0.2s;
+  }
+  .reserve-stepper button:not(:disabled):active { background: rgb(229 154 46 / 0.16); }
+  .reserve-stepper button:disabled { color: rgb(241 230 208 / 0.25); cursor: not-allowed; }
+  .reserve-stepper output {
+    min-width: 2.25rem;
+    text-align: center;
+    font-size: 1.125rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: rgb(241 230 208);
+  }
+  .reserve-input {
+    width: 100%;
+    border-radius: 1rem;
+    border: 1px solid rgb(255 255 255 / 0.1);
+    background: rgb(255 255 255 / 0.03);
+    padding: 0.8rem 1rem;
+    font-size: 1rem; /* 16 px: iOS does not zoom on focus */
+    color: rgb(241 230 208);
+    outline: none;
+    scroll-margin-bottom: 120px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .reserve-input::placeholder { color: rgb(241 230 208 / 0.3); }
+  .reserve-input:focus { border-color: rgb(229 154 46 / 0.7); box-shadow: 0 0 0 3px rgb(229 154 46 / 0.18); }
+  .reserve-input[aria-invalid='true'] { border-color: rgb(248 113 113 / 0.75); }
+  .reserve-error {
+    display: block;
+    margin-top: 0.5rem;
+    font-size: 0.8125rem;
+    color: rgb(252 165 165);
+  }
+  .reserve-notice {
+    border-radius: 0.875rem;
+    border: 1px solid rgb(229 154 46 / 0.35);
+    background: rgb(229 154 46 / 0.08);
+    padding: 0.625rem 0.875rem;
+    font-size: 0.8125rem;
+    color: rgb(241 230 208 / 0.9);
+  }
+  .reserve fieldset:focus-visible,
+  .reserve [role='group']:focus-visible { outline: 2px solid var(--color-saffron); outline-offset: 6px; border-radius: 0.75rem; }
+  @media (prefers-reduced-motion: reduce) {
+    .reserve-day, .reserve-slot, .reserve-input, .reserve-stepper button { transition: none; }
+  }
+}

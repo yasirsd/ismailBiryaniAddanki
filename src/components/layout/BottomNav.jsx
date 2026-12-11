@@ -127,7 +127,7 @@ export function BottomNav() {
       id: 'reserve',
       match: 'contact',
       label: 'Reserve',
-      href: '#contact',
+      href: '#reserve',
       Icon: Phone,
       accent: 'primary',
     },

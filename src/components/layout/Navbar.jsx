@@ -150,8 +150,8 @@ export function Navbar() {
                     when the restaurant replies. Call, WhatsApp and
                     Directions stay in the hero card and the visit section. */}
                 <a
-                  href="#contact"
-                  onClick={() => focusSectionById('contact')}
+                  href="#reserve"
+                  onClick={() => focusSectionById('reserve')}
                 >
                   <CalendarDays size={14} />
                   Request a table
@@ -205,7 +205,7 @@ export function Navbar() {
  * ------------------------------------------------------------------ */
 function MobileDrawer({ id, links, headerRef, onClose, onDismiss }) {
   const waLink = `https://wa.me/${site.branch.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(
-    'Hello Ismail Biryani, I would like to make a reservation.'
+    'Hello Ismail Biryani, I would like to place an order.'
   )}`
   const telLink = `tel:${site.branch.phone.replace(/\s/g, '')}`
   const focusSection = (href) => {
@@ -386,8 +386,8 @@ function MobileDrawer({ id, links, headerRef, onClose, onDismiss }) {
 
         <div className="border-t border-[color:var(--glass-edge)] bg-black/25 px-5 py-4">
           <Button asChild variant="gold" size="md" className="w-full">
-            <a href="#contact" onClick={() => focusSection('#contact')}>
-              <Phone size={14} /> Reserve a table
+            <a href="#reserve" onClick={() => focusSection('#reserve')}>
+              <CalendarDays size={14} /> Reserve a table
             </a>
           </Button>
         </div>

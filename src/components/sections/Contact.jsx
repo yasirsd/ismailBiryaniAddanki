@@ -1,12 +1,10 @@
-import { useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { motion } from 'framer-motion'
 import {
   Clock,
   Mail,
   MapPin,
   MessageCircle,
   Phone,
-  Send,
 } from 'lucide-react'
 import { SectionHeader } from '@/components/ui/SectionHeader'
 import { Button } from '@/components/ui/Button'
@@ -16,6 +14,7 @@ import {
   YoutubeIcon,
 } from '@/components/ui/BrandIcons'
 import { site } from '@/data/site'
+import { ReservationForm } from './reservation/ReservationForm'
 
 const socialLinks = [
   { label: 'Instagram', href: site.socials.instagram, Icon: InstagramIcon },
@@ -24,25 +23,7 @@ const socialLinks = [
 ]
 
 export function Contact() {
-  const [whatsappHref, setWhatsappHref] = useState(null)
-
-  function onSubmit(e) {
-    e.preventDefault()
-    const data = new FormData(e.currentTarget)
-    const text = (key) => String(data.get(key) || '').trim()
-    const lines = [
-      'Hello Ismail Biryani, I would like to enquire.',
-      text('name') ? `Name: ${text('name')}` : '',
-      text('phone') ? `Phone: ${text('phone')}` : '',
-      text('date') ? `Date: ${text('date')}` : '',
-      text('occasion') ? `Occasion: ${text('occasion')}` : '',
-      text('message') ? `Note: ${text('message')}` : '',
-    ].filter(Boolean)
-    const digits = site.branch.whatsapp.replace(/\D/g, '')
-    setWhatsappHref(`https://wa.me/${digits}?text=${encodeURIComponent(lines.join('\n'))}`)
-  }
-
-  const waLink = `https://wa.me/${site.branch.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent('Hello Ismail Biryani, I would like to make a reservation.')}`
+  const waLink = `https://wa.me/${site.branch.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent('Hello Ismail Biryani, I would like to place an order.')}`
   const telLink = `tel:${site.branch.phone.replace(/\s/g, '')}`
 
   return (
@@ -65,7 +46,7 @@ export function Contact() {
               <span className="gradient-text-fire">in Addanki.</span>
             </>
           }
-          subtitle="Reserve ahead, walk in like family, or send us a note. We would love to meet you."
+          subtitle="Request a table ahead, or simply walk in. We would love to meet you."
           invert
           className="max-w-2xl"
         />
@@ -234,7 +215,8 @@ export function Contact() {
             </motion.div>
           </div>
 
-          {/* Right column - form / success card (swaps in place) */}
+          {/* Right column: the reservation request form (one shared
+              implementation; every Reserve action links to #reserve). */}
           <motion.div
             initial={{ opacity: 0, y: 30 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -242,137 +224,10 @@ export function Contact() {
             transition={{ duration: 0.9, delay: 0.05, ease: [0.16, 1, 0.3, 1] }}
             className="relative"
           >
-            <AnimatePresence mode="wait" initial={false}>
-                <motion.form
-                  key="form"
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -12 }}
-                  transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-                  onSubmit={onSubmit}
-                  className="glass-panel relative flex flex-col overflow-hidden rounded-[2rem] p-6 md:p-8"
-                >
-                  <div className="eyebrow text-saffron">Send an enquiry</div>
-                  <h3 className="mt-3 text-2xl font-extrabold tracking-tight md:text-3xl">
-                    Reserve, cater or just say hi.
-                  </h3>
-                  <p className="mt-3 text-cream/70">
-                    This is a request, not a confirmed booking. Your table is
-                    confirmed only when the restaurant replies. This page
-                    cannot send it by itself: call, or continue on WhatsApp
-                    so the restaurant receives your note.
-                  </p>
-                  {whatsappHref ? (
-                    <div
-                      role="status"
-                      aria-live="polite"
-                      className="mt-5 rounded-2xl border border-saffron/40 bg-saffron/10 p-4 text-sm text-cream"
-                    >
-                      <p>
-                        The enquiry was not sent. Open WhatsApp to deliver this
-                        note, or call the restaurant.
-                      </p>
-                      <div className="mt-3 flex flex-wrap gap-3">
-                        <Button asChild variant="gold" size="md">
-                          <a href={whatsappHref} target="_blank" rel="noreferrer">
-                            <MessageCircle size={16} />
-                            Open WhatsApp
-                          </a>
-                        </Button>
-                        <Button asChild variant="ghost" size="md">
-                          <a href={telLink}>
-                            <Phone size={16} />
-                            Call now
-                          </a>
-                        </Button>
-                      </div>
-                    </div>
-                  ) : null}
-
-                  <div className="mt-8 grid gap-5">
-                    <Field
-                      id="name"
-                      label="Full name"
-                      autoComplete="name"
-                      placeholder="Your good name"
-                    />
-                    {/* Phone + Date - stacks on tiny phones (< 480px) so each
-                        input gets full width, then goes to two-up. */}
-                    <div className="grid gap-5 min-[480px]:grid-cols-2">
-                      <Field
-                        id="phone"
-                        type="tel"
-                        label="Phone / WhatsApp"
-                        autoComplete="tel"
-                        placeholder="+91 ..."
-                      />
-                      <Field
-                        id="date"
-                        type="date"
-                        label="Preferred date"
-                      />
-                    </div>
-                    <Field
-                      as="select"
-                      id="occasion"
-                      label="Occasion"
-                      options={[
-                        'Family dinner',
-                        'Group booking (10+)',
-                        'Wedding catering',
-                        'Corporate order',
-                        'Just visiting',
-                      ]}
-                    />
-                    <Field
-                      as="textarea"
-                      id="message"
-                      label="Message"
-                      placeholder="Tell us about your visit or event..."
-                    />
-                  </div>
-
-                  <div className="mt-8 flex flex-col-reverse items-stretch gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <p className="text-xs text-cream/50">
-                      We respect your privacy. No spam, ever.
-                    </p>
-                    <Button type="submit" variant="gold" size="lg">
-                      Continue on WhatsApp
-                      <Send size={16} />
-                    </Button>
-                  </div>
-                </motion.form>
-            </AnimatePresence>
+            <ReservationForm />
           </motion.div>
         </div>
       </div>
     </section>
-  )
-}
-
-function Field({ id, label, as = 'input', options, ...rest }) {
-  const commonClass =
-    'peer w-full rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3.5 text-base text-cream placeholder:text-cream/30 outline-none transition-colors focus:border-saffron/70 focus:ring-2 focus:ring-saffron/20'
-
-  return (
-    <label htmlFor={id} className="flex flex-col gap-2">
-      <span className="eyebrow text-cream/50">{label}</span>
-      {as === 'textarea' ? (
-        <textarea id={id} name={id} rows={4} className={commonClass} {...rest} />
-      ) : as === 'select' ? (
-        <select id={id} name={id} className={commonClass} defaultValue="" {...rest}>
-          <option value="" disabled>
-            Choose one
-          </option>
-          {options?.map((o) => (
-            <option key={o} value={o} className="bg-luxury-black text-cream">
-              {o}
-            </option>
-          ))}
-        </select>
-      ) : (
-        <input id={id} name={id} className={commonClass} {...rest} />
-      )}
-    </label>
   )
 }

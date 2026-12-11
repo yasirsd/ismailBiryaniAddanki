@@ -280,7 +280,7 @@ export function menuPage(data) {
   <div class="actions" role="group" aria-label="Contact the restaurant">
     <a class="act" href="${tel}">${icon.phone}<span>Call</span></a>
     <a class="act" href="${wa('Hello Ismail Biryani, I would like to order.')}" rel="noopener">${icon.chat}<span>WhatsApp</span></a>
-    <a class="act act-gold" href="${wa('Hello Ismail Biryani, I would like to reserve a table.')}" rel="noopener">${icon.seat}<span>Reserve</span></a>
+    <a class="act act-gold" href="/#reserve">${icon.seat}<span>Reserve</span></a>
     <a class="act" href="${b.mapLink}" rel="noopener">${icon.pin}<span>Directions</span></a>
   </div>
 </section>`
@@ -331,8 +331,9 @@ export function visitPage(data) {
   const { b, tel, wa, hours } = ctx(data)
   const actions = `<div class="actions" role="group" aria-label="Contact the restaurant">
     <a class="act" href="${tel}">${icon.phone}<span>Call</span></a>
-    <a class="act" href="${wa('Hello Ismail Biryani, I would like to reserve a table.')}" rel="noopener">${icon.chat}<span>WhatsApp</span></a>
-    <a class="act act-gold" href="${b.mapLink}" rel="noopener">${icon.pin}<span>Directions</span></a>
+    <a class="act" href="${wa('Hello Ismail Biryani')}" rel="noopener">${icon.chat}<span>WhatsApp</span></a>
+    <a class="act act-gold" href="/#reserve">${icon.seat}<span>Reserve</span></a>
+    <a class="act" href="${b.mapLink}" rel="noopener">${icon.pin}<span>Directions</span></a>
   </div>`
   const body = `<a class="skip" href="#content">Skip to content</a>
 ${bar(data, 'visit')}

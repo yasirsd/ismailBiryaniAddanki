@@ -82,7 +82,7 @@ export function OpenNowCard({ className, variant = 'full', fade }) {
 
   const waNumber = site.branch.whatsapp.replace(/\D/g, '')
   const waMessage = encodeURIComponent(
-    `Hello Ismail Biryani, I would like to make a reservation.`
+    `Hello Ismail Biryani, I would like to place an order.`
   )
   const waLink = `https://wa.me/${waNumber}?text=${waMessage}`
   const telLink = `tel:${site.branch.phone.replace(/\s/g, '')}`

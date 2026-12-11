@@ -9,11 +9,12 @@
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "node --test tests/unit/remoteImage.test.js tests/unit/imageAudit.test.js tests/unit/business.test.js tests/unit/menuCatalogue.test.js tests/unit/hosting.test.js",
+    "test": "node --test tests/unit/remoteImage.test.js tests/unit/imageAudit.test.js tests/unit/business.test.js tests/unit/menuCatalogue.test.js tests/unit/hosting.test.js tests/unit/reservation.test.js",
     "test:browser": "node tests/browser/regression.mjs",
     "test:menu-book": "node tests/browser/menuBook.mjs",
     "test:scroll-pacing": "node tests/browser/scrollPacing.mjs",
-    "test:scroll-restore": "node tests/browser/scrollRestore.mjs"
+    "test:scroll-restore": "node tests/browser/scrollRestore.mjs",
+    "test:reservation": "node tests/browser/reservation.mjs"
   },
   "dependencies": {
     "@radix-ui/react-accordion": "^1.2.15",

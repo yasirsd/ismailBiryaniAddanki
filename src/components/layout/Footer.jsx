@@ -20,7 +20,7 @@ const columns = [
       { label: 'Directions', href: site.branch.mapLink, external: true },
       { label: `Call ${site.branch.phoneDisplay}`, href: `tel:${site.branch.phone.replace(/\s/g, '')}` },
       { label: 'WhatsApp us', href: `https://wa.me/${site.branch.whatsapp.replace(/\D/g, '')}`, external: true },
-      { label: 'Reserve a table', href: '#contact' },
+      { label: 'Reserve a table', href: '#reserve' },
       { label: 'Hours & FAQ', href: '/visit/' },
     ],
   },

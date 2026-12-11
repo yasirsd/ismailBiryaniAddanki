@@ -604,62 +604,62 @@ async function main() {
 
   await view(390, 844, true)
   await send('Network.setBlockedURLs', { urls: [] })
-  await open(URL + '#contact')
+  // The reservation request form (#reserve inside #contact). Fields are
+  // React-controlled, so values go in through the native setter and an
+  // input event. window.open is recorded, never followed: no message is
+  // sent to WhatsApp from a test.
+  const FILL = (name, note) => `(() => {
+    const form = document.getElementById('reserve')
+    if (!form) return false
+    window.__opened = []; window.open = (u) => { window.__opened.push(String(u)); return null }
+    const days = form.querySelectorAll('input[name=date]')
+    days[1].click()
+    form.querySelector('input[name=time]').click()
+    const set = (el, v) => { Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value').set.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true })) }
+    set(form.querySelector('[name="name"]'), ${JSON.stringify(name)})
+    set(form.querySelector('[name="note"]'), ${JSON.stringify(note)})
+    return true
+  })()`
+  const SENT = `(() => {
+    const form = document.getElementById('reserve')
+    const status = form ? form.querySelector('[role="status"].rounded-2xl') : null
+    const link = status ? [...status.querySelectorAll('a')].find((a) => /wa\\.me/.test(a.href)) : null
+    let text = ''
+    try { text = decodeURIComponent((link || {}).href || '') } catch { text = (link || {}).href || '' }
+    return { present: !!status, status: status ? status.textContent : '', opened: (window.__opened || []).length, text, errors: form ? [...form.querySelectorAll('.reserve-error')].map((e) => e.textContent) : [] }
+  })()`
+  await open(URL + '#reserve')
   let formReady = false
   for (let i = 0; i < 20; i++) {
-    formReady = await evalPage(`!!document.querySelector('#contact form')`)
+    formReady = await evalPage(`!!document.querySelector('#contact form#reserve input[name=time]')`)
     if (formReady) break
     await delay(200)
   }
-  const submitted = await evalPage(`(() => {
-    const form = document.querySelector('#contact form')
-    if (!form) return false
-    form.querySelector('[name="name"]').value = 'Amina'
-    form.querySelector('[name="message"]').value = 'A table for four'
-    form.requestSubmit()
-    return true
-  })()`)
+  await evalPage(FILL('Amina', 'A table for four'))
+  await delay(200)
+  await evalPage(`document.querySelector('#reserve button[type=submit]').click()`)
   await delay(300)
-  const form = await evalPage(`(() => {
-    if (!${submitted ? 'true' : 'false'}) return { present: false }
-    const status = document.querySelector('#contact [role="status"]')
-    return { present: true, text: status ? status.textContent : '', href: status ? (status.querySelector('a')||{}).href || '' : '' }
-  })()`)
-  check('form does not claim success', form?.present !== false && /was not sent/.test(form?.text || '') && !/Enquiry received|we'll call you/i.test(form?.text || ''), form?.text)
-  check('form whatsapp carries the note', /wa\.me/.test(form?.href || '') && /Amina/.test(decodeURIComponent(form?.href || '')), form?.href)
-  await evalPage(`(() => {
-    const form = document.querySelector('#contact form')
-    if (!form) return false
-    form.querySelector('[name="name"]').value = "O'Brien & Co"
-    form.querySelector('[name="message"]').value = 'Line one\\nLine two'
-    form.requestSubmit()
-    return true
-  })()`)
+  const form = await evalPage(SENT)
+  check('form does not claim success', form?.present === true && /confirmed only when the restaurant replies/.test(form.status) && !/Enquiry received|we'll call you|request sent|booking confirmed/i.test(form.status), form?.status)
+  check('form whatsapp carries the note', form?.opened === 1 && /wa\.me\/919010111454/.test(form.text) && /Name: Amina/.test(form.text) && /Note: A table for four/.test(form.text), form?.text)
+  await evalPage(FILL("O'Brien & Co", 'Line one\nLine two'))
+  await delay(2300) // past the double-press guard
+  await evalPage(`document.querySelector('#reserve button[type=submit]').click()`)
   await delay(300)
+  const sent2 = await evalPage(SENT)
   const encoded = await evalPage(`(() => {
-    const status = document.querySelector('#contact [role="status"]')
-    const href = status ? (status.querySelector('a') || {}).href || '' : ''
-    let text = ''
-    try { text = decodeURIComponent(href) } catch { text = href }
     const tel = [...document.querySelectorAll('a[href^="tel:"]')].map((a) => a.getAttribute('href'))
     const maps = document.querySelectorAll('a[href*="maps.app.goo.gl"]').length
     const blank = [...document.querySelectorAll('a')].some((a) => {
       const href = a.getAttribute('href') || ''
       return href === '' || href === '#' || href.startsWith('javascript:')
     })
-    return {
-      present: !!status,
-      honest: /was not sent/.test(status ? status.textContent : ''),
-      text,
-      tel,
-      maps,
-      blank,
-    }
+    return { tel, maps, blank }
   })()`)
   check(
     'form encodes punctuation and stays honest',
-    encoded?.present === true && encoded.honest === true && /O'Brien & Co/.test(encoded.text || '') && /Line one/.test(encoded.text || '') && /Line two/.test(encoded.text || ''),
-    encoded?.text
+    sent2?.present === true && /confirmed only when the restaurant replies/.test(sent2.status) && /Name: O'Brien & Co/.test(sent2.text || '') && /Line one/.test(sent2.text || '') && /Line two/.test(sent2.text || ''),
+    sent2?.text
   )
   check(
     'phone and map links stay on the restaurant',
@@ -702,15 +702,17 @@ async function main() {
   const drawerFocus = await evalPage(`(() => { const el = document.activeElement; return { id: el && el.id, open: !!document.querySelector('[aria-modal="true"]') } })()`)
   check('drawer link moves focus to the section', drawerFocus?.id === 'story' && drawerFocus.open === false, drawerFocus?.id || '')
 
-  await open(URL + '?blank=' + Date.now() + '#contact')
+  await open(URL + '?blank=' + Date.now() + '#reserve')
   for (let i = 0; i < 20; i++) {
-    if (await evalPage(`!!document.querySelector('#contact form')`)) break
+    if (await evalPage(`!!document.querySelector('#reserve input[name=time]')`)) break
     await delay(200)
   }
-  await evalPage(`(() => { const form = document.querySelector('#contact form'); if (!form) return false; form.querySelector('[name="name"]').value = '   '; form.querySelector('[name="message"]').value = '   '; form.requestSubmit(); return true })()`)
+  await evalPage(FILL('   ', '   '))
+  await delay(200)
+  await evalPage(`document.querySelector('#reserve button[type=submit]').click()`)
   await delay(400)
-  const blank = await evalPage(`(() => { const status = document.querySelector('#contact [role="status"]'); const href = status ? (status.querySelector('a') || {}).href || '' : ''; let text = ''; try { text = decodeURIComponent(href) } catch { text = href } return { honest: /was not sent/.test(status ? status.textContent : ''), text } })()`)
-  check('whitespace-only enquiry stays a greeting', blank?.honest === true && !/Name:/.test(blank.text || '') && !/Note:/.test(blank.text || ''), blank?.text)
+  const blank = await evalPage(SENT)
+  check('whitespace-only request is refused inline, nothing opened', blank?.present === false && blank.opened === 0 && blank.errors.includes('Enter your name.'), JSON.stringify(blank?.errors))
 
   // ---------------------------------------------------------------
   // R7: final premium experience. Chapter 1 alignment, sticky notes,
@@ -1075,9 +1077,9 @@ async function main() {
   check('chapter rail shrinks to dots between chapters', railMid?.between === true && transparent(railMid.panelBg, railMid.panelImg) && railMid.labelOpacity < 0.05 && railMid.labelWidth <= 1 && railHeld?.y === railMid.y, JSON.stringify({ railMid, heldY: railHeld?.y }))
   check('chapter rail labels return with keyboard focus', railFocus && railFocus.labelOpacity > 0.9 && railFocus.labelWidth > 20 && railFocus.y === railMid?.y, JSON.stringify(railFocus))
 
-  // Desktop header: "Request a table" leads to the enquiry form, which
-  // says it is a request and not a booking; call, WhatsApp and directions
-  // stay available.
+  // Desktop header: "Request a table" leads to the reservation form, which
+  // says it is a request the restaurant confirms; call, WhatsApp and
+  // directions stay available in the visit section around it.
   await view(1440, 900, false)
   await open(URL + '?rcenquiry=' + Date.now())
   await delay(600)
@@ -1086,10 +1088,10 @@ async function main() {
   let enquiry = null
   for (let i = 0; i < 20; i++) {
     await delay(300)
-    enquiry = await evalPage(`(() => { const c = document.querySelector('#contact'); if (!c) return null; const r = c.getBoundingClientRect(); return { focus: document.activeElement?.id || '', top: Math.round(r.top), form: !!c.querySelector('form'), note: /not a confirmed booking/.test(c.textContent), tel: c.querySelectorAll('a[href^="tel:"]').length, wa: c.querySelectorAll('a[href*="wa.me"]').length, maps: c.querySelectorAll('a[href*="maps.app.goo.gl"]').length } })()`)
+    enquiry = await evalPage(`(() => { const c = document.querySelector('#contact'); const f = document.getElementById('reserve'); if (!c || !f) return null; const r = f.getBoundingClientRect(); return { focus: document.activeElement?.id || '', top: Math.round(r.top), form: c.contains(f), note: /confirms every request personally/.test(f.textContent) && /Prefer to call\\?/.test(f.textContent) && !/booking confirmed|reservation successful/i.test(f.textContent), tel: c.querySelectorAll('a[href^="tel:"]').length, wa: c.querySelectorAll('a[href*="wa.me"]').length, maps: c.querySelectorAll('a[href*="maps.app.goo.gl"]').length } })()`)
     if (enquiry?.form && Math.abs(enquiry.top) < 140) break
   }
-  check('desktop header leads to the enquiry form', reqLink?.href === '#contact' && enquiry?.form && enquiry.note && enquiry.focus === 'contact' && Math.abs(enquiry.top) < 140 && enquiry.tel > 0 && enquiry.wa > 0 && enquiry.maps > 0, JSON.stringify({ reqLink, enquiry }))
+  check('desktop header leads to the reservation form', reqLink?.href === '#reserve' && enquiry?.form && enquiry.note && enquiry.focus === 'reserve' && Math.abs(enquiry.top) < 140 && enquiry.tel > 0 && enquiry.wa > 0 && enquiry.maps > 0, JSON.stringify({ reqLink, enquiry }))
 
   // Menu index text (category number, dish count, desktop chip numbers)
   // reads at 4.5:1 or better on the menu's own background.
