@@ -221,7 +221,10 @@ async function runMode({ chromeBin, URL, bfcache, viewports }) {
       // D. an existing hash link still aligns its section
       await send('Page.navigate', { url: `${URL}?d=${w}#contact` })
       await until(`!!document.getElementById('contact')`, 10000)
-      await delay(2600)
+      // The hash jump waits for the page to settle (up to 2.5s) and then
+      // glides (0.7s on the cinema), so poll for the aligned state.
+      const aligned = `(() => { const t = document.getElementById('contact').getBoundingClientRect().top; return t > -40 && t < 180 })()`
+      await until(aligned, 6000)
       const hash = await ev(`(() => { const r = document.getElementById('contact').getBoundingClientRect(); return { top: Math.round(r.top) } })()`)
       check(`${tag}: #contact hash link aligns its section`, hash && hash.top > -40 && hash.top < 180, hash)
     }

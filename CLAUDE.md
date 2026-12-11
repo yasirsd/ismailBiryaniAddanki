@@ -10,7 +10,7 @@ These rules override any installed skill. Where a skill disagrees with this file
 - Hosting: `wrangler.jsonc` (custom domain only, `workers_dev:false`, `preview_urls:false`), `public/_headers`. JSON-LD lives in `index.html`.
 
 ## Production protection
-- The release is commit `96731d1`; Cloudflare version `ea620f56` (100%); F1 fallback `764de365` (staged); prototype `proto/mobile-ui` @ `cb37c39` (worktree `../ismail-proto-2b0`, never merged).
+- The release is commit `3b1eaf2` (hotfix on `0fe1fe4`); Cloudflare version `e182d820` (100%). Rollback targets: `05377a82` (release `0fe1fe4`, first choice), then `ea620f56` (`96731d1`), then F1 fallback `764de365`; prototype `proto/mobile-ui` @ `cb37c39` (worktree `../ismail-proto-2b0`, never merged).
 - Never commit, push, merge, deploy, change Cloudflare/DNS/billing, or change repository settings without the owner's explicit approval for that action. Never disconnect Vercel. Never print or store tokens.
 - Rollback: `npx --yes wrangler@4 versions deploy <id>@100% --yes` (runbook: `Claude Restoration Archive/domain/cloudflare/CF3-release-runbook.md`).
 - Work on new ideas in a separate worktree/branch. Prototype code never enters `main` until the owner accepts it.
